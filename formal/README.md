@@ -120,8 +120,11 @@ L0 done (`Obj/LoaderSpec.lean`: `LoadCfg`, `SceneTopology`, `loadObjSpec`,
 `lineIndexAux`, length/entry-bounds/sortedness lemmas); L1 started
 (`tobj_vec_init_refines`, `tobj_vec_push_core_refines`).  P6 audit: P6.1 `scanInt_refines_model_at` and P6.2
 `core_f_polygon_refines` were already complete; P6.3's naive
-`parse_round_trip_strict` is false (binade-boundary counterexample) and is
-replaced by the fine-grid `parse_round_trip_fine` target.
+`parse_round_trip_strict` is false (binade-boundary counterexample); the
+corrected fine-grid form **`parse_round_trip_fine`** is proved in
+`Obj/C/Proofs/ObjRoundTrip.lean`: a decimal within `step/2` of a finite binary64
+value, where `step ≤ ulp/2`, reads back to that value (covers the writer carry
+branch).
 
 All items of the approved P1-P5 plan are complete.  The end-to-end loader
 C refinement is **excluded by the approved scope decision** (plan decision 2:

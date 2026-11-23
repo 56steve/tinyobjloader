@@ -337,4 +337,136 @@ theorem parse_round_trip' (bits : Nat) (d : Obj.DecLit)
       linarith
     · omega
 
+/-- **Parse round trip with a fine grid margin.**  The naive
+    `RoundsToStrict`-only statement is false: for `x = 1.0` the decimal `7/10`
+    is strictly within half an ulp yet `ofRat (7/10) ≠ 1` (a binade-bottom
+    float has a neighbour only `ulp/2` away).  If instead the decimal is within
+    `step/2` of `x`, where `step ≤ ulp(x)/2` — the writer's grid
+    `10^(K−16)` satisfies this — the round trip holds, including the writer's
+    carry branch. -/
+theorem parse_round_trip_fine (bits : Nat) (d : Obj.DecLit) (step : Rat)
+    (hfb : (bits / 2 ^ 52) % 2 ^ 11 ≠ 2047)
+    (hpos : 0 < Obj.f64Rat bits) (hsteppos : 0 < step)
+    (hstep : step ≤ Obj.ulpBits bits / 2)
+    (hmar : |d.value - Obj.f64Rat bits| < step / 2) :
+    Obj.f64Rat (ofRat d.value) = Obj.f64Rat bits := by
+  set x := Obj.f64Rat bits with hx
+  set v := d.value with hv
+  set mx := (Obj.f64Parts bits).1 with hmx
+  set Ex := (Obj.f64Parts bits).2 with hEx
+  have hxv : x = (mx:Rat) * (2:Rat)^Ex := by rw [hx, f64Rat_eq]
+  have hul : Obj.ulpBits bits = (2:Rat)^Ex := by rw [hEx]; exact ulpBits_eq bits
+  have hstepE : step ≤ (2:Rat)^Ex / 2 := by rwa [hul] at hstep
+  have hquarter : (2:Rat)^Ex / 4 = (2:Rat)^(Ex - 2) := by
+    rw [show Ex = (Ex - 2) + 2 from by ring, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]
+    norm_num
+  have hmarq : |v - x| < (2:Rat)^Ex / 4 := by
+    rw [hv]
+    exact lt_of_lt_of_le hmar (by linarith)
+  have hmx53 : mx < 2^53 := by rw [hmx]; exact Obj.f64Parts_fst_lt bits
+  have hpE : (0:Rat) < (2:Rat)^Ex := zpow_pos (by norm_num) _
+  have hExr : -1074 ≤ Ex ∧ Ex ≤ 971 := by
+    rw [hEx]; unfold Obj.f64Parts; dsimp only
+    have : (bits / 2 ^ 52) % 2 ^ 11 < 2 ^ 11 := Nat.mod_lt _ (by norm_num)
+    split <;> simp <;> omega
+  have hnorm : -1074 < Ex → 2^52 ≤ mx := by
+    intro h
+    rw [hmx]; rw [hEx] at h; unfold Obj.f64Parts at h ⊢; dsimp only at h ⊢
+    split
+    · rename_i h0; rw [if_pos h0] at h; simp at h
+    · simp
+  have hmx1 : 1 ≤ mx := by
+    by_contra h0; push_neg at h0
+    have : mx = 0 := by omega
+    rw [hxv, this] at hpos; simp at hpos
+  have hx_hi : x + (2:Rat)^Ex / 2 < (2:Rat)^(Ex + 53) := by
+    rw [hxv, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]
+    have : (mx:Rat) ≤ (2:Rat)^(53:Int) - 1 := by
+      have : (mx:Rat) + 1 ≤ ((2^53 : Nat) : Rat) := by exact_mod_cast hmx53
+      push_cast at this; rw [show (2:Rat)^(53:Int) = (2:Rat)^(53:Nat) from by norm_num]; linarith
+    nlinarith
+  have hx_lo : (2:Rat)^Ex ≤ x := by
+    rw [hxv]; have : (1:Rat) ≤ mx := by exact_mod_cast hmx1
+    nlinarith
+  have habs := abs_lt.mp hmarq
+  have hvpos : 0 < v := by linarith
+  have hvhi : v < (2:Rat)^(Ex + 53) := by linarith
+  have h1024 : (2:Rat)^(Ex + 53) ≤ (2:Rat)^(1024:Int) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+  have hvlo : (2:Rat)^(Ex - 1) ≤ v := by
+    have heqhalf : (2:Rat)^(Ex - 1) = (2:Rat)^Ex / 2 := by
+      rw [show Ex = (Ex - 1) + 1 from by ring, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]; simp
+    linarith
+  have hmag : (v.num.natAbs : Rat) / v.den = v := by rw [ofRat_mag v, abs_of_pos hvpos]
+  have hp : 0 < v.num.natAbs := by
+    have : v.num ≠ 0 := Rat.num_ne_zero.mpr (ne_of_gt hvpos)
+    omega
+  obtain ⟨m, E, hy, hyd, hEb, hvE, hE1074⟩ := ofRat_grid v hp
+    (by rw [hmag]; exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega)) hvlo)
+    (by rw [hmag]; exact lt_of_lt_of_le hvhi (zpow_le_zpow_right₀ (by norm_num) (by omega)))
+    (by rw [abs_of_pos hvpos]; exact lt_of_lt_of_le hvhi h1024)
+  rw [abs_of_pos hvpos] at hyd hvE hEb
+  rw [hy, hxv]
+  rcases lt_trichotomy E Ex with hlt | heq | hgt
+  · -- E < Ex: v sits just below x's binade, so x = 2^(Ex+52) and E = Ex-1
+    have hEx1 : -1074 < Ex := by omega
+    have hmx52 := hnorm hEx1
+    have hv_lt : v < (2:Rat)^(Ex + 52) := lt_of_lt_of_le hvE (zpow_le_zpow_right₀ (by norm_num) (by omega))
+    have hx52 : (2:Rat)^(Ex + 52) ≤ x := by
+      rw [hxv, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]
+      have : ((2:Rat)^(52:Int)) ≤ (mx:Rat) := by
+        rw [show (2:Rat)^(52:Int) = ((2^52 : Nat) : Rat) from by norm_num]; exact_mod_cast hmx52
+      nlinarith
+    have hmxe : mx = 2^52 := by
+      by_contra hne
+      have h53 : 2^52 + 1 ≤ mx := by omega
+      have hxstep : (2:Rat)^(Ex + 52) + (2:Rat)^Ex ≤ x := by
+        rw [hxv, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]
+        have : ((2:Rat)^(52:Int)) + 1 ≤ (mx:Rat) := by
+          rw [show (2:Rat)^(52:Int) = ((2^52 : Nat) : Rat) from by norm_num]; exact_mod_cast h53
+        nlinarith
+      linarith
+    have hxe : x = (2:Rat)^(Ex + 52) := by
+      rw [hxv, hmxe, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]; push_cast; norm_num; ring
+    have hEe : E = Ex - 1 := by
+      have hhalf52 : (2:Rat)^(Ex + 52) = 2 * (2:Rat)^(Ex + 51) := by
+        rw [show Ex + 52 = 1 + (Ex + 51) from by ring, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]; norm_num
+      have hsmall : (2:Rat)^Ex / 4 ≤ (2:Rat)^(Ex + 51) := by
+        rw [hquarter]
+        exact zpow_le_zpow_right₀ (by norm_num) (by omega)
+      have h51 : (2:Rat)^(Ex + 51) ≤ v := by linarith
+      have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1:Rat) < 2)).mp (lt_of_le_of_lt h51 hvE)
+      omega
+    -- with E = Ex-1 the grid step is 2^E, and |v-x| < 2^E/2
+    have hmarE : |v - x| < (2:Rat)^E / 2 := by
+      rw [hEe]
+      rw [show Ex - 1 = (Ex - 2) + 1 from by ring, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]
+      rw [hquarter] at hmarq
+      norm_num at *
+      linarith
+    have hfin : |(m:Rat) * (2:Rat)^E - ((2^53 : Nat) : Rat) * (2:Rat)^E| < (2:Rat)^E := by
+      have hx53 : x = ((2^53 : Nat) : Rat) * (2:Rat)^E := by
+        rw [hxe, hEe]; push_cast
+        rw [show (Ex + 52 : Int) = 53 + (Ex - 1) from by ring, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]; norm_num
+      rw [← hx53]
+      calc |(m:Rat) * (2:Rat)^E - x| ≤ |(m:Rat) * (2:Rat)^E - v| + |v - x| := abs_sub_le _ _ _
+        _ < (2:Rat)^E / 2 + (2:Rat)^E / 2 := by linarith
+        _ = (2:Rat)^E := by ring
+    have hm := grid_eq m (2^53) E hfin
+    rw [hm, hmxe, hEe]; push_cast
+    rw [show Ex = (Ex - 1) + 1 from by ring, Rat.zpow_add (by norm_num : (2:Rat) ≠ 0)]; ring_nf
+  · -- same grid
+    rw [heq] at hyd ⊢
+    have : |(m:Rat) * (2:Rat)^Ex - (mx:Rat) * (2:Rat)^Ex| < (2:Rat)^Ex := by
+      rw [← hxv]
+      calc |(m:Rat) * (2:Rat)^Ex - x| ≤ |(m:Rat) * (2:Rat)^Ex - v| + |v - x| := abs_sub_le _ _ _
+        _ < (2:Rat)^Ex / 2 + (2:Rat)^Ex / 4 := by linarith
+        _ < (2:Rat)^Ex := by linarith
+    rw [grid_eq m mx Ex this]
+  · -- v would lie in a higher binade than x: impossible
+    exfalso
+    rcases hEb with h | h
+    · have : (2:Rat)^(Ex + 53) ≤ (2:Rat)^(E + 52) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+      linarith
+    · omega
+
 end Obj.C.Proofs
