@@ -1,0 +1,10 @@
+import Mathlib.Tactic
+#check @Rat.zpow_eq_zpow_iff
+#check @Rat.zpow_negSucc
+#check @Rat.zpow_eq_div
+#check @Rat.zpow_eq_pow
+#check @Rat.zpow_ofNat
+#check @Rat.zpow_one
+#check @Rat.zpow_zero
+#check @Rat.zpow_succ
+#check @Rat.zpow_add
