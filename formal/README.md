@@ -94,7 +94,7 @@ were not meaningful: (1) `PtsLoad`/`PtsLoadF` demanded an in-bounds load at
 capstones above derive every hypothesis from a concrete memory state, and
 `Witness.lean` exhibits satisfying data.
 
-Checking: `lake build` (6776 jobs), `python3 tools/c2lean.py --check`,
+Checking: `lake build` (6792 jobs), `python3 tools/c2lean.py --check`,
 `python3 tools/gen_face_arms.py` (regenerates `Obj/Core/TessFacesArms.lean`;
 its `rfl` theorems fail if `Gen.lean` drifts), and `#print axioms` on the
 capstones gives `[propext, Classical.choice, Quot.sound]`.
