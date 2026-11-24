@@ -345,5 +345,13 @@ open Obj.C
 @[mc] theorem params_tobj_cr_quot : Gen.tobj_cr_quot.params = [0, 1, 2, 3, 4] := rfl
 @[mc] theorem prog_tobj_parse_real_bits : Gen.prog 170 = some Gen.tobj_parse_real_bits := rfl
 @[mc] theorem params_tobj_parse_real_bits : Gen.tobj_parse_real_bits.params = [0, 1, 2, 3, 4, 5] := rfl
+@[mc] theorem prog_tobj_cr_digit : Gen.prog 171 = some Gen.tobj_cr_digit := rfl
+@[mc] theorem params_tobj_cr_digit : Gen.tobj_cr_digit.params = [0, 1, 2] := rfl
+@[mc] theorem prog_tobj_cr_pack : Gen.prog 172 = some Gen.tobj_cr_pack := rfl
+@[mc] theorem params_tobj_cr_pack : Gen.tobj_cr_pack.params = [0, 1, 2] := rfl
+@[mc] theorem prog_tobj_cr_convert : Gen.prog 173 = some Gen.tobj_cr_convert := rfl
+@[mc] theorem params_tobj_cr_convert : Gen.tobj_cr_convert.params = [0, 1] := rfl
+@[mc] theorem prog_tobj_core_faces_flat : Gen.prog 174 = some Gen.tobj_core_faces_flat := rfl
+@[mc] theorem params_tobj_core_faces_flat : Gen.tobj_core_faces_flat.params = [0, 1, 2, 3, 4] := rfl
 
 end Obj.Core

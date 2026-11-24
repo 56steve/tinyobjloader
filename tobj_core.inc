@@ -919,3 +919,9 @@ static void tobj_core_face_input(const tobj_core_rec *rec, size_t nrec, int *cor
     }
   }
 }
+
+/* Flat-buffered face-input entry point: forwards to the verified core. */
+static void tobj_core_faces_flat(const tobj_core_rec *rec, size_t nrec,
+                                 int *corners, uint32_t *arity, uint8_t *posok) {
+  tobj_core_face_input(rec, nrec, corners, arity, posok);
+}

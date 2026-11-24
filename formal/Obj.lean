@@ -145,6 +145,7 @@ import Obj.Mesh
 import Obj.ParseStream
 import Obj.LoaderSpec
 import Obj.FullScene
+import Obj.Core.FacesFlat
 import Obj.HandleFModel
 import Obj.Write
 import Obj.Tests

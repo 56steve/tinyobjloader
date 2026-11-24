@@ -205,6 +205,7 @@ FUNCTIONS = [
     "tobj_cr_digit",
     "tobj_cr_pack",
     "tobj_cr_convert",
+    "tobj_core_faces_flat",
 ]
 
 # Functions that may write memory.  A declaration initialised from one of
@@ -215,6 +216,7 @@ WRITING = {
     "tobj_vec_reserve_core",
     "tobj_build_line_index_core",
     "tobj_build_line_index_prealloc",
+    "tobj_core_faces_flat",
 }
 
 # String literals live in one read-only block at this index.

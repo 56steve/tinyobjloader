@@ -1357,6 +1357,12 @@ def tobj_cr_convert : Func where
   params := [0, 1]
   body := (.seq (.store (.int ⟨64, false⟩) (.const (.ptr 1103 0)) (.cast ⟨64, false⟩ (.const (.int ⟨32, false⟩ 0)))) (.seq (.store (.int ⟨32, true⟩) (.const (.ptr 1104 0)) (.const (.int ⟨32, true⟩ 0))) (.seq (.call none 63 [(.const (.ptr 1102 0)), (.cast ⟨64, false⟩ (.const (.int ⟨32, false⟩ 1)))]) (.seq (.ite (.bin .ge (some ⟨64, true⟩) (.var 1) (.cast ⟨64, true⟩ (.const (.int ⟨32, true⟩ 0)))) (.call (some 5) 66 [(.var 0), (.cast ⟨32, true⟩ (.var 1))]) (.call (some 5) 66 [(.const (.ptr 1102 0)), (.cast ⟨32, true⟩ (.un .neg ⟨64, true⟩ (.var 1)))])) (.seq (.ite (.un .lnot ⟨32, true⟩ (.var 5)) (.ret (some (.const (.int ⟨64, false⟩ 18446744073709551615)))) .skip) (.seq (.set 6 (.bin .sub (some ⟨32, true⟩) (.const (.int ⟨32, true⟩ 54)) (.bin .sub (some ⟨32, true⟩) (.call 166 [(.var 0)]) (.call 166 [(.const (.ptr 1102 0))])))) (.seq (.ite (.bin .gt (some ⟨32, true⟩) (.var 6) (.const (.int ⟨32, true⟩ 1075))) (.set 6 (.const (.int ⟨32, true⟩ 1075))) .skip) (.seq (.call (some 5) 169 [(.var 0), (.const (.ptr 1102 0)), (.var 6), (.const (.ptr 1103 0)), (.const (.ptr 1104 0))]) (.seq (.ite (.un .lnot ⟨32, true⟩ (.var 5)) (.ret (some (.const (.int ⟨64, false⟩ 18446744073709551615)))) .skip) (.seq (.ite (.bin .ge (some ⟨64, false⟩) (.load (.int ⟨64, false⟩) (.const (.ptr 1103 0))) (.const (.int ⟨64, false⟩ 18014398509481984))) (.seq (.set 6 (.bin .sub (some ⟨32, true⟩) (.var 6) (.const (.int ⟨32, true⟩ 1)))) (.seq (.call (some 5) 169 [(.var 0), (.const (.ptr 1102 0)), (.var 6), (.const (.ptr 1103 0)), (.const (.ptr 1104 0))]) (.ite (.un .lnot ⟨32, true⟩ (.var 5)) (.ret (some (.const (.int ⟨64, false⟩ 18446744073709551615)))) .skip))) (.ite (.land (.bin .lt (some ⟨64, false⟩) (.load (.int ⟨64, false⟩) (.const (.ptr 1103 0))) (.const (.int ⟨64, false⟩ 9007199254740992))) (.bin .lt (some ⟨32, true⟩) (.var 6) (.const (.int ⟨32, true⟩ 1075)))) (.seq (.set 6 (.bin .add (some ⟨32, true⟩) (.var 6) (.const (.int ⟨32, true⟩ 1)))) (.seq (.call (some 5) 169 [(.var 0), (.const (.ptr 1102 0)), (.var 6), (.const (.ptr 1103 0)), (.const (.ptr 1104 0))]) (.ite (.un .lnot ⟨32, true⟩ (.var 5)) (.ret (some (.const (.int ⟨64, false⟩ 18446744073709551615)))) .skip))) .skip)) (.ret (some (.call 172 [(.var 6), (.load (.int ⟨64, false⟩) (.const (.ptr 1103 0))), (.load (.int ⟨32, true⟩) (.const (.ptr 1104 0)))])))))))))))))
 
+/-- `tobj_core_faces_flat` (function id 174). Locals: 0=rec, 1=nrec, 2=corners, 3=arity, 4=posok -/
+def fid_tobj_core_faces_flat : Nat := 174
+def tobj_core_faces_flat : Func where
+  params := [0, 1, 2, 3, 4]
+  body := (.call none 163 [(.var 0), (.var 1), (.var 2), (.var 3), (.var 4)])
+
 /-- String literals referenced by the translated functions. -/
 def literals : List UInt8 := [110, 97, 110, 0, 105, 110, 102, 105, 110, 105, 116, 121, 0, 105, 110, 102, 0, 111, 102, 102, 0, 118, 0, 118, 110, 0, 118, 116, 0, 102, 0, 108, 0, 112, 0, 118, 119, 0, 103, 0, 111, 0, 115, 0, 117, 115, 101, 109, 116, 108, 0, 109, 116, 108, 108, 105, 98, 0]
 
@@ -1536,6 +1542,7 @@ def prog : Prog := fun f =>
   | 171 => some tobj_cr_digit
   | 172 => some tobj_cr_pack
   | 173 => some tobj_cr_convert
+  | 174 => some tobj_core_faces_flat
   | _ => none
 
 end Obj.C.Gen
