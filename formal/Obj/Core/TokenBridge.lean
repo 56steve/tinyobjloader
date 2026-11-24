@@ -607,3 +607,76 @@ theorem lineM_vt_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : 
   simp [vtRec, recInit, setDs_kind]
 
 end Obj.Core
+
+namespace Obj.Core
+
+/-- Generic form of `kwM_true_iff` for an arbitrary literal byte list. -/
+theorem kwM_lit_iff (blk : Obj.C.Block) (p e o wn : Nat) (lit : List Nat) (hp : p ≤ e)
+    (hlit : (List.range wn).map (fun i => bAt Obj.C.Gen.literals (o + i)) = lit) :
+    kwM blk Obj.C.Gen.literals p e o wn = true ↔
+      e - p = wn ∧ bytesOf blk p e = lit := by
+  rw [kwM_true_iff blk Obj.C.Gen.literals p e o wn hp]
+  rw [← hlit]
+
+/-- A keyword matcher fails when its literal differs from the span bytes. -/
+theorem bytesOf_length (blk : Obj.C.Block) (p e : Nat) : (bytesOf blk p e).length = e - p := by
+  simp [bytesOf]
+
+theorem kwM_lit_bytes_iff (blk : Obj.C.Block) (p e o wn : Nat) (lit : List Nat) (hp : p ≤ e)
+    (hlit : (List.range wn).map (fun i => bAt Obj.C.Gen.literals (o + i)) = lit)
+    (hll : lit.length = wn) :
+    kwM blk Obj.C.Gen.literals p e o wn = true ↔ bytesOf blk p e = lit := by
+  rw [kwM_lit_iff blk p e o wn lit hp hlit]
+  constructor
+  · rintro ⟨-, hb⟩
+    exact hb
+  · intro hb
+    refine ⟨?_, hb⟩
+    have : (bytesOf blk p e).length = lit.length := by rw [hb]
+    rw [bytesOf_length, hll] at this
+    exact this
+
+theorem kwM_ne_of_bytes (blk : Obj.C.Block) (p e o wn : Nat) (lit lit' : List Nat) (hp : p ≤ e)
+    (hlit : (List.range wn).map (fun i => bAt Obj.C.Gen.literals (o + i)) = lit)
+    (hb : bytesOf blk p e = lit') (hne : lit' ≠ lit) :
+    kwM blk Obj.C.Gen.literals p e o wn = false := by
+  cases hk : kwM blk Obj.C.Gen.literals p e o wn with
+  | false => rfl
+  | true =>
+      have ht := (kwM_lit_iff blk p e o wn lit hp hlit).1 hk
+      have hEq : lit' = lit := by rw [← hb, ht.2]
+      exact False.elim (hne hEq)
+
+/-- Keyword byte literals used by `kwCodeM`. -/
+theorem lit_f : (List.range 1).map (fun i => bAt Obj.C.Gen.literals (29 + i)) = kw "f" := by decide
+theorem lit_g : (List.range 1).map (fun i => bAt Obj.C.Gen.literals (38 + i)) = kw "g" := by decide
+theorem lit_o : (List.range 1).map (fun i => bAt Obj.C.Gen.literals (40 + i)) = kw "o" := by decide
+theorem lit_s : (List.range 1).map (fun i => bAt Obj.C.Gen.literals (42 + i)) = kw "s" := by decide
+theorem lit_usemtl : (List.range 6).map (fun i => bAt Obj.C.Gen.literals (44 + i)) = kw "usemtl" := by decide
+theorem lit_mtllib : (List.range 6).map (fun i => bAt Obj.C.Gen.literals (51 + i)) = kw "mtllib" := by decide
+
+theorem kwM_f_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 29 1 = true ↔ bytesOf blk p e = kw "f" :=
+  kwM_lit_bytes_iff blk p e 29 1 (kw "f") hp lit_f (by decide)
+
+theorem kwM_g_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 38 1 = true ↔ bytesOf blk p e = kw "g" :=
+  kwM_lit_bytes_iff blk p e 38 1 (kw "g") hp lit_g (by decide)
+
+theorem kwM_o_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 40 1 = true ↔ bytesOf blk p e = kw "o" :=
+  kwM_lit_bytes_iff blk p e 40 1 (kw "o") hp lit_o (by decide)
+
+theorem kwM_s_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 42 1 = true ↔ bytesOf blk p e = kw "s" :=
+  kwM_lit_bytes_iff blk p e 42 1 (kw "s") hp lit_s (by decide)
+
+theorem kwM_usemtl_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 44 6 = true ↔ bytesOf blk p e = kw "usemtl" :=
+  kwM_lit_bytes_iff blk p e 44 6 (kw "usemtl") hp lit_usemtl (by decide)
+
+theorem kwM_mtllib_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 51 6 = true ↔ bytesOf blk p e = kw "mtllib" :=
+  kwM_lit_bytes_iff blk p e 51 6 (kw "mtllib") hp lit_mtllib (by decide)
+
+end Obj.Core
