@@ -147,6 +147,8 @@ import Obj.LoaderSpec
 import Obj.FullScene
 import Obj.Core.FacesFlat
 import Obj.Core.LoadFlat
+import Obj.Core.FullSceneProjection
+import Obj.Core.LoadFlatCapstone
 import Obj.HandleFModel
 import Obj.Write
 import Obj.Tests

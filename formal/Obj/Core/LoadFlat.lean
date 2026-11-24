@@ -36,7 +36,14 @@ theorem tobj_core_load_flat_f_run (m : Mem) (blk LB NB EB RB CB AB QB PB : Block
         [.ptr vb 0, .int u64 len, .ptr lb lo, .ptr rb 0, .int u64 cap,
          .ptr cb 0, .ptr ab 0, .ptr qb 0, .ptr pb 0, .ptr nb 0, .ptr eb 0], m, false⟩
         Gen.tobj_core_load_flat_f.body =
-      .ok (.ret (some (.int ⟨32, false⟩ (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).1)), s')) := by
+      .ok (.ret (some (.int ⟨32, false⟩ (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).1)), s')) ∧
+      (∃ RB1, s'.mem rb = some RB1 ∧ OutAt RB1 cap (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
+      (∃ C1 A1 Q1 P1, C1.length = CB.length ∧ A1.length = AB.length ∧
+        Q1.length = QB.length ∧ P1.length = PB.length ∧
+        s'.mem cb = some (spliceB C1 (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).cw) ∧
+        s'.mem ab = some (spliceB A1 (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).aw) ∧
+        s'.mem qb = some (spliceB Q1 (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).pw) ∧
+        s'.mem pb = some (spliceB P1 (pRun 4 encF (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).2)) := by
   let rs := (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1
   let s0 : State := ⟨frameLocals [0,1,2,3,4,5,6,7,8,9,10]
     [.ptr vb 0, .int u64 len, .ptr lb lo, .ptr rb 0, .int u64 cap,
@@ -156,9 +163,26 @@ theorem tobj_core_load_flat_f_run (m : Mem) (blk LB NB EB RB CB AB QB PB : Block
     simp [execStmt, evalExpr, hv11', Res.bind_eq, Res.bind_ok]
   have hseq := ExS.seq hcall1 (ExS.seq hcall2 (ExS.seq hcall3 hret'))
   obtain ⟨Kseq, hseqf⟩ := hseq
-  refine ⟨Kseq, (⟨s10.locals, s3.mem, false⟩ : State), ?_⟩
-  intro f hf
-  simpa only [Gen.tobj_core_load_flat_f, s0] using hseqf f hf
+  have hrb_final : s3.mem rb = some RB1 := by
+    rw [hmpi, Mem.upd_ne _ _ hrbpb, hmfi,
+      Mem.upd_ne _ _ hcbnd.2.2, Mem.upd_ne _ _ hcbnd.2.1, Mem.upd_ne _ _ hcbnd.1]
+    exact hRB1
+  have hcb_final : s3.mem cb = some (spliceB CB1 (gRun rs).cw) := by
+    rw [hmpi, Mem.upd_ne _ _ hcpb.1, hmfi,
+      Mem.upd_ne _ _ hd2.2.1, Mem.upd_ne _ _ hd2.1, Mem.upd_same]
+  have hab_final : s3.mem ab = some (spliceB AB1 (gRun rs).aw) := by
+    rw [hmpi, Mem.upd_ne _ _ hcpb.2.1, hmfi,
+      Mem.upd_ne _ _ hd2.2.2, Mem.upd_same]
+  have hqb_final : s3.mem qb = some (spliceB QB1 (gRun rs).pw) := by
+    rw [hmpi, Mem.upd_ne _ _ hcpb.2.2, hmfi, Mem.upd_same]
+  have hpb_final : s3.mem pb = some (spliceB PB1 (pRun 4 encF rs).2) := by
+    rw [hmpi, Mem.upd_same]
+  refine ⟨Kseq, (⟨s10.locals, s3.mem, false⟩ : State), ?_, ?_, ?_⟩
+  · intro f hf
+    simpa only [Gen.tobj_core_load_flat_f, s0] using hseqf f hf
+  · exact ⟨RB1, hrb_final, hout'⟩
+  · exact ⟨CB1, AB1, QB1, PB1, hCB1l, hAB1l, hQB1l, hPB1l,
+      hcb_final, hab_final, hqb_final, hpb_final⟩
 
 set_option maxHeartbeats 2000000 in
 theorem tobj_core_load_flat_d_run (m : Mem) (blk LB NB EB RB CB AB QB PB : Block)
@@ -188,7 +212,14 @@ theorem tobj_core_load_flat_d_run (m : Mem) (blk LB NB EB RB CB AB QB PB : Block
         [.ptr vb 0, .int u64 len, .ptr lb lo, .ptr rb 0, .int u64 cap,
          .ptr cb 0, .ptr ab 0, .ptr qb 0, .ptr pb 0, .ptr nb 0, .ptr eb 0], m, false⟩
         Gen.tobj_core_load_flat_d.body =
-      .ok (.ret (some (.int ⟨32, false⟩ (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).1)), s')) := by
+      .ok (.ret (some (.int ⟨32, false⟩ (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).1)), s')) ∧
+      (∃ RB1, s'.mem rb = some RB1 ∧ OutAt RB1 cap (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
+      (∃ C1 A1 Q1 P1, C1.length = CB.length ∧ A1.length = AB.length ∧
+        Q1.length = QB.length ∧ P1.length = PB.length ∧
+        s'.mem cb = some (spliceB C1 (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).cw) ∧
+        s'.mem ab = some (spliceB A1 (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).aw) ∧
+        s'.mem qb = some (spliceB Q1 (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).pw) ∧
+        s'.mem pb = some (spliceB P1 (pRun 8 encD (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).2)) := by
   let rs := (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1
   let s0 : State := ⟨frameLocals [0,1,2,3,4,5,6,7,8,9,10]
     [.ptr vb 0, .int u64 len, .ptr lb lo, .ptr rb 0, .int u64 cap,
@@ -308,8 +339,25 @@ theorem tobj_core_load_flat_d_run (m : Mem) (blk LB NB EB RB CB AB QB PB : Block
     simp [execStmt, evalExpr, hv11', Res.bind_eq, Res.bind_ok]
   have hseq := ExS.seq hcall1 (ExS.seq hcall2 (ExS.seq hcall3 hret'))
   obtain ⟨Kseq, hseqf⟩ := hseq
-  refine ⟨Kseq, (⟨s10.locals, s3.mem, false⟩ : State), ?_⟩
-  intro f hf
-  simpa only [Gen.tobj_core_load_flat_d, s0] using hseqf f hf
+  have hrb_final : s3.mem rb = some RB1 := by
+    rw [hmpi, Mem.upd_ne _ _ hrbpb, hmfi,
+      Mem.upd_ne _ _ hcbnd.2.2, Mem.upd_ne _ _ hcbnd.2.1, Mem.upd_ne _ _ hcbnd.1]
+    exact hRB1
+  have hcb_final : s3.mem cb = some (spliceB CB1 (gRun rs).cw) := by
+    rw [hmpi, Mem.upd_ne _ _ hcpb.1, hmfi,
+      Mem.upd_ne _ _ hd2.2.1, Mem.upd_ne _ _ hd2.1, Mem.upd_same]
+  have hab_final : s3.mem ab = some (spliceB AB1 (gRun rs).aw) := by
+    rw [hmpi, Mem.upd_ne _ _ hcpb.2.1, hmfi,
+      Mem.upd_ne _ _ hd2.2.2, Mem.upd_same]
+  have hqb_final : s3.mem qb = some (spliceB QB1 (gRun rs).pw) := by
+    rw [hmpi, Mem.upd_ne _ _ hcpb.2.2, hmfi, Mem.upd_same]
+  have hpb_final : s3.mem pb = some (spliceB PB1 (pRun 8 encD rs).2) := by
+    rw [hmpi, Mem.upd_same]
+  refine ⟨Kseq, (⟨s10.locals, s3.mem, false⟩ : State), ?_, ?_, ?_⟩
+  · intro f hf
+    simpa only [Gen.tobj_core_load_flat_d, s0] using hseqf f hf
+  · exact ⟨RB1, hrb_final, hout'⟩
+  · exact ⟨CB1, AB1, QB1, PB1, hCB1l, hAB1l, hQB1l, hPB1l,
+      hcb_final, hab_final, hqb_final, hpb_final⟩
 
 end Obj.Core
