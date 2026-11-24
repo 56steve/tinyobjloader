@@ -1082,3 +1082,47 @@ theorem scanIntM_eq_scanInt (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
       simpa [h] using scanInt_pure_of_some blk p e hp he hat (q := r.1) (z := r.2) h
 
 end Obj.Core
+
+namespace Obj.Core
+
+def signed32' (x : Nat) : Int := if x < 2147483648 then (x : Int) else (x : Int) - 4294967296
+
+/-- The signed interpretation of the stored 32-bit representation recovers
+    any index in the signed 32-bit range. -/
+theorem signed32_i32rep (z : Int) (hlo : -2147483647 ≤ z) (hhi : z < 2147483648) :
+    signed32' (i32rep z) = z := by
+  by_cases hz : 0 ≤ z
+  · have hzcast : z = (z.toNat : Int) := by omega
+    have hzN : (i32rep z) = z.toNat := by
+      rw [show i32rep z = i32rep (z.toNat : Int) from congrArg i32rep hzcast]
+      rw [i32rep_nat]
+      rw [Nat.mod_eq_of_lt (by omega : z.toNat < 2 ^ 32)]
+    rw [hzN]
+    have hzlt : z.toNat < 2147483648 := by omega
+    have hzt : (z.toNat : Int) = z := by omega
+    rw [signed32']
+    simp [hzlt, hzt]
+  · have hzneg : z < 0 := by omega
+    have hm : -z ≤ 2147483647 := by omega
+    have hm0 : -z ≠ 0 := by omega
+    let m : Nat := (-z).toNat
+    have hmcast : (m : Int) = -z := by
+      simp [m, Int.toNat_of_nonneg (by omega : 0 ≤ -z)]
+    have hz_eq : z = -((m : Int)) := by omega
+    have hi : i32rep z = (2 ^ 32 - m) % 2 ^ 32 := by
+      rw [hz_eq]
+      exact i32rep_neg m (by omega)
+    rw [hi]
+    have hmpos : 0 < m := by omega
+    have hmlt : m < 2 ^ 32 := by omega
+    have hmod : (2 ^ 32 - m) % 2 ^ 32 = 2 ^ 32 - m := Nat.mod_eq_of_lt (by omega)
+    rw [hmod]
+    have hge2 : 2147483648 ≤ 2 ^ 32 - m := by omega
+    -- signed32 of a large value subtracts 2^32
+    rw [signed32']
+    simp only [if_neg (by omega : ¬ 2 ^ 32 - m < 2147483648)]
+    have hcast : ((2 ^ 32 - m : Nat) : Int) = 4294967296 - (m : Int) := by omega
+    rw [hcast, hmcast]
+    omega
+
+end Obj.Core
