@@ -206,7 +206,7 @@ FUNCTIONS = [
     "tobj_cr_pack",
     "tobj_cr_convert",
     "tobj_core_faces_flat",
-    "tobj_core_load_flat",
+    "tobj_core_load_flat_f",
 ]
 
 # Functions that may write memory.  A declaration initialised from one of

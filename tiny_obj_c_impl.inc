@@ -2356,3 +2356,14 @@ tobj_result TOBJ_T(tobj_load_obj_with_callbacks)(
   tobj_free(&alloc, arena, sizeof(tobj_arena));
   return b.err;
 }
+
+/* Flat parse+faces+points entry point (verified slice; both precisions). */
+static tobj_result TOBJ_T(tobj_core_load_flat)(const uint8_t *buf, size_t len,
+    const tobj_core_limits *lim, tobj_core_rec *rec, size_t cap,
+    int *corners, uint32_t *arity, uint8_t *posok, TOBJ_REAL *pts,
+    size_t *nrec, size_t *eline) {
+  tobj_result r = tobj_core_parse(buf, len, lim, rec, cap, nrec, eline);
+  tobj_core_face_input(rec, *nrec, corners, arity, posok);
+  TOBJ_T(tobj_core_point_input)(rec, *nrec, pts);
+  return r;
+}

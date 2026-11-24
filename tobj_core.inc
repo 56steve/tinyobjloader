@@ -927,11 +927,3 @@ static void tobj_core_faces_flat(const tobj_core_rec *rec, size_t nrec,
 }
 
 /* Flat-buffered parse+faces entry point: composes two verified cores. */
-static tobj_result tobj_core_load_flat(const uint8_t *buf, size_t len,
-    const tobj_core_limits *lim, tobj_core_rec *rec, size_t cap,
-    int *corners, uint32_t *arity, uint8_t *posok,
-    size_t *nrec, size_t *eline) {
-  tobj_result r = tobj_core_parse(buf, len, lim, rec, cap, nrec, eline);
-  tobj_core_face_input(rec, *nrec, corners, arity, posok);
-  return r;
-}

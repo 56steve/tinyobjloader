@@ -353,7 +353,7 @@ open Obj.C
 @[mc] theorem params_tobj_cr_convert : Gen.tobj_cr_convert.params = [0, 1] := rfl
 @[mc] theorem prog_tobj_core_faces_flat : Gen.prog 174 = some Gen.tobj_core_faces_flat := rfl
 @[mc] theorem params_tobj_core_faces_flat : Gen.tobj_core_faces_flat.params = [0, 1, 2, 3, 4] := rfl
-@[mc] theorem prog_tobj_core_load_flat : Gen.prog 175 = some Gen.tobj_core_load_flat := rfl
-@[mc] theorem params_tobj_core_load_flat : Gen.tobj_core_load_flat.params = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] := rfl
+@[mc] theorem prog_tobj_core_load_flat_f : Gen.prog 175 = some Gen.tobj_core_load_flat_f := rfl
+@[mc] theorem params_tobj_core_load_flat_f : Gen.tobj_core_load_flat_f.params = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] := rfl
 
 end Obj.Core
