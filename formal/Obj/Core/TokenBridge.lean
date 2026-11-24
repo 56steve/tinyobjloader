@@ -1,4 +1,6 @@
 import Obj.Core.HTok
+import Obj.C.Gen
+import Obj.Core.HLine
 import Obj.Mesh
 /-!
 # Tokenization bridge (foundation)
@@ -22,6 +24,11 @@ theorem bytesOf_append (blk : Block) (p e : Nat) (hp : p ≤ e) (he : e < blk.le
   rw [h1, List.range_succ, List.map_append]
   have heq : p + (e - p) = e := by omega
   simp [heq]
+
+theorem bytesOf_singleton (blk : Obj.C.Block) (p : Nat) :
+    bytesOf blk p (p + 1) = [bAt blk p] := by
+  unfold bytesOf
+  simp
 
 theorem isSp_eq_scanSpace (c : Nat) : isSp c = scanSpace c := by rfl
 
@@ -241,5 +248,247 @@ theorem bytesOf_dropWhile (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
           have hf : scanSpace (bAt blk p) = false := by simpa [isSp_eq_scanSpace] using hsp
           rw [List.dropWhile_cons]
           simp [hf]
+
+end Obj.Core
+
+namespace Obj.Core
+
+/-- Dropping the non-blank prefix of `[p,e)` leaves the bytes from the first
+    blank (`tokendM`) to `e`.  Unlike `takeWhile`, this needs no hypothesis: at
+    a blank the drop stops immediately and the whole span remains. -/
+theorem bytesOf_dropWhile_nsp (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    (bytesOf blk p e).dropWhile (fun c => !scanSpace c) = bytesOf blk (tokendM blk p e) e := by
+  induction hlen : e - p using Nat.strongRecOn generalizing p with
+  | _ d ih =>
+      by_cases hpe : p = e
+      · subst e
+        simp [bytesOf, tokendM, upTo_self]
+      · have hplt : p < e := by omega
+        by_cases hsp : isSp (bAt blk p) = true
+        · have ht0 : tokendM blk p e = p := by
+            unfold tokendM
+            apply upTo_stop
+            simp [hsp]
+          rw [ht0]
+          rw [bytesOf_cons blk p e hplt]
+          rw [List.dropWhile_cons]
+          have hnspf : (!(scanSpace (bAt blk p))) = false := by simpa [isSp_eq_scanSpace] using hsp
+          rw [if_neg (by simpa using hnspf)]
+        · have hstep : tokendM blk p e = tokendM blk (p + 1) e := by
+            unfold tokendM
+            apply upTo_step
+            exact ⟨hplt, by simpa [isSp_eq_scanSpace] using hsp⟩
+          rw [bytesOf_cons blk p e hplt]
+          simp only [List.dropWhile_cons]
+          have hnsp : (!(scanSpace (bAt blk p))) = true := by simpa [isSp_eq_scanSpace] using hsp
+          rw [if_pos hnsp]
+          rw [hstep]
+          exact ih (e - (p + 1)) (by omega) (p + 1) (by omega) rfl
+
+/-- `tokens` of a span starting at a token: first token bytes, then the rest. -/
+theorem tokens_bytesOf_first (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
+    (hns : isSp (bAt blk p) = false) :
+    tokens (bytesOf blk p e) = bytesOf blk p (tokendM blk p e) ::
+      tokens (bytesOf blk (tokendM blk p e) e) := by
+  have hqgt : p < tokendM blk p e := tokendM_gt blk p e hp hns
+  have hstep : tokendM blk p e = tokendM blk (p + 1) e := by
+    unfold tokendM
+    apply upTo_step
+    exact ⟨hp, by simpa [isSp_eq_scanSpace] using hns⟩
+  rw [bytesOf_cons blk p e hp]
+  rw [tokens_cons_nonspace (bAt blk p) (bytesOf blk (p + 1) e)
+    (by simpa [isSp_eq_scanSpace] using hns)]
+  congr 1
+  · rw [bytesOf_cons blk p (tokendM blk p e) hqgt]
+    congr 1
+    rw [hstep, bytesOf_takeWhile blk (p + 1) e (by omega)]
+  · rw [bytesOf_dropWhile_nsp blk (p + 1) e (by omega), hstep]
+
+end Obj.Core
+
+namespace Obj.Core
+
+/-- `toks` over a span starting at a token agrees with the pure `tokens` model
+    of the same bytes. -/
+def toks_bytes_atTok_aux (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e)
+    (he : e ≤ blk.length) (hat : AtTok blk p e) :
+    (toks blk p e).map (fun t => bytesOf blk t.1 t.2) = tokens (bytesOf blk p e) := by
+  by_cases hpe : p = e
+  · subst e
+    simp [toks_nil, bytesOf, tokens, splitBy]
+  · have hplt : p < e := by omega
+    have hns : isSp (bAt blk p) = false := hat.2 hplt
+    have hqle : tokendM blk p e ≤ e := tokendM_le blk p e (Nat.le_of_lt hplt)
+    have hpgtq : p < tokendM blk p e := tokendM_gt blk p e hplt hns
+    have hqple : skipM blk (tokendM blk p e) e ≤ e := skipM_le blk _ e hqle
+    have hqge : tokendM blk p e ≤ skipM blk (tokendM blk p e) e := skipM_ge blk (tokendM blk p e) e
+    rw [toks_cons blk p e hplt hns]
+    simp only [List.map_cons]
+    rw [tokens_bytesOf_first blk p e hplt hns]
+    have hrest : tokens (bytesOf blk (tokendM blk p e) e) =
+        tokens (bytesOf blk (skipM blk (tokendM blk p e) e) e) := by
+      rw [tokens_dropWhile_space, bytesOf_dropWhile blk (tokendM blk p e) e hqle]
+    rw [hrest]
+    rw [toks_bytes_atTok_aux blk (skipM blk (tokendM blk p e) e) e hqple he
+      (atTok_skip blk (tokendM blk p e) e hqle)]
+termination_by e - p
+decreasing_by omega
+
+theorem toks_bytes_atTok (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e)
+    (he : e ≤ blk.length) (hat : AtTok blk p e) :
+    (toks blk p e).map (fun t => bytesOf blk t.1 t.2) = tokens (bytesOf blk p e) :=
+  toks_bytes_atTok_aux blk p e hp he hat
+
+end Obj.Core
+
+namespace Obj.Core
+
+/-- `upTo` reaches the end exactly when the predicate holds at every index in
+    the interval. -/
+def upTo_eq_end_iff_aux (c : Nat → Bool) (x n : Nat) (hx : x ≤ n) :
+    upTo c x n = n ↔ ∀ i, x ≤ i → i < n → c i = true := by
+  by_cases hxn : x = n
+  · subst n
+    simp [upTo_self]
+    intro i hxi hil
+    omega
+  · have hlt : x < n := by omega
+    by_cases hcx : c x = true
+    · rw [upTo_step c x n ⟨hlt, hcx⟩]
+      constructor
+      · intro h i hxi hin
+        by_cases hix : i = x
+        · subst i; exact hcx
+        · exact (upTo_eq_end_iff_aux c (x + 1) n (by omega)).1 h i (by omega) hin
+      · intro h
+        exact (upTo_eq_end_iff_aux c (x + 1) n (by omega)).2 (fun i hxi hin => h i (by omega) hin)
+    · constructor
+      · intro h
+        have hs : upTo c x n = x := upTo_stop c x n (by
+          intro hcon; exact hcx hcon.2)
+        omega
+      · intro h
+        exfalso
+        exact hcx (h x (by omega) hlt)
+
+theorem upTo_eq_end_iff (c : Nat → Bool) (x n : Nat) (hx : x ≤ n) :
+    upTo c x n = n ↔ ∀ i, x ≤ i → i < n → c i = true :=
+  upTo_eq_end_iff_aux c x n hx
+
+/-- `kwM` is true exactly when the span has the literal's length and bytes. -/
+theorem kwM_true_iff (blk L : Obj.C.Block) (p e o wn : Nat) (hp : p ≤ e) :
+    kwM blk L p e o wn = true ↔
+      e - p = wn ∧ bytesOf blk p e = (List.range wn).map (fun i => bAt L (o + i)) := by
+  unfold kwM
+  constructor
+  · intro h
+    simp only [Bool.and_eq_true] at h
+    have hlen : e - p = wn := by simpa using h.1
+    have hall : upTo (fun i => bAt blk (p + i) == bAt L (o + i)) 0 wn = wn := by simpa using h.2
+    refine ⟨hlen, ?_⟩
+    unfold bytesOf
+    rw [← hlen]
+    apply List.map_congr_left
+    intro i hi
+    have hi' : i < wn := by
+      rw [hlen] at hi
+      simpa using hi
+    have heq := (upTo_eq_end_iff (fun i => bAt blk (p + i) == bAt L (o + i)) 0 wn (by omega)).1 hall i (by omega) hi'
+    simpa using heq
+  · rintro ⟨hlen, hbytes⟩
+    simp only [Bool.and_eq_true]
+    constructor
+    · simpa using hlen
+    · have hup : upTo (fun i => bAt blk (p + i) == bAt L (o + i)) 0 wn = wn := by
+        apply (upTo_eq_end_iff (fun i => bAt blk (p + i) == bAt L (o + i)) 0 wn (by omega)).2
+        intro i hi hiwn
+        have hm := congrArg (fun l : List Nat => l[i]?) hbytes
+        simp only [bytesOf] at hm
+        rw [hlen] at hm
+        simp only [List.getElem?_map, List.getElem?_range, hiwn, Option.map_some, Option.some.injEq] at hm
+        simpa using hm
+      simpa using hup
+
+theorem kwM_v_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 21 1 = true ↔ bytesOf blk p e = kw "v" := by
+  rw [kwM_true_iff blk Obj.C.Gen.literals p e 21 1 hp]
+  have hlit : bAt Obj.C.Gen.literals 21 = (kw "v").getD 0 0 := by decide
+  constructor
+  · rintro ⟨hlen, hb⟩
+    have heq : e = p + 1 := by omega
+    subst e
+    simpa [bytesOf_singleton, hlit, kw] using hb
+  · intro h
+    have hbl : (bytesOf blk p e).length = 1 := by rw [h]; decide
+    have hlen : e - p = 1 := by simpa [bytesOf] using hbl
+    refine ⟨hlen, ?_⟩
+    have heq : e = p + 1 := by omega
+    subst e
+    simpa [bytesOf_singleton, hlit, kw] using h
+
+end Obj.Core
+
+namespace Obj.Core
+
+/-- A line whose first token is `v` is dispatched by `lineM` to the vertex
+    handler, which increments the vertex count and emits exactly one `v`
+    record (warnings, if any, have a different kind). -/
+theorem setD_kind (r : Rec) (a v : Nat) : (r.setD a v).kind = r.kind := by
+  unfold Rec.setD
+  split <;> rfl
+
+theorem setDs_kind (r : Rec) (a : Nat) (xs : List Nat) : (setDs r a xs).kind = r.kind := by
+  induction xs generalizing r a with
+  | nil => rfl
+  | cons v vs ih =>
+      calc
+        (setDs r a (v :: vs)).kind = (setDs (Rec.setD r a v) (a + 1) vs).kind := rfl
+        _ = (Rec.setD r a v).kind := ih (Rec.setD r a v) (a + 1)
+        _ = r.kind := setD_kind r a v
+
+theorem lineM_v_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (hp : p ≤ e) (hplt : p < e) (he : e ≤ blk.length) (hat : AtTok blk p e)
+    (hkw : kwM blk Obj.C.Gen.literals p (tokendM blk p e) 21 1 = true) (hcap : σ.nv < LV)
+    (hnotcomment : bAt blk p ≠ 35)
+    (hroom : e - p ≤ LL ∧ e - p ≤ 2 ^ 30) :
+    let r := lineM blk p e σ LV LA LL
+    r.1 = true ∧ r.2.1.nv = σ.nv + 1 ∧
+      (r.2.2.filter (fun q => q.kind % 4294967296 = 1)).length = 1 := by
+  have hskip : skipM blk p e = p := by
+    unfold skipM
+    apply upTo_stop
+    by_cases hpe : p = e
+    · omega
+    · intro hcon
+      have hf := hat.2 (by omega : p < e)
+      cases hs : isSp (bAt blk p) <;> simp_all
+  dsimp only
+  unfold lineM
+  rw [hskip]
+  rw [if_neg (by omega : ¬ (LL < e - p ∨ 2 ^ 30 < e - p))]
+  rw [if_neg (by omega : ¬ e ≤ p)]
+  rw [if_neg hnotcomment]
+  simp only [kwCodeM]
+  rw [if_pos hkw]
+  -- now in the `v` branch
+  unfold vM
+  by_cases hnv : LV ≤ σ.nv
+  · omega
+  · simp [hnv]
+    have hw : ∀ w : Rec, w ∈ (if (realsM blk 8 (tokendM blk p e) e).1.length < 3 then [warnRec 1 σ.line] else []) →
+        w.kind % 4294967296 ≠ (1 : Nat) := by
+      intro w hw
+      by_cases h3 : (realsM blk 8 (tokendM blk p e) e).1.length < 3 <;> simp [h3] at hw ⊢
+      subst w
+      simp [warnRec, recInit]
+    have hwarn : (List.filter (fun q => decide (q.kind % 4294967296 = 1))
+        (if (realsM blk 8 (tokendM blk p e) e).1.length < 3 then [warnRec 1 σ.line] else [])).length = 0 := by
+      by_cases h3 : (realsM blk 8 (tokendM blk p e) e).1.length < 3
+      · simp [h3, hw (warnRec 1 σ.line) (by simp [h3])]
+      · simp [h3]
+    have hvrec : (List.filter (fun q => decide (q.kind % 4294967296 = 1))
+        [vRec (realsM blk 8 (tokendM blk p e) e).1]).length = 1 := by
+      simp [vRec, recInit, setDs_kind]
+    omega
 
 end Obj.Core
