@@ -142,4 +142,115 @@ theorem splitLines_at_lf (blk : Obj.C.Block) (i e len : Nat) (hi : i ≤ e) (he 
   rw [hsp]
   simp [splitLines, stripCR, hlast]
 
+def dropTrailingEmpty : List (List Nat) → List (List Nat)
+  | [] => []
+  | [l] => if l.isEmpty then [] else [l]
+  | l :: ls => l :: dropTrailingEmpty ls
+
+open Obj.C
+open Obj
+open Obj.C.Proofs
+
+theorem lineIndexAux_bytes_lf (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ len)
+    (he : len ≤ blk.length)
+    (hno : ∀ k, i ≤ k → k < len → bAt blk k ≠ 10 ∧ bAt blk k ≠ 13) :
+    (lineIndexAux blk i len).map (fun p => bytesOf blk p.1 (p.1 + p.2)) =
+      dropTrailingEmpty (splitLines (bytesOf blk i len)) := by
+  induction hlen : len - i using Nat.strongRecOn generalizing i with
+  | _ d ih =>
+      by_cases hil : i < len
+      · let e := nextEolFrom blk i len
+        have hie : i ≤ e := nextEolFrom_ge (by omega)
+        have hel : e ≤ len := nextEolFrom_le (by omega)
+        by_cases hend : e ≥ len
+        · have heq : e = len := by omega
+          have hspan : bytesOf blk i e = bytesOf blk i len := by rw [heq]
+          have hsingle := splitLines_singleton_noeol blk i len hi he (by
+            intro k hik hkl
+            exact hno k hik hkl)
+          rw [← hspan]
+          have hnonempty : (bytesOf blk i e).length ≠ 0 := by
+            rw [bytesOf_length]
+            omega
+          have hline : lineIndexAux blk i len = [(i, len - i)] := by
+            unfold lineIndexAux
+            rw [dif_pos hil]
+            dsimp only
+            rw [if_pos (by omega : nextEolFrom blk i len ≥ len)]
+            have hnf : nextEolFrom blk i len = len := by simpa [e] using heq
+            simp [hnf]
+          rw [hline]
+          rw [hspan]
+          simp only [List.map_cons, List.map_nil]
+          have heqi : i + (len - i) = len := by omega
+          rw [heqi]
+          have hnotempty : ¬ (bytesOf blk i len).isEmpty := by
+            intro hempty
+            apply hnonempty
+            have hlen0 : (bytesOf blk i len).length = 0 := (List.isEmpty_iff_length_eq_zero).1 hempty
+            rw [hspan]
+            exact hlen0
+          simp [hsingle, dropTrailingEmpty, hnotempty]
+        · have hlt : e < len := by omega
+          have heol := nextEolFrom_isEol blk i len hi (by simpa [e] using hlt)
+          have hlf : bAt blk e = 10 := by
+            cases heol with
+            | inl h => exact h
+            | inr h => exact False.elim ((hno e hie hlt).2 h)
+          have hnoLF : ∀ k, i ≤ k → k < e → bAt blk k ≠ 10 := by
+            intro k hik hke h10
+            exact (hno k hik (by omega)).1 h10
+          have hnocr : ∀ k, i ≤ k → k < e → bAt blk k ≠ 13 := by
+            intro k hik hke h13
+            exact (hno k hik (by omega)).2 h13
+          have hsplit := splitLines_at_lf blk i e len hie hlt he hlf hnoLF hnocr
+          have hcrlf : crlfNext blk e len = e := by
+            unfold crlfNext
+            have hnot13 : (blk.getD e 0) ≠ 13 := by
+              intro h13
+              have hb13 : bAt blk e = 13 := by
+                change (List.getD blk e 0).toNat = 13
+                rw [h13]
+                decide
+              omega
+            have hnot13' : (blk[e]?.getD 0) ≠ 13 := by
+              simpa [List.getD_eq_getElem?_getD] using hnot13
+            simp [hnot13']
+          have hrest := ih (len - (e + 1)) (by omega) (e + 1) (by omega)
+            (by
+              intro k hk1 hk2
+              exact hno k (by omega) (by omega)) rfl
+          have hline' : lineIndexAux blk i len = (i, e - i) :: lineIndexAux blk (crlfNext blk e len + 1) len := by
+            rw [lineIndexAux]
+            rw [dif_pos hil]
+            dsimp only
+            rw [if_neg (by omega : ¬ e ≥ len)]
+          rw [hline', hcrlf]
+          simp only [List.map_cons]
+          rw [hsplit]
+          have hie_strict : i < e := by
+            by_contra hnot
+            have hei : e = i := by omega
+            have hnf : nextEolFrom blk i len = i := by simpa [e] using hei
+            have hlf_i : bAt blk i = 10 := by simpa [e, hnf] using hlf
+            exact (hno i (le_refl _) (by omega)).1 hlf_i
+          have hspan_ne : (bytesOf blk i e).length ≠ 0 := by
+            rw [bytesOf_length]
+            omega
+          have hieq : i + (e - i) = e := by omega
+          rw [hieq]
+          cases hR : splitLines (bytesOf blk (e + 1) len) with
+          | nil =>
+              rw [hR] at hrest
+              rw [hrest]
+              simp [dropTrailingEmpty]
+              intro hempty
+              apply hspan_ne
+              rw [hempty]
+              simp
+          | cons x xs => simp [dropTrailingEmpty, hR, hrest]
+      · have heq : i = len := by omega
+        subst i
+        simp [lineIndexAux, bytesOf, splitLines, splitBy, stripCR, dropTrailingEmpty]
+
 end Obj.Core
