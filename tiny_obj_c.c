@@ -1051,6 +1051,9 @@ static void tobj_run_parallel(tobj_thunk *thunks, int n) {
 
 #include "tobj_tess.h"
 
+/* Expose the verified allocation-free loader entry point. */
+#define TOBJ_CORE_LOAD_FLAT_LINKAGE TOBJ_API
+
 #define TOBJ_REAL float
 #define TOBJ_SUF _f
 #include "tiny_obj_c_impl.inc"

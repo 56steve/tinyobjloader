@@ -354,6 +354,24 @@ TOBJ_API tobj_result tobj_core_parse(const uint8_t *buf, size_t len,
                                      tobj_core_rec *out, size_t cap,
                                      size_t *nrec, size_t *err_line);
 
+/* Allocation-free flat loader: parse into caller-provided `rec`/`corners`/
+ * `arity`/`posok`/`pts` buffers and return the parsed record stream.  This is
+ * the verified replacement for the arena-backed tobj_load_obj_from_memory_*:
+ * all buffers must be sized from a preceding NULL-output tobj_core_parse pass
+ * (nrec records, 3*nfc corners, nf arity/posok entries, 3*nv reals). */
+TOBJ_API tobj_result tobj_core_load_flat_f(const uint8_t *buf, size_t len,
+                                           const tobj_core_limits *lim,
+                                           tobj_core_rec *rec, size_t cap,
+                                           int *corners, uint32_t *arity,
+                                           uint8_t *posok, float *pts,
+                                           size_t *nrec, size_t *err_line);
+TOBJ_API tobj_result tobj_core_load_flat_d(const uint8_t *buf, size_t len,
+                                           const tobj_core_limits *lim,
+                                           tobj_core_rec *rec, size_t cap,
+                                           int *corners, uint32_t *arity,
+                                           uint8_t *posok, double *pts,
+                                           size_t *nrec, size_t *err_line);
+
 /* Single fuzz entry (uses the float family internally). */
 TOBJ_API int tobj_fuzz_one(const uint8_t *data, size_t size);
 

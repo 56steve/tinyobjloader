@@ -66,6 +66,50 @@ theorem tobj_core_load_flat_f_capstone (m : Mem) (blk LB NB EB RB CB AB QB PB : 
     · simpa only [pRun_eq_fsPts] using hpb
 
 
+set_option maxHeartbeats 2000000 in
+/-- Plan capstone name.  The verified replacement for the arena-backed
+`tobj_load_obj_from_memory` is the public allocation-free entry point
+`tobj_core_load_flat_f` (declared in `tiny_obj_c.h`); this theorem is its
+full-scene refinement. -/
+theorem tobj_load_obj_from_memory_refines (m : Mem) (blk LB NB EB RB CB AB QB PB : Block)
+    (vb lb lo nb eb len cap rb cb ab qb pb : Nat) (LV LA LL : Nat)
+    (hvb : m vb = some blk) (hL : m 4096 = some Gen.literals)
+    (hLB : m lb = some LB) (hlim : LimAt lo LB LV LA LL)
+    (hS : m 1207 = some SB0) (hS96 : 96 ≤ SB0.length) (hsyn : ScrOK SynSz m)
+    (hNB : m nb = some NB) (hNBl : 8 ≤ NB.length)
+    (hEB : m eb = some EB) (hEBl : 8 ≤ EB.length)
+    (hRB : m rb = some RB) (hrbl : 112 * cap ≤ RB.length)
+    (hCB : m cb = some CB) (hAB : m ab = some AB) (hQB : m qb = some QB) (hPB : m pb = some PB)
+    (hrbnot : rb ∉ vb :: lb :: nb :: eb :: 1207 :: 4096 :: synIds) (hrb32 : rb < 2 ^ 32 - 1)
+    (hdis : vb ∉ synIds ∧ lb ∉ synIds ∧ nb ∉ synIds ∧ eb ∉ synIds ∧
+      [vb, lb, nb, eb, 1207, 4096].Nodup)
+    (hbd : vb < 2 ^ 32 - 1 ∧ lb < 2 ^ 32 - 1 ∧ lo < 2 ^ 32 ∧ len ≤ blk.length ∧ 3 ≤ blk.length ∧
+      len < 2 ^ 56 ∧ blk.length < 2 ^ 64 ∧ cap < 2 ^ 57)
+    (hcap : (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1.length ≤ cap)
+    (hcbnd : rb ≠ cb ∧ rb ≠ ab ∧ rb ≠ qb) (hd2 : cb ≠ ab ∧ cb ≠ qb ∧ ab ≠ qb)
+    (hCl : 12 * (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).ic ≤ CB.length)
+    (hAl : 4 * (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).jf ≤ AB.length)
+    (hQl : (gRun (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).jf ≤ QB.length)
+    (hPl : 3 * 4 * (pRun 4 encF (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).1 ≤ PB.length)
+    (hrbpb : rb ≠ pb) (hcpb : cb ≠ pb ∧ ab ≠ pb ∧ qb ≠ pb) (hncb : nb ≠ cb ∧ nb ≠ ab ∧ nb ≠ qb)
+    (hn : cap < 2 ^ 40) :
+    ∃ K s', (∀ f, K ≤ f → execStmt Gen.prog f
+      ⟨frameLocals [0,1,2,3,4,5,6,7,8,9,10]
+        [.ptr vb 0, .int u64 len, .ptr lb lo, .ptr rb 0, .int u64 cap,
+         .ptr cb 0, .ptr ab 0, .ptr qb 0, .ptr pb 0, .ptr nb 0, .ptr eb 0], m, false⟩
+        Gen.tobj_core_load_flat_f.body =
+      .ok (.ret (some (.int ⟨32, false⟩ (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).1)), s')) ∧
+      loadObjSpecFull (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1 true = .ok (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
+      (∃ RB1, s'.mem rb = some RB1 ∧ OutAt RB1 cap (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
+      (∃ C1 A1 Q1 P1, C1.length = CB.length ∧ A1.length = AB.length ∧
+        Q1.length = QB.length ∧ P1.length = PB.length ∧
+        s'.mem cb = some (spliceB C1 (fsGS (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1)).cw) ∧
+        s'.mem ab = some (spliceB A1 (fsGS (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1)).aw) ∧
+        s'.mem qb = some (spliceB Q1 (fsGS (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1)).pw) ∧
+        s'.mem pb = some (spliceB P1 (fsPts 4 encF (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1)).2)) := by
+  exact tobj_core_load_flat_f_capstone m blk LB NB EB RB CB AB QB PB vb lb lo nb eb len cap rb cb ab qb pb LV LA LL hvb hL hLB hlim hS hS96 hsyn hNB hNBl hEB hEBl hRB hrbl hCB hAB hQB hPB hrbnot hrb32 hdis hbd hcap hcbnd hd2 hCl hAl hQl hPl hrbpb hcpb hncb hn
+
+set_option maxHeartbeats 2000000 in
 theorem tobj_core_load_flat_d_capstone (m : Mem) (blk LB NB EB RB CB AB QB PB : Block)
     (vb lb lo nb eb len cap rb cb ab qb pb : Nat) (LV LA LL : Nat)
     (hvb : m vb = some blk) (hL : m 4096 = some Gen.literals)

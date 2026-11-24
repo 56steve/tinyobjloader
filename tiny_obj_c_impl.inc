@@ -2357,8 +2357,13 @@ tobj_result TOBJ_T(tobj_load_obj_with_callbacks)(
   return b.err;
 }
 
-/* Flat parse+faces+points entry point (verified slice; both precisions). */
-static tobj_result TOBJ_T(tobj_core_load_flat)(const uint8_t *buf, size_t len,
+/* Flat parse+faces+points entry point (verified slice; both precisions).
+ * The linkage is overridable so tiny_obj_c.c can expose it as a public
+ * allocation-free replacement for the arena-backed loader. */
+#ifndef TOBJ_CORE_LOAD_FLAT_LINKAGE
+#define TOBJ_CORE_LOAD_FLAT_LINKAGE static
+#endif
+TOBJ_CORE_LOAD_FLAT_LINKAGE tobj_result TOBJ_T(tobj_core_load_flat)(const uint8_t *buf, size_t len,
     const tobj_core_limits *lim, tobj_core_rec *rec, size_t cap,
     int *corners, uint32_t *arity, uint8_t *posok, TOBJ_REAL *pts,
     size_t *nrec, size_t *eline) {
