@@ -1,4 +1,5 @@
 import Obj.Core.HTok
+import Obj.Core.LineBnd
 import Obj.C.Gen
 import Obj.Core.HLine
 import Obj.Mesh
@@ -1177,4 +1178,85 @@ theorem bytesOf_get (blk : Obj.C.Block) (q e k : Nat) (hk : q + k < e) :
       simp only [List.getElem?_cons_succ]
       simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using ih (q + 1) (by omega)
 
+
+theorem cornerPartM_eq_scanIdx (blk : Obj.C.Block) (q te num : Nat) (hq : q ≤ te)
+    (he : te ≤ blk.length) (hns : q < te → isSp (bAt blk q) = false)
+    (hnum : num < 2147483648) :
+    let r := cornerPartM blk q te num
+    let s := scanIdx (bytesOf blk q te) 0 num
+    r.1 = q + s.2 ∧
+      (match r.2 with | none => s.1 = -1 | some v => signed32' v = s.1) := by
+  unfold cornerPartM
+  by_cases hend : te ≤ q
+  · have hqt : q = te := by omega
+    subst te
+    simp [scanIdx, bytesOf, scanInt]
+  · have hlt : q < te := by omega
+    have hnsp : isSp (bAt blk q) = false := hns hlt
+    by_cases hslash : bAt blk q = 47
+    · have h47 : scanSpace (47 : Nat) = false := by decide
+      have h47d : scanDigit (47 : Nat) = false := by decide
+      simp [hslash, hnsp, scanIdx, scanInt, bytesOf_cons blk q te hlt, scanIntDigits, h47, h47d]
+    · simp [hend, hslash]
+      cases hs : scanIdxM blk q te with
+      | none =>
+          have hsi := scanIdxM_scanInt_none blk q te hq he ⟨by omega, hns⟩ hs
+          simp [hs, scanIdx, hsi]
+      | some r =>
+          rcases r with ⟨r', neg, mag⟩
+          have hsi := scanIdxM_scanInt_some blk q te hq he ⟨by omega, hns⟩ hs
+          have hbounds := scanIdxM_bounds blk q te r' neg mag hs hq
+          have hq_le_r : q ≤ r' := scanIdxM_ge blk q te r' neg mag hs
+          have hzrange := scanInt_success_value_range (bytesOf blk q te) 0 hsi
+          have hzlo : -(2147483647 : Int) ≤ (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) := by
+            simpa [hsi] using hzrange.1
+          have hzhi0 : (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) ≤ 2147483647 := by
+            simpa [hsi] using hzrange.2
+          have hzhi : (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) < 2147483648 := by omega
+          have hfix := fixM_stored neg mag num hbounds.1 hbounds.2.1
+          dsimp only at hfix
+          have hfix2 : (fixM neg mag num).2 = i32rep (storedIndex
+              (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) num) := hfix.2
+          simp [hs, scanIdx, hsi, hfix2]
+          constructor
+          · omega
+          · have hstlo0 : -1 ≤ storedIndex (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) num :=
+              storedIndex_ge _ _
+            have hstlo : -2147483647 ≤ storedIndex (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) num := by omega
+            have hnumi : (num : Int) < 2147483648 := by omega
+            have hsthi : storedIndex (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) num < 2147483648 :=
+              by
+                have hni : (num : Int) < 2147483648 := by omega
+                unfold storedIndex resolveIndex
+                by_cases hp : 0 < (if neg = 1 then -((mag : Nat) : Int) else (mag : Int))
+                · simp [hp]
+                  omega
+                · by_cases hz0 : (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) = 0
+                  · simp [hp, hz0]
+                  · by_cases hnpos : 0 ≤ (num : Int) + (if neg = 1 then -((mag : Nat) : Int) else (mag : Int))
+                    · simp [hp, hz0, hnpos]
+                      omega
+                    · simp [hp, hz0, hnpos]
+            exact signed32_i32rep _ hstlo hsthi
+
 end Obj.Core
+
+namespace Obj
+
+theorem storedIndex_lt_of (idx : Int) (n : Nat) (hidx : idx ≤ 2147483647) (hn : n < 2147483648) :
+    storedIndex idx n < 2147483648 := by
+  have hni : (n : Int) < 2147483648 := by omega
+  unfold storedIndex resolveIndex
+  by_cases hp : 0 < idx
+  · simp [hp]
+    omega
+  · by_cases hz : idx = 0
+    · simp [hp, hz]
+    · by_cases hn' : 0 ≤ (n : Int) + idx
+      · simp [hp, hz, hn']
+        omega
+      · simp [hp, hz, hn']
+
+
+end Obj
+
