@@ -1768,6 +1768,30 @@ theorem cornerRecsOf_fields (blk : Obj.C.Block) (ts : List (Nat × Nat)) (σ : C
       rw [hrec.2]
       simp [cornerFields, crRec, recInit, warnRec, hf, hrest, pcFields]
 
+
+theorem lineM_f_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (hroom : ¬ (LL < e - p ∨ 2 ^ 30 < e - p)) (hnotend : e ≤ skipM blk p e → False)
+    (hnotcomment : bAt blk (skipM blk p e) ≠ 35)
+    (hcode : kwCodeM blk (skipM blk p e) (tokendM blk (skipM blk p e) e) = 4)
+    (hLA : ¬ LA < (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e).length) :
+    let q := skipM blk p e
+    let te := tokendM blk q e
+    let ts := toks blk (skipM blk te e) e
+    let c := cornersM blk 4 (decide (3 ≤ ts.length)) ts σ 1
+    if ts.length < 3 then
+      lineM blk p e σ LV LA LL =
+        (true, { c.2.1 with nrec := c.2.1.nrec + 1 }, c.2.2 ++ [warnRec 3 c.2.1.line])
+    else
+      lineM blk p e σ LV LA LL =
+        (true, { c.2.1 with nrec := c.2.1.nrec + 1 }, c.2.2 ++ [fRec ts.length c.1 c.2.1]) := by
+  dsimp only
+  unfold lineM
+  rw [if_neg hroom]
+  rw [if_neg hnotend]
+  rw [if_neg hnotcomment]
+  simp [hcode]
+  simpa [hLA] using fM_effect blk (tokendM blk (skipM blk p e) e) e σ LA
+
 end Obj.Core
 
 namespace Obj
