@@ -85,4 +85,61 @@ theorem splitLines_singleton_noeol (blk : Obj.C.Block) (i len : Nat) (hi : i ≤
   rw [hsplit]
   simp [stripCR, hlast]
 
+theorem splitLines_at_lf (blk : Obj.C.Block) (i e len : Nat) (hi : i ≤ e) (he : e < len)
+    (hlen : len ≤ blk.length) (hlf : bAt blk e = 10)
+    (hno : ∀ k, i ≤ k → k < e → bAt blk k ≠ 10)
+    (hnocr : ∀ k, i ≤ k → k < e → bAt blk k ≠ 13) :
+    splitLines (bytesOf blk i len) =
+      bytesOf blk i e :: splitLines (bytesOf blk (e + 1) len) := by
+  have hmem : ∀ c ∈ bytesOf blk i e, c ≠ 10 := by
+    intro c hc
+    obtain ⟨k, hk⟩ := List.getElem?_of_mem hc
+    have hklt : k < (bytesOf blk i e).length := by
+      by_contra hnot
+      have hge : (bytesOf blk i e).length ≤ k := by omega
+      have hnone := List.getElem?_eq_none (l := bytesOf blk i e) (i := k) hge
+      rw [hnone] at hk
+      cases hk
+    have hklt' : i + k < e := by
+      have hle := bytesOf_length blk i e
+      omega
+    have hb := bytesOf_get blk i e k hklt'
+    rw [hb] at hk
+    have hval := Option.some.inj hk
+    intro hc10
+    apply hno (i + k) (by omega) hklt'
+    rw [hval, hc10]
+  have hfirst : bytesOf blk i len = bytesOf blk i e ++ 10 :: bytesOf blk (e + 1) len := by
+    rw [← bytesOf_split blk i e len hi (by omega)]
+    rw [bytesOf_cons blk e len he]
+    rw [hlf]
+  have hmem' : ∀ c ∈ bytesOf blk i e, (c == 10) = false := by
+    intro c hc
+    have := hmem c hc
+    simp [this]
+  have hsp := splitBy_append_sep (fun c => c == 10) (bytesOf blk i e) (bytesOf blk (e + 1) len) 10
+    hmem' (by decide)
+  have hlast : (bytesOf blk i e).getLast? ≠ some 13 := by
+    intro h
+    have hm := List.mem_of_getLast? h
+    -- derive contradiction from hnocr
+    obtain ⟨k, hk⟩ := List.getElem?_of_mem hm
+    have hklt : k < (bytesOf blk i e).length := by
+      by_contra hnot
+      have hge : (bytesOf blk i e).length ≤ k := by omega
+      have hnone := List.getElem?_eq_none (l := bytesOf blk i e) (i := k) hge
+      rw [hnone] at hk
+      cases hk
+    have hklt' : i + k < e := by
+      have hle := bytesOf_length blk i e
+      omega
+    have hb := bytesOf_get blk i e k hklt'
+    rw [hb] at hk
+    have hval := Option.some.inj hk
+    have h13 : bAt blk (i + k) = 13 := by simpa using hval
+    exact hnocr (i + k) (by omega) hklt' h13
+  rw [splitLines, hfirst]
+  rw [hsp]
+  simp [splitLines, stripCR, hlast]
+
 end Obj.Core
