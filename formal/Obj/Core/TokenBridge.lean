@@ -869,4 +869,52 @@ theorem fixM_stored (neg mag n : Nat) (hneg : neg ≤ 1) (hmag : mag ≤ 2147483
         have hncast : (n : Int) + -((mag : Nat) : Int) = ((n - mag : Nat) : Int) := by omega
         simp [h0, hlt, resolveIndex, storedIndex, hzpos, hznotpos, hznotzero, hmnotneg, hposNat, hncast, i32rep_nat]
 
+namespace Obj.Core
+
+theorem scanInt_pure_of_none (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
+    (he : e ≤ blk.length) (hat : AtTok blk p e) (h : scanIntM blk p e = none) :
+    scanInt (bytesOf blk p e) 0 = (false, 0, 0) := by
+  have hskip : skipM blk p e = p := by
+    unfold skipM; apply upTo_stop
+    intro hcon
+    have hf := hat.2 hp
+    cases hs : isSp (bAt blk p) <;> simp_all
+  have hnsp : scanSpace (bAt blk p) = false := by
+    simpa [isSp_eq_scanSpace] using hat.2 hp
+  unfold scanIntM at h
+  rw [hskip] at h
+  simp only [↓reduceIte] at h
+  by_cases hsign : bAt blk p = 43 ∨ bAt blk p = 45
+  · simp [hsign] at h
+    have hdigend : digendM blk (p + 1) e = p + 1 := h hp
+    unfold scanInt
+    rw [bytesOf_cons blk p e hp]
+    simp [hnsp, hsign]
+    have hd : (bytesOf blk (p + 1) e).takeWhile scanDigit = [] := by
+      have hg := digendM_eq_take blk (p + 1) e (by omega)
+      rw [hdigend] at hg
+      have hlen : ((bytesOf blk (p + 1) e).takeWhile scanDigit).length = 0 := by omega
+      exact List.eq_nil_of_length_eq_zero hlen
+    cases hL : bytesOf blk (p + 1) e with
+    | nil => simp
+    | cons b bs =>
+        have hnondig : scanDigit b = false := by
+          have ht : (b :: bs).takeWhile scanDigit = [] := by simpa [hL] using hd
+          cases hb : scanDigit b <;> simp [hb] at ht ⊢
+        simp [hL, hnondig, scanIntDigits]
+  · simp [hsign] at h
+    have hdigend : digendM blk p e = p := h hp
+    unfold scanInt
+    rw [bytesOf_cons blk p e hp]
+    have hlen : ((bytesOf blk p e).takeWhile scanDigit).length = 0 := by
+      have hg := digendM_eq_take blk p e (by omega)
+      rw [hdigend] at hg
+      omega
+    have hd0 : (bytesOf blk p e).takeWhile scanDigit = [] := List.eq_nil_of_length_eq_zero hlen
+    rw [bytesOf_cons blk p e hp] at hd0
+    have hnondig : scanDigit (bAt blk p) = false := by
+      cases hb : scanDigit (bAt blk p) <;> simp [hb] at hd0 ⊢
+    simp [hnsp, hsign, hnondig, scanIntDigits]
+
+
 end Obj.Core
