@@ -1472,6 +1472,153 @@ theorem parseCornerN_tail (tok : List Nat) (nvt nvn : Nat) {vi : Int} {c : Nat}
   · simp [r, hget47]
 
 
+
+theorem parseCornerN_tn_eq (tok : List Nat) (a a' nvt nvn : Nat) :
+    (parseCornerN tok a nvt nvn).1.t = (parseCornerN tok a' nvt nvn).1.t ∧
+    (parseCornerN tok a nvt nvn).1.n = (parseCornerN tok a' nvt nvn).1.n := by
+  unfold parseCornerN
+  cases hs : scanInt tok 0 with
+  | mk f rest =>
+      rcases rest with ⟨vi, c⟩
+      cases f
+      · simp [hs]
+      · by_cases hslash : tok[c]? == some 47 <;> simp [hs, hslash]
+
+theorem cornerIdx_eq_parseCornerN (blk : Obj.C.Block) (q e nv nvt nvn : Nat) (hq : q < e)
+    (he : e ≤ blk.length) (hat : AtTok blk q e) (hnv : nv < 2147483648)
+    (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
+    (hnoblank : ∀ k, q + 1 ≤ k → k < e → isSp (bAt blk k) = false)
+    (hnoslash2 : ∀ k, q + 1 ≤ k → k < e → bAt blk k ≠ 47) :
+    let ci := cornerIdx blk q e nv nvt nvn
+    let pc := parseCornerN (bytesOf blk q e) nv nvt nvn
+    ci.1 = pc.2 ∧
+      signed32' ci.2.1 = pc.1.v ∧
+      signed32' ci.2.2.2 = pc.1.t ∧
+      signed32' ci.2.2.1 = pc.1.n := by
+  have hvert := cornerIdx_vertex blk q e nv nvt nvn hq he hat hnv hnvt hnvn
+  dsimp only at hvert
+  constructor
+  · exact hvert.1
+  constructor
+  · exact hvert.2
+  · cases hs : scanIdxM blk q e with
+    | none =>
+        have hsi := scanIdxM_scanInt_none blk q e (by omega) he hat hs
+        have hpv := parseCornerN_vertex (bytesOf blk q e) nv nvt nvn
+        rw [hsi] at hpv
+        simp at hpv
+        rw [hpv]
+        unfold cornerIdx
+        simp [hs, signed32', NEG1, Idx.none]
+    | some r =>
+        rcases r with ⟨q', neg, mag⟩
+        have hsi := scanIdxM_scanInt_some blk q e (by omega) he hat (q' := q') (neg := neg) (mag := mag) hs
+        have hqge := scanIdxM_ge blk q e q' neg mag hs
+        have hqle := (scanIdxM_bounds blk q e q' neg mag hs hat.1).2.2
+        let c := q' - q
+        have hcq : q + c = q' := by omega
+        have htokdrop : (bytesOf blk q e).drop c = bytesOf blk q' e := by
+          have hd := bytesOf_drop blk q e c (by omega)
+          simpa [hcq] using hd
+        by_cases hltq : q' = e
+        · have hgt : (bytesOf blk q e)[c]? = none := by
+            exact List.getElem?_eq_none (by
+              rw [bytesOf_length]
+              omega)
+          unfold parseCornerN
+          rw [hsi]
+          simp [hgt]
+          have hgt' : (bytesOf blk q e)[e - q]? = none := by simpa [c, hltq] using hgt
+          unfold cornerIdx
+          simp [hs, hltq, signed32', NEG1, cornerTailM, hgt']
+        · have hltqe : q' < e := by omega
+          by_cases hslash : bAt blk q' = 47
+          · have hget : (bytesOf blk q e)[c]? = some 47 := by
+              change (bytesOf blk q e)[q' - q]? = some 47
+              have hqadd : q + (q' - q) = q' := by omega
+              simpa [hslash, hqadd] using bytesOf_get blk q e (q' - q) (by omega)
+            have hctail := cornerTailM_eq blk q' e nvt nvn hltqe he hslash hnvt hnvn
+              (fun hlt => hnoblank (q' + 1) (by omega) (by
+                    have hlen := bytesOf_length blk q e
+                    omega))
+              (fun k hk1 hk2 => hnoblank k (by omega) (by omega))
+            dsimp only at hctail
+            have hslash' : (bytesOf blk q e)[c]? == some 47 := by simpa [hget]
+            by_cases hc1 : c + 1 < (bytesOf blk q e).length
+            · have hne : ¬ (bytesOf blk q e)[c + 1]? == some 47 := by
+                have hg := bytesOf_get blk q e (c + 1) (by
+                  have hlen := bytesOf_length blk q e
+                  omega)
+                have hnot := hnoslash2 (q' + 1) (by omega) (by
+                  have hlen := bytesOf_length blk q e
+                  omega)
+                have hqadd2 : q + (c + 1) = q' + 1 := by omega
+                simpa [hg, hqadd2] using hnot
+              have hptail := parseCornerN_tail (bytesOf blk q e) nvt nvn hsi hslash' hc1 hne
+              rw [htokdrop] at hptail
+              have ht1 : signed32' ((cornerTailM blk q' e nvt nvn).1.getD NEG1) =
+                  (cornerTailPure (bytesOf blk q' e) nvt nvn).1 := by
+                cases h : (cornerTailM blk q' e nvt nvn).1 with
+                | none =>
+                    have hh := hctail.1
+                    simp [h] at hh ⊢
+                    simpa [signed32', NEG1] using hh.symm
+                | some v =>
+                    have hh := hctail.1
+                    simp [h] at hh ⊢
+                    exact hh
+              have ht2 : signed32' ((cornerTailM blk q' e nvt nvn).2.getD NEG1) =
+                  (cornerTailPure (bytesOf blk q' e) nvt nvn).2.1 := by
+                cases h : (cornerTailM blk q' e nvt nvn).2 with
+                | none =>
+                    have hh := hctail.2
+                    simp [h] at hh ⊢
+                    simpa [signed32', NEG1] using hh.symm
+                | some v =>
+                    have hh := hctail.2
+                    simp [h] at hh ⊢
+                    exact hh
+              have htn := parseCornerN_tn_eq (bytesOf blk q e) nv 0 nvt nvn
+              unfold cornerIdx
+              simp [hs, ht1, ht2]
+              constructor
+              · rw [htn.1]
+                exact hptail.1.symm
+              · rw [htn.2]
+                exact hptail.2.symm
+            · -- no texcoord chars; both tails absent
+              have hq'1 : e ≤ q' + 1 := by
+                have hlen := bytesOf_length blk q e
+                omega
+              have hnone_tail : cornerTailM blk q' e nvt nvn = (none, none) := by
+                unfold cornerTailM
+                simp [hslash, hq'1, cornerPartM]
+              have hget'' : (bytesOf blk q e)[q' - q]? = some 47 := by simpa [c] using hget
+              have hgt2 : (bytesOf blk q e)[c + 1]? = none := by
+                have hlen := bytesOf_length blk q e
+                apply List.getElem?_eq_none
+                omega
+              have hgt2' : (bytesOf blk q e)[q' - q + 1]? = none := by simpa [c] using hgt2
+              have hc1' : ¬ q' - q + 1 < (bytesOf blk q e).length := by simpa [c] using hc1
+              unfold parseCornerN
+              rw [hsi]
+              simp [hget'', hgt2', hc1']
+              unfold cornerIdx
+              simp [hs, hnone_tail, signed32', NEG1]
+          · have hget' : (bytesOf blk q e)[c]? = some (bAt blk q') := by
+              change (bytesOf blk q e)[q' - q]? = some (bAt blk q')
+              have hqadd : q + (q' - q) = q' := by omega
+              simpa [hqadd] using bytesOf_get blk q e (q' - q) (by omega)
+            have hnone_tail : cornerTailM blk q' e nvt nvn = (none, none) := by
+              unfold cornerTailM
+              simp [hslash]
+            have hget'' : (bytesOf blk q e)[q' - q]? = some (bAt blk q') := hget'
+            unfold parseCornerN
+            rw [hsi]
+            simp [hget'', hslash, hcq]
+            unfold cornerIdx
+            simp [hs, hnone_tail, signed32', NEG1]
+
 end Obj.Core
 
 namespace Obj
