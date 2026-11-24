@@ -138,3 +138,108 @@ theorem tokens_dropWhile_space (l : List Nat) :
       · simp [List.dropWhile, hc]
 
 end Obj
+
+namespace Obj.Core
+
+theorem bytesOf_cons (blk : Obj.C.Block) (p e : Nat) (hp : p < e) :
+    bytesOf blk p e = bAt blk p :: bytesOf blk (p + 1) e := by
+  unfold bytesOf
+  have hlen : e - p = 1 + (e - (p + 1)) := by omega
+  rw [hlen, List.range_add]
+  simp only [List.range_one, List.map_cons, List.nil_append, List.cons_append, List.map_map, Function.comp_apply, Nat.add_zero]
+  have hmap : (List.range (e - (p + 1))).map (fun x => bAt blk (p + (1 + x))) =
+      (List.range (e - (p + 1))).map (fun x => bAt blk (p + 1 + x)) := by
+    apply List.map_congr_left
+    intro a ha
+    congr 1
+    omega
+  change bAt blk p :: (List.range (e - (p + 1))).map (fun x => bAt blk (p + (1 + x))) =
+    bAt blk p :: (List.range (e - (p + 1))).map (fun x => bAt blk (p + 1 + x))
+  rw [hmap]
+
+end Obj.Core
+
+namespace Obj.Core
+
+theorem bytesOf_split (blk : Obj.C.Block) (p q e : Nat) (hpq : p ≤ q) (hqe : q ≤ e) :
+    bytesOf blk p q ++ bytesOf blk q e = bytesOf blk p e := by
+  unfold bytesOf
+  have hlen : e - p = (q - p) + (e - q) := by omega
+  rw [hlen, List.range_add]
+  simp only [List.map_append, List.map_map]
+  change (List.range (q - p)).map (fun i => bAt blk (p + i)) ++
+      (List.range (e - q)).map (fun i => bAt blk (q + i)) =
+    (List.range (q - p)).map (fun i => bAt blk (p + i)) ++
+      (List.range (e - q)).map (fun i => bAt blk (p + (q - p + i)))
+  congr 1
+  apply List.map_congr_left
+  intro a ha
+  congr 1
+  omega
+
+theorem upTo_self (c : Nat → Bool) (p : Nat) : upTo c p p = p := by
+  rw [upTo]
+  simp
+
+theorem bytesOf_takeWhile (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    (bytesOf blk p e).takeWhile (fun c => !scanSpace c) = bytesOf blk p (tokendM blk p e) := by
+  induction hlen : e - p using Nat.strongRecOn generalizing p with
+  | _ d ih =>
+      by_cases hpe : p = e
+      · subst e
+        simp [bytesOf, tokendM, upTo_self]
+      · have hplt : p < e := by omega
+        by_cases hsp : isSp (bAt blk p) = true
+        · have ht0 : tokendM blk p e = p := by
+            unfold tokendM
+            apply upTo_stop
+            simp [hsp]
+          rw [ht0]
+          rw [bytesOf_cons blk p e hplt]
+          have hnspf : (!(scanSpace (bAt blk p))) = false := by simpa [isSp_eq_scanSpace] using hsp
+          rw [List.takeWhile_cons]
+          simp [hnspf, bytesOf]
+        · have hstep : tokendM blk p e = tokendM blk (p + 1) e := by
+            unfold tokendM
+            apply upTo_step
+            exact ⟨hplt, by simpa [isSp_eq_scanSpace] using hsp⟩
+          rw [bytesOf_cons blk p e hplt]
+          simp only [List.takeWhile_cons]
+          have hnsp : (!(scanSpace (bAt blk p))) = true := by simpa [isSp_eq_scanSpace] using hsp
+          rw [if_pos hnsp, hstep]
+          have htd : p < tokendM blk (p + 1) e := by
+            have hge := tokendM_ge blk (p + 1) e
+            omega
+          rw [bytesOf_cons blk p (tokendM blk (p + 1) e) htd]
+          congr 1
+          exact ih (e - (p + 1)) (by omega) (p + 1) (by omega) rfl
+
+theorem bytesOf_dropWhile (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    (bytesOf blk p e).dropWhile scanSpace = bytesOf blk (skipM blk p e) e := by
+  induction hlen : e - p using Nat.strongRecOn generalizing p with
+  | _ d ih =>
+      by_cases hpe : p = e
+      · subst e
+        simp [bytesOf, skipM, upTo_self]
+      · have hplt : p < e := by omega
+        by_cases hsp : isSp (bAt blk p) = true
+        · have hstep : skipM blk p e = skipM blk (p + 1) e := by
+            unfold skipM
+            apply upTo_step
+            exact ⟨hplt, hsp⟩
+          rw [bytesOf_cons blk p e hplt]
+          simp only [List.dropWhile_cons]
+          rw [if_pos (by simpa [isSp_eq_scanSpace] using hsp)]
+          rw [hstep]
+          exact ih (e - (p + 1)) (by omega) (p + 1) (by omega) rfl
+        · have ht0 : skipM blk p e = p := by
+            unfold skipM
+            apply upTo_stop
+            simp [hsp]
+          rw [ht0]
+          rw [bytesOf_cons blk p e hplt]
+          have hf : scanSpace (bAt blk p) = false := by simpa [isSp_eq_scanSpace] using hsp
+          rw [List.dropWhile_cons]
+          simp [hf]
+
+end Obj.Core
