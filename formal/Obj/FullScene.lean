@@ -129,6 +129,26 @@ def FullScene.arities (fs : FullScene) : List Nat := fs.faces.map FaceMeta.arity
 def FullScene.cornerList (fs : FullScene) : List Nat :=
   fs.corners.flatMap (fun c => [c.1, c.2.1, c.2.2])
 
+/-- Errors of the C loader, mirrored in the specification.  `ok` is not an
+    error; the rest correspond to the `tobj_result` codes the verified core
+    can return. -/
+inductive SceneErr where
+  | parse
+  | limit
+  | invalidArg
+  deriving DecidableEq, Repr
+
+/-- Full loader specification over a record stream.  The record stream is the
+    output of the verified `tobj_core_parse`; the entry point that composes it
+    with the parser is the E2E capstone. -/
+def loadObjSpecFull (rs : List Rec) (ok : Bool) : Except SceneErr FullScene :=
+  if ok then .ok (decodeFullScene rs) else .error SceneErr.parse
+
+theorem loadObjSpecFull_ok (rs : List Rec) :
+    loadObjSpecFull rs true = .ok (decodeFullScene rs) := by rfl
+theorem loadObjSpecFull_err (rs : List Rec) :
+    loadObjSpecFull rs false = .error SceneErr.parse := by rfl
+
 
 
 end Obj
