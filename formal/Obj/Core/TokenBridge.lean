@@ -1813,6 +1813,28 @@ theorem kwCodeM_f (blk : Obj.C.Block) (q te : Nat) (hq : q ≤ te)
   unfold kwCodeM
   simp [hnotv, hnotvn, hnotvt, hkw]
 
+
+theorem lineM_f_of_kw (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (hroom : ¬ (LL < e - p ∨ 2 ^ 30 < e - p)) (hnotend : e ≤ skipM blk p e → False)
+    (hnotcomment : bAt blk (skipM blk p e) ≠ 35)
+    (hkw : kwM blk Obj.C.Gen.literals (skipM blk p e)
+      (tokendM blk (skipM blk p e) e) 29 1 = true)
+    (hLA : ¬ LA < (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e).length) :
+    let q := skipM blk p e
+    let te := tokendM blk q e
+    let ts := toks blk (skipM blk te e) e
+    let c := cornersM blk 4 (decide (3 ≤ ts.length)) ts σ 1
+    if ts.length < 3 then
+      lineM blk p e σ LV LA LL =
+        (true, { c.2.1 with nrec := c.2.1.nrec + 1 }, c.2.2 ++ [warnRec 3 c.2.1.line])
+    else
+      lineM blk p e σ LV LA LL =
+        (true, { c.2.1 with nrec := c.2.1.nrec + 1 }, c.2.2 ++ [fRec ts.length c.1 c.2.1]) := by
+  apply lineM_f_records blk p e σ LV LA LL hroom hnotend hnotcomment _ hLA
+  apply kwCodeM_f
+  exact tokendM_ge blk (skipM blk p e) e
+  exact hkw
+
 end Obj.Core
 
 namespace Obj
