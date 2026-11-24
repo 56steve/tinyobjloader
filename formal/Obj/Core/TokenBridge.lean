@@ -917,4 +917,168 @@ theorem scanInt_pure_of_none (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
     simp [hnsp, hsign, hnondig, scanIntDigits]
 
 
+namespace Obj.Core
+
+theorem scanDigits_takeWhile (bytes : List Nat) (acc : Nat) :
+    scanDigits bytes acc = scanDigits (bytes.takeWhile scanDigit) acc := by
+  induction bytes generalizing acc with
+  | nil => rfl
+  | cons b bs ih =>
+      by_cases hb : scanDigit b = true
+      · simp [List.takeWhile_cons, hb, scanDigits, ih]
+      · have hb' : ¬(48 ≤ b ∧ b ≤ 57) := by simpa [scanDigit] using hb
+        simp [List.takeWhile_cons, hb, scanDigits, hb']
+
+theorem scanInt_pure_of_some (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
+    (he : e ≤ blk.length) (hat : AtTok blk p e) {q : Nat} {z : Int}
+    (h : scanIntM blk p e = some (q, z)) :
+    scanInt (bytesOf blk p e) 0 = (true, z, q - p) := by
+  have hskip : skipM blk p e = p := by
+    unfold skipM; apply upTo_stop
+    intro hcon
+    have hf := hat.2 hp
+    cases hs : isSp (bAt blk p) <;> simp_all
+  have hnsp : scanSpace (bAt blk p) = false := by
+    simpa [isSp_eq_scanSpace] using hat.2 hp
+  unfold scanIntM at h
+  rw [hskip] at h
+  simp only [↓reduceIte] at h
+  by_cases hsign : bAt blk p = 43 ∨ bAt blk p = 45
+  · simp [hsign] at h
+    rcases h with ⟨_, hnodig, hqeq, hz⟩
+    subst q
+    let q := digendM blk (p+1) e
+    have hge : p+1 ≤ q := digendM_ge blk (p+1) e
+    have hle : q ≤ e := digendM_le blk (p+1) e (by omega)
+    have hg := digendM_eq_take blk (p+1) e (by omega)
+    have hpref := bytesOf_take_prefix blk (p+1) q e hge hle
+    have hlen : q - (p+1) = ((bytesOf blk (p+1) e).takeWhile scanDigit).length := by
+      dsimp [q]
+      rw [hg]
+      omega
+    rw [hlen] at hpref
+    have htwd := List.takeWhile_append_dropWhile (p := scanDigit) (l := bytesOf blk (p+1) e)
+    rw [← (List.takeWhile_append_dropWhile (p := scanDigit) (l := bytesOf blk (p + 1) e))] at hpref
+    have hidx : (List.takeWhile scanDigit
+          (List.takeWhile scanDigit (bytesOf blk (p + 1) e) ++
+            List.dropWhile scanDigit (bytesOf blk (p + 1) e))).length =
+        (List.takeWhile scanDigit (bytesOf blk (p + 1) e)).length := by simp
+    rw [hidx] at hpref
+    rw [List.take_append_of_le_length (by omega)] at hpref
+    rw [List.take_length] at hpref
+    have hdq : bytesOf blk (p+1) q = (bytesOf blk (p+1) e).takeWhile scanDigit := hpref.symm
+    have hmag : digvalSatM blk (p+1) q = scanIntFold (bytesOf blk (p+1) e) 0 := by
+      rw [digvalSatM_eq_fold blk (p+1) q (by omega), hdq]
+      rfl
+    have hmag2 : scanIntFold (bytesOf blk (p+1) e) 0 =
+        (scanDigits ((bytesOf blk (p+1) e).takeWhile scanDigit) 0).2 := by
+      rw [← scanDigits_value_exact, scanDigits_takeWhile]
+    have hcount : (scanDigits (bytesOf blk (p+1) e) 0).1 =
+        ((bytesOf blk (p+1) e).takeWhile scanDigit).length := scanDigits_count_exact _ _
+    unfold scanInt
+    rw [bytesOf_cons blk p e hp]
+    simp [hnsp, hsign, scanIntDigits, scanIntSignedValue, hmag, hmag2, hcount, hz]
+    cases hL : bytesOf blk (p + 1) e with
+    | nil =>
+        have hdg : digendM blk (p + 1) e = p + 1 := by
+          rw [digendM_eq_take blk (p + 1) e (by omega)]
+          simp [hL]
+        exact (hnodig hdg).elim
+    | cons b bs =>
+        have hb : scanDigit b = true := by
+          have hgL := digendM_eq_take blk (p + 1) e (by omega)
+          rw [hL] at hgL
+          cases hbx : scanDigit b <;> simp [hbx] at hgL ⊢
+          · exact (hnodig hgL).elim
+        have hmag3 : digvalSatM blk (p + 1) (digendM blk (p + 1) e) = (scanDigits (b :: bs) 0).2 := by
+          rw [hmag, hmag2]
+          simp [hL, hb]
+          exact congrArg Prod.snd (by simpa [hb] using (scanDigits_takeWhile (b :: bs) 0).symm)
+        have hz' : (if bAt blk p = 45 then -((scanDigits (b :: bs) 0).2 : Int)
+            else ((scanDigits (b :: bs) 0).2 : Int)) = z := by
+          simpa [hmag3] using hz
+        have hg' : digendM blk (p + 1) e = p + 1 + ((List.takeWhile scanDigit bs).length + 1) := by
+          simpa [hL, hb] using hg
+        simp [hz', hb]
+        omega
+  · simp [hsign] at h
+    rcases h with ⟨_, hnodig, hqeq, hz⟩
+    subst q
+    let q := digendM blk p e
+    have hge : p ≤ q := digendM_ge blk p e
+    have hle : q ≤ e := digendM_le blk p e (by omega)
+    have hg := digendM_eq_take blk p e (by omega)
+    have hpref := bytesOf_take_prefix blk p q e hge hle
+    have hlen : q - p = ((bytesOf blk p e).takeWhile scanDigit).length := by
+      dsimp [q]
+      rw [hg]
+      omega
+    rw [hlen] at hpref
+    rw [← (List.takeWhile_append_dropWhile (p := scanDigit) (l := bytesOf blk p e))] at hpref
+    have hidx : (List.takeWhile scanDigit
+          (List.takeWhile scanDigit (bytesOf blk p e) ++
+            List.dropWhile scanDigit (bytesOf blk p e))).length =
+        (List.takeWhile scanDigit (bytesOf blk p e)).length := by simp
+    rw [hidx] at hpref
+    rw [List.take_append_of_le_length (by omega)] at hpref
+    rw [List.take_length] at hpref
+    have hdq : bytesOf blk p q = (bytesOf blk p e).takeWhile scanDigit := hpref.symm
+    have hmag : digvalSatM blk p q = scanIntFold (bytesOf blk p e) 0 := by
+      rw [digvalSatM_eq_fold blk p q (by omega), hdq]
+      rfl
+    have hmag2 : scanIntFold (bytesOf blk p e) 0 =
+        (scanDigits ((bytesOf blk p e).takeWhile scanDigit) 0).2 := by
+      rw [← scanDigits_value_exact, scanDigits_takeWhile]
+    unfold scanInt
+    simp [hnsp, hsign, scanIntDigits, scanIntSignedValue, hmag, hmag2, hz]
+    cases hL : bytesOf blk p e with
+    | nil =>
+        have hdg : digendM blk p e = p := by
+          rw [digendM_eq_take blk p e (by omega)]
+          simp [hL]
+        exact (hnodig hdg).elim
+    | cons b bs =>
+        have hb : scanDigit b = true := by
+          have hgL := digendM_eq_take blk p e (by omega)
+          rw [hL] at hgL
+          cases hbx : scanDigit b <;> simp [hbx] at hgL ⊢
+          · exact (hnodig hgL).elim
+        have hmag3 : digvalSatM blk p (digendM blk p e) = (scanDigits (b :: bs) 0).2 := by
+          rw [hmag, hmag2]
+          simp [hL, hb]
+          exact congrArg Prod.snd (by simpa [hb] using (scanDigits_takeWhile (b :: bs) 0).symm)
+        have hnot45 : bAt blk p ≠ 45 := by
+          intro h45
+          exact hsign (Or.inr h45)
+        have hz' : ((scanDigits (b :: bs) 0).2 : Int) = z := by
+          simpa [hmag3, hnot45] using hz
+        have hb_eq : b = bAt blk p := by
+          rw [bytesOf_cons blk p e hp] at hL
+          cases hL
+          rfl
+        subst b
+        simp [hnsp, hsign, hz', hb]
+        have hg' : digendM blk p e = p + ((List.takeWhile scanDigit bs).length + 1) := by
+          simpa [hL, hb] using hg
+        have hcount' : (scanDigits (bAt blk p :: bs) 0).fst =
+            (List.takeWhile scanDigit bs).length + 1 := by
+          rw [scanDigits_count_exact]
+          simp [hb]
+        constructor
+        · intro hp45
+          exact False.elim (hsign (Or.inr hp45))
+        · rw [hcount', hg']
+          omega
+
+
+theorem scanIntM_eq_scanInt (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
+    (he : e ≤ blk.length) (hat : AtTok blk p e) :
+    match scanIntM blk p e with
+    | none => scanInt (bytesOf blk p e) 0 = (false, 0, 0)
+    | some (q, z) => scanInt (bytesOf blk p e) 0 = (true, z, q - p) := by
+  cases h : scanIntM blk p e with
+  | none => simpa [h] using scanInt_pure_of_none blk p e hp he hat h
+  | some r =>
+      simpa [h] using scanInt_pure_of_some blk p e hp he hat (q := r.1) (z := r.2) h
+
 end Obj.Core
