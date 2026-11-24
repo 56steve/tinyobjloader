@@ -241,6 +241,9 @@ typedef tobj_scene_d tobj_scene;
 typedef tobj_callbacks_d tobj_callbacks;
 typedef tobj_material_list_d tobj_material_list;
 
+/* Deprecated: the allocator-backed scene loader below is kept for source
+ * compatibility.  New verified code should call tobj_core_load_flat_f/_d,
+ * which is allocation-free and covered by the Lean refinement capstone. */
 #define tobj_load_obj_from_memory(...) tobj_load_obj_from_memory_d(__VA_ARGS__)
 #define tobj_load_obj_from_file(...) tobj_load_obj_from_file_d(__VA_ARGS__)
 #define tobj_load_obj_with_callbacks(...) \

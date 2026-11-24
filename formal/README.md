@@ -59,6 +59,9 @@ translator input; keep it a valid single translation unit.
 | Flat loader (double build) | `tobj_core_load_flat_d_run` (same, with `tobj_core_point_input_d`) | `Obj/Core/LoadFlat.lean` |
 | Full-scene projections | `gRun_eq_fsGS`, `pRun_eq_fsPts` — the flat tessellator inputs are pure functions of `decodeFullScene` | `Obj/Core/FullSceneProjection.lean` |
 | **E2E capstone** | `tobj_core_load_flat_{f,d}_capstone` — verified execution of the flat entry point yields the complete record stream (`OutAt`, so `cap ≥ nrec`) and the derived arrays of `loadObjSpecFull rs true = .ok (decodeFullScene rs)` | `Obj/Core/LoadFlatCapstone.lean` |
+| **Plan capstone name** | `tobj_load_obj_from_memory_refines` — the same full-scene refinement, stated for the public allocation-free `tobj_core_load_flat_f` entry that replaces the arena-backed loader | `Obj/Core/LoadFlatCapstone.lean` |
+| Topology projection | `FullScene.toShape` + `splitCorners` (raw `fv`/`idx`/`mid`/`sg` projection; no group/material resolution) | `Obj/Core/FullSceneTopology.lean` |
+| Token bridge foundation | `bytesOf`, `tokens_dropWhile_space`, `tokens_cons_nonspace` — first layer relating C byte spans to the pure `tokens` model | `Obj/Core/TokenBridge.lean` |
 
 The capstone's output is the full record stream plus the four derived arrays;
 `decodeFullScene` reconstructs every full-scene field from those records.  All
@@ -66,9 +69,11 @@ theorems have standard axioms `[propext, Classical.choice, Quot.sound]` (the
 projection `gRun_eq_fsGS` needs only `[propext, Quot.sound]`).  The C wrapper
 that allocates buffers and calls the flat entry point, the `#ifdef
 TOBJ_CORRECTLY_ROUNDED` dispatch, and the topology bridge from `decodeFullScene`
-to `Obj.parseObj`'s `Shape` list remain unverified.  The old allocator-backed
-`tobj_load_obj_from_memory` public API has not been removed; the verified entry
-point is the allocation-free `tobj_core_load_flat_{f,d}` slice.
+to `Obj.parseObj`'s `Shape` list remains unverified (only the pure projection
+and the tokenization foundation are in place).  The old allocator-backed
+`tobj_load_obj_from_memory_{f,d}` public API is retained for source compatibility
+but is superseded by the now-public allocation-free entry points
+`tobj_core_load_flat_{f,d}` declared in `tiny_obj_c.h`.
 
 Checking: `lake build` (6804 jobs), `python3 tools/c2lean.py --check` = 0, no
 `sorry`/`admit`, C suites green, `#print axioms` on the capstones gives the
