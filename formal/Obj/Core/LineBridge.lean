@@ -490,4 +490,41 @@ theorem lineIndexAux_bytes (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ len)
         subst i
         simp [lineIndexAux, bytesOf, splitLines, splitBy, stripCR, dropTrailingEmpty]
 
+theorem toks_AtTok (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    ∀ t ∈ toks blk p e, AtTok blk t.1 e := by
+  rw [toks]
+  split
+  · next h =>
+      intro t ht
+      simp only [List.mem_cons] at ht
+      rcases ht with rfl | ht
+      · exact ⟨by omega, fun _ => h.2⟩
+      · have hsk : skipM blk (tokendM blk p e) e ≤ e := skipM_le blk _ e (tokendM_le blk p e hp)
+        exact toks_AtTok blk (skipM blk (tokendM blk p e) e) e hsk t ht
+  · simp
+termination_by e - p
+decreasing_by
+  by_cases hcond : p < e ∧ isSp (bAt blk p) = false
+  · have hgt := tokendM_gt blk p e hcond.1 hcond.2
+    have hge := skipM_ge blk (tokendM blk p e) e
+    have hps : p < skipM blk (tokendM blk p e) e := by omega
+    exact Nat.sub_lt_sub_left hcond.1 hps
+  · by_cases hp' : p < e
+    · have hsp : isSp (bAt blk p) = true := by
+        cases hs : isSp (bAt blk p) <;> simp_all
+      have hstep : skipM blk p e = skipM blk (p + 1) e := by
+        unfold skipM
+        rw [upTo_step (fun x => isSp (bAt blk x)) p e ⟨hp', hsp⟩]
+      have hge2 := skipM_ge blk (p + 1) e
+      have ht0 : tokendM blk p e = p := by
+        unfold tokendM
+        rw [upTo_stop]
+        intro hcon
+        rw [hsp] at hcon
+        simp at hcon
+      have hps : p < skipM blk p e := by rw [hstep]; omega
+      rw [ht0]
+      exact Nat.sub_lt_sub_left hp' hps
+    · omega
+
 end Obj.Core
