@@ -1239,6 +1239,24 @@ theorem cornerPartM_eq_scanIdx (blk : Obj.C.Block) (q te num : Nat) (hq : q ≤ 
                     · simp [hp, hz0, hnpos]
             exact signed32_i32rep _ hstlo hsthi
 
+
+theorem skipM_idem (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    skipM blk (skipM blk p e) e = skipM blk p e := by
+  let q := skipM blk p e
+  have hqle : q ≤ e := by simpa [q] using skipM_le blk p e hp
+  have h : skipM blk q e = q := by
+    unfold skipM
+    apply upTo_stop
+    by_cases hqe : e ≤ q
+    · intro hcon
+      omega
+    · have hns := skipM_ns blk p e (by omega : skipM blk p e < e)
+      intro hcon
+      have ht : isSp (bAt blk (skipM blk p e)) = true := by simpa [q] using hcon.2
+      rw [ht] at hns
+      cases hns
+  simpa [q] using h
+
 end Obj.Core
 
 namespace Obj
