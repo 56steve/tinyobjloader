@@ -48,6 +48,32 @@ translator input; keep it a valid single translation unit.
 
 ## Status
 
+**Summary (2026-11-25) — flat-loader end-to-end capstone.** This supersedes the
+2026-11-23 table below wherever they differ on the loader track.
+
+| Stage | Key theorem | File |
+|---|---|---|
+| Full-scene pure spec | `FullScene`, `decodeFullScene`, `loadObjSpecFull` — 13 record kinds (vertices, texcoords, normals, corners, face metadata, lines, points, segments, material events, warnings, joints, skins) | `Obj/FullScene.lean` |
+| Record indices | `cornerToIdx`, `cornerToIdx_none` (absent index `0xFFFFFFFF` ↦ `Idx.none`) | `Obj/FullScene.lean` |
+| Flat loader (float build) | `tobj_core_load_flat_f_run` — `tobj_core_parse` → `tobj_core_face_input` → `tobj_core_point_input_f` in one verified entry; postcondition exposes the whole record stream and the four output arrays | `Obj/Core/LoadFlat.lean` |
+| Flat loader (double build) | `tobj_core_load_flat_d_run` (same, with `tobj_core_point_input_d`) | `Obj/Core/LoadFlat.lean` |
+| Full-scene projections | `gRun_eq_fsGS`, `pRun_eq_fsPts` — the flat tessellator inputs are pure functions of `decodeFullScene` | `Obj/Core/FullSceneProjection.lean` |
+| **E2E capstone** | `tobj_core_load_flat_{f,d}_capstone` — verified execution of the flat entry point yields the complete record stream (`OutAt`, so `cap ≥ nrec`) and the derived arrays of `loadObjSpecFull rs true = .ok (decodeFullScene rs)` | `Obj/Core/LoadFlatCapstone.lean` |
+
+The capstone's output is the full record stream plus the four derived arrays;
+`decodeFullScene` reconstructs every full-scene field from those records.  All
+theorems have standard axioms `[propext, Classical.choice, Quot.sound]` (the
+projection `gRun_eq_fsGS` needs only `[propext, Quot.sound]`).  The C wrapper
+that allocates buffers and calls the flat entry point, the `#ifdef
+TOBJ_CORRECTLY_ROUNDED` dispatch, and the topology bridge from `decodeFullScene`
+to `Obj.parseObj`'s `Shape` list remain unverified.  The old allocator-backed
+`tobj_load_obj_from_memory` public API has not been removed; the verified entry
+point is the allocation-free `tobj_core_load_flat_{f,d}` slice.
+
+Checking: `lake build` (6804 jobs), `python3 tools/c2lean.py --check` = 0, no
+`sorry`/`admit`, C suites green, `#print axioms` on the capstones gives the
+standard three axioms.
+
 **Summary (2026-11-23) — end-to-end parse + tessellation.** This supersedes the
 2026-11-20 table below wherever they differ.
 
