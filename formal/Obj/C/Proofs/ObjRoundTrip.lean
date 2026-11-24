@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Obj.C.Proofs.ObjOfRat
+import Obj.C.Proofs.ObjGrid
 namespace Obj.C.Proofs
 open Obj.C Obj F64
 
@@ -159,6 +160,18 @@ theorem ofRat_grid (r : Rat) (hp : 0 < r.num.natAbs)
         have hval : Obj.f64Rat (encode false m (e - 52)) = (m:Rat) * (2:Rat)^(e - 52) := by
           rw [hEpred]; exact encode_norm_neg m ((52 - e).toNat - 1) hm1 hm2 (by omega)
         exact ⟨m, e - 52, by rw [hof, f64Rat_encode_sgn, hval], hdist, Or.inl hgridlo, hgridhi, by omega⟩
+
+/-- **`ofRat` lands on a nearest grid point.**  `ofRat_grid` puts the result
+    within half a step on the input's own binary64 grid; `grid_min` then says
+    no other natural significand on that grid is closer to `|r|`. -/
+theorem ofRat_nearest (r : Rat) (hp : 0 < r.num.natAbs)
+    (hlo1100 : (2:Rat)^(-1100:Int) ≤ (r.num.natAbs:Rat)/r.den)
+    (hhi1100 : (r.num.natAbs:Rat)/r.den < (2:Rat)^(1100:Int))
+    (hfin : |r| < (2:Rat)^(1024:Int)) (n : Nat) :
+    ∃ (m : Nat) (E : Int), Obj.f64Rat (ofRat r) = (m:Rat) * (2:Rat)^E ∧
+      |(m:Rat) * (2:Rat)^E - (|r|)| ≤ |(n:Rat) * (2:Rat)^E - (|r|)| := by
+  obtain ⟨m, E, hy, hd, -, -, -⟩ := ofRat_grid r hp hlo1100 hhi1100 hfin
+  exact ⟨m, E, hy, grid_min m n E |r| hd⟩
 
 /-- The 17-digit decimal is within `x / 2^54` of `x` (this is the `2^53 < 10^16` margin). -/
 theorem fmt_margin (bits : Nat) (d : Obj.DecLit) (hspec : Obj.fmtRealModelSpec bits d) :

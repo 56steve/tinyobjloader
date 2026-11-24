@@ -92,6 +92,7 @@ import Obj.C.Proofs.ObjW2Emit
 import Obj.C.Proofs.ObjW2Tail
 import Obj.C.Proofs.ObjW2EmitMain
 import Obj.C.Proofs.ObjFmtRealBits
+import Obj.C.Proofs.ObjGrid
 import Obj.C.Proofs.ObjRoundTrip
 import Obj.C.Proofs.ObjTessCoreF3
 import Obj.C.Proofs.ObjTessCoreF5
