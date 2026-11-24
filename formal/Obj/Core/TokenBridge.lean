@@ -680,3 +680,30 @@ theorem kwM_mtllib_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
   kwM_lit_bytes_iff blk p e 51 6 (kw "mtllib") hp lit_mtllib (by decide)
 
 end Obj.Core
+
+namespace Obj.Core
+
+/-- `scanIdxM` and `scanIntM` scan the same cursor and digits; the former
+    returns a (sign, magnitude) pair, the latter the signed value. -/
+theorem scanIdxM_signed (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    (match scanIdxM blk p e with
+      | none => none
+      | some (q, neg, mag) => some (q, if neg = 1 then -((mag : Nat) : Int) else (mag : Int))) =
+      scanIntM blk p e := by
+  unfold scanIdxM scanIntM
+  by_cases hA : e ≤ skipM blk p e
+  · simp [hA]
+  · simp only [hA, ↓reduceIte]
+    by_cases hD : digendM blk
+        (if bAt blk (skipM blk p e) = 43 ∨ bAt blk (skipM blk p e) = 45
+          then skipM blk p e + 1 else skipM blk p e) e =
+        (if bAt blk (skipM blk p e) = 43 ∨ bAt blk (skipM blk p e) = 45
+          then skipM blk p e + 1 else skipM blk p e)
+    · simp [hD]
+    · simp [hD]
+
+end Obj.Core
+
+namespace Obj.Core
+
+end Obj.Core
