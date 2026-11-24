@@ -794,3 +794,79 @@ end Obj.Core
 namespace Obj.Core
 
 end Obj.Core
+
+namespace Obj.Core
+
+theorem i32rep_neg (v : Nat) (hv : v ≤ 2147483647) :
+    i32rep (-(v : Int)) = (2 ^ 32 - v) % 2 ^ 32 := by
+  unfold i32rep Obj.C.IntTy.wrap
+  simp only [Obj.C.IntTy.modulus]
+  by_cases h0 : v = 0
+  · subst v
+    simp
+  · have hcast : ((2 : Nat) ^ 32 : Int) = (2 : Int) ^ 32 := by decide
+    change ((-(v : Int)) % (2 : Int) ^ 32).toNat = (2 ^ 32 - v) % 2 ^ 32
+    have h1 : (-(v : Int)) % (2 : Int) ^ 32 = (2 : Int) ^ 32 - (v : Int) := by omega
+    rw [h1]
+    have h2 : ((2 : Int) ^ 32 - (v : Int)).toNat = (2 : Nat) ^ 32 - v := by omega
+    rw [h2]
+    rw [Nat.mod_eq_of_lt]
+    omega
+
+end Obj.Core
+
+namespace Obj.Core
+
+theorem i32rep_nat (v : Nat) : i32rep (v : Int) = v % 2 ^ 32 := by
+  unfold i32rep Obj.C.IntTy.wrap
+  simp only [Obj.C.IntTy.modulus]
+  change (((v : Int) % (2 : Int) ^ 32).toNat) = v % 2 ^ 32
+  have hy : 0 ≤ (2 : Int) ^ 32 := by decide
+  rw [Int.toNat_emod (by omega) hy]
+  have hcast : ((2 : Int) ^ 32).toNat = 2 ^ 32 := by decide
+  rw [hcast]
+  simp
+
+end Obj.Core
+
+namespace Obj.Core
+
+private theorem i32rep_neg_one : i32rep (-1 : Int) = 4294967295 := by
+  have h := i32rep_neg 1 (by omega : 1 ≤ 2147483647)
+  rw [show (-1 : Int) = -((1 : Nat) : Int) by rfl, h]
+
+theorem fixM_stored (neg mag n : Nat) (hneg : neg ≤ 1) (hmag : mag ≤ 2147483647) :
+    let z : Int := if neg = 1 then -((mag : Nat) : Int) else (mag : Int)
+    ((fixM neg mag n).1 = (resolveIndex z n).isSome) ∧
+      ((fixM neg mag n).2 = i32rep (storedIndex z n)) := by
+  unfold fixM
+  by_cases h0 : mag = 0
+  · subst mag
+    have hz : (if neg = 1 then -((0 : Nat) : Int) else ((0 : Nat) : Int)) = 0 := by split <;> simp
+    simp [hz, resolveIndex, storedIndex, i32rep_neg_one]
+  · by_cases hn0 : neg = 0
+    · subst neg
+      simp only [if_false, ↓reduceIte, h0]
+      have hposNat : 0 < mag := by omega
+      have hpos : 0 < (mag : Int) := by omega
+      have hmcast : (mag : Int) - 1 = ((mag - 1 : Nat) : Int) := by omega
+      simp [resolveIndex, storedIndex, h0, hposNat, hpos, hmcast, i32rep_nat]
+    · have hn1 : neg = 1 := by omega
+      subst neg
+      simp only [if_true, ↓reduceIte]
+      by_cases hlt : n < mag
+      · have hzneg : ¬ (0 ≤ (n : Int) + -((mag : Nat) : Int)) := by omega
+        have hznotpos : ¬ 0 < -((mag : Nat) : Int) := by omega
+        have hznotzero : -((mag : Nat) : Int) ≠ 0 := by omega
+        have hmnotneg : ¬ (mag : Int) < 0 := by omega
+        have hposNat : 0 < mag := by omega
+        simp [h0, hlt, resolveIndex, storedIndex, hzneg, hznotpos, hznotzero, hmnotneg, hposNat, i32rep_neg_one]
+      · have hzpos : 0 ≤ (n : Int) + -((mag : Nat) : Int) := by omega
+        have hznotpos : ¬ 0 < -((mag : Nat) : Int) := by omega
+        have hznotzero : -((mag : Nat) : Int) ≠ 0 := by omega
+        have hmnotneg : ¬ (mag : Int) < 0 := by omega
+        have hposNat : 0 < mag := by omega
+        have hncast : (n : Int) + -((mag : Nat) : Int) = ((n - mag : Nat) : Int) := by omega
+        simp [h0, hlt, resolveIndex, storedIndex, hzpos, hznotpos, hznotzero, hmnotneg, hposNat, hncast, i32rep_nat]
+
+end Obj.Core
