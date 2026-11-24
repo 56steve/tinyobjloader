@@ -144,6 +144,7 @@ import Obj.C.Proofs.ObjRun2dCallerBridge
 import Obj.Mesh
 import Obj.ParseStream
 import Obj.LoaderSpec
+import Obj.FullScene
 import Obj.HandleFModel
 import Obj.Write
 import Obj.Tests
