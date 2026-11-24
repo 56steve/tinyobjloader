@@ -1257,6 +1257,113 @@ theorem skipM_idem (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
       cases hns
   simpa [q] using h
 
+
+def cornerTailPure (tok : List Nat) (nvt nvn : Nat) : Int × Int × Nat :=
+  let r := scanIdx tok 1 nvt
+  let n := if tok[r.2]? == some 47 then (scanIdx tok (r.2 + 1) nvn).1 else -1
+  (r.1, n, r.2)
+
+theorem cornerTailM_eq (blk : Obj.C.Block) (q e nvt nvn : Nat) (hq : q < e)
+    (he : e ≤ blk.length) (hslash : bAt blk q = 47)
+    (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
+    (hns1 : q + 1 < e → isSp (bAt blk (q + 1)) = false)
+    (hnoblank : ∀ k, q + 1 ≤ k → k < e → isSp (bAt blk k) = false) :
+    let t := cornerTailM blk q e nvt nvn
+    let p := cornerTailPure (bytesOf blk q e) nvt nvn
+    (match t.1 with | none => p.1 = -1 | some v => signed32' v = p.1) ∧
+    (match t.2 with | none => p.2.1 = -1 | some v => signed32' v = p.2.1) := by
+  let tok := bytesOf blk q e
+  let cp := cornerPartM blk (q + 1) e nvt
+  let s := scanIdx (bytesOf blk (q + 1) e) 0 nvt
+  have hcp := cornerPartM_eq_scanIdx blk (q + 1) e nvt (by omega) he
+    (fun hlt => hns1 (by omega)) hnvt
+  dsimp only at hcp
+  have htokdrop : tok.drop 1 = bytesOf blk (q + 1) e := by
+    simpa [tok] using bytesOf_drop blk q e 1 (by omega)
+  have hsidx : scanIdx tok 1 nvt = (s.1, 1 + s.2) := by
+    rw [scanIdx_drop, htokdrop]
+  have hcp_cur : cp.1 = q + (scanIdx tok 1 nvt).2 := by
+    rw [hsidx]
+    simpa [cp, s, Nat.add_assoc] using hcp.1
+  have hcp_val : match cp.2 with
+      | none => (scanIdx tok 1 nvt).1 = -1
+      | some v => signed32' v = (scanIdx tok 1 nvt).1 := by
+    cases hcn : cp.2 with
+    | none =>
+        have h := hcp.2
+        simp [cp, hcn] at h
+        simpa [cp, hcn, s, hsidx] using h
+    | some v =>
+        have h := hcp.2
+        simpa [cp, hcn, s, hsidx] using h
+  by_cases hend : e ≤ cp.1
+  · have hnone : tok[(scanIdx tok 1 nvt).2]? = none := by
+      exact List.getElem?_eq_none (by
+        rw [show tok.length = e - q by simpa [tok] using bytesOf_length blk q e]
+        omega)
+    unfold cornerTailM cornerTailPure
+    rw [if_neg (by omega : ¬ e ≤ q)]
+    simp [hslash, cp, hend, hnone]
+    constructor
+    · simpa [tok] using hcp_val
+    · intro hcon
+      have hn : (bytesOf blk q e)[(scanIdx (bytesOf blk q e) 1 nvt).2]? = none := by simpa [tok] using hnone
+      rw [hn] at hcon
+      cases hcon
+  · by_cases hslash2 : bAt blk cp.1 = 47
+    · have hget : tok[(scanIdx tok 1 nvt).2]? = some 47 := by
+        have hidx : cp.1 - q = (scanIdx tok 1 nvt).2 := by omega
+        rw [← hidx]
+        simpa [tok, hslash2, Nat.add_sub_of_le (by omega : q ≤ cp.1)] using bytesOf_get blk q e (cp.1 - q) (by omega)
+      have hdrop : tok.drop ((scanIdx tok 1 nvt).2 + 1) = bytesOf blk (cp.1 + 1) e := by
+        have hd := bytesOf_drop blk q e ((scanIdx tok 1 nvt).2 + 1) (by omega)
+        have hqadd : q + ((scanIdx tok 1 nvt).2 + 1) = cp.1 + 1 := by omega
+        rw [hqadd] at hd
+        simpa [tok] using hd
+      let cn := cornerPartM blk (cp.1 + 1) e nvn
+      let sn := scanIdx (bytesOf blk (cp.1 + 1) e) 0 nvn
+      have hcnpart := cornerPartM_eq_scanIdx blk (cp.1 + 1) e nvn (by omega) he
+        (fun hlt => hnoblank (cp.1 + 1) (by omega) (by omega)) hnvn
+      dsimp only at hcnpart
+      have hsnidx : scanIdx tok ((scanIdx tok 1 nvt).2 + 1) nvn =
+          (sn.1, (scanIdx tok 1 nvt).2 + 1 + sn.2) := by
+        rw [scanIdx_drop, hdrop]
+      have hcn_val : match cn.2 with
+          | none => (scanIdx tok ((scanIdx tok 1 nvt).2 + 1) nvn).1 = -1
+          | some v => signed32' v = (scanIdx tok ((scanIdx tok 1 nvt).2 + 1) nvn).1 := by
+        cases hcv : cn.2 with
+        | none =>
+            have h := hcnpart.2
+            simp [cn, hcv] at h
+            simpa [cn, hcv, sn, hsnidx] using h
+        | some v =>
+            have h := hcnpart.2
+            simpa [cn, hcv, sn, hsnidx] using h
+      unfold cornerTailM cornerTailPure
+      rw [if_neg (by omega : ¬ e ≤ q)]
+      simp [hslash, cp, hend, hslash2, hget, hsnidx, cn]
+      have hget' : (bytesOf blk q e)[(scanIdx (bytesOf blk q e) 1 nvt).2]? = some 47 := by simpa [tok] using hget
+      constructor
+      · simpa [tok] using hcp_val
+      · simp [hget'] at hcn_val ⊢
+        have hsn_fst : (scanIdx (bytesOf blk q e) ((scanIdx (bytesOf blk q e) 1 nvt).2 + 1) nvn).1 = sn.1 := by
+          simpa [tok] using congrArg Prod.fst hsnidx
+        rw [hsn_fst]
+        simpa [cp, cn, tok, hsnidx] using hcn_val
+    · have hget : tok[(scanIdx tok 1 nvt).2]? = some (bAt blk cp.1) := by
+        have hidx : cp.1 - q = (scanIdx tok 1 nvt).2 := by omega
+        rw [← hidx]
+        simpa [tok, hslash2, Nat.add_sub_of_le (by omega : q ≤ cp.1)] using bytesOf_get blk q e (cp.1 - q) (by omega)
+      unfold cornerTailM cornerTailPure
+      rw [if_neg (by omega : ¬ e ≤ q)]
+      simp [hslash, cp, hend, hslash2, hget]
+      constructor
+      · simpa [tok] using hcp_val
+      · have hget' : (bytesOf blk q e)[(scanIdx (bytesOf blk q e) 1 nvt).2]? = some (bAt blk cp.1) := by simpa [tok] using hget
+        intro hc
+        rw [hget'] at hc
+        simp [hslash2] at hc
+
 end Obj.Core
 
 namespace Obj
