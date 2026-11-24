@@ -1363,6 +1363,12 @@ def tobj_core_faces_flat : Func where
   params := [0, 1, 2, 3, 4]
   body := (.call none 163 [(.var 0), (.var 1), (.var 2), (.var 3), (.var 4)])
 
+/-- `tobj_core_load_flat` (function id 175). Locals: 0=buf, 1=len, 2=lim, 3=rec, 4=cap, 5=corners, 6=arity, 7=posok, 8=nrec, 9=eline, 10=r -/
+def fid_tobj_core_load_flat : Nat := 175
+def tobj_core_load_flat : Func where
+  params := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  body := (.seq (.call (some 10) 153 [(.var 0), (.var 1), (.var 2), (.var 3), (.var 4), (.var 8), (.var 9)]) (.seq (.call none 163 [(.var 3), (.load (.int ⟨64, false⟩) (.var 8)), (.var 5), (.var 6), (.var 7)]) (.ret (some (.var 10)))))
+
 /-- String literals referenced by the translated functions. -/
 def literals : List UInt8 := [110, 97, 110, 0, 105, 110, 102, 105, 110, 105, 116, 121, 0, 105, 110, 102, 0, 111, 102, 102, 0, 118, 0, 118, 110, 0, 118, 116, 0, 102, 0, 108, 0, 112, 0, 118, 119, 0, 103, 0, 111, 0, 115, 0, 117, 115, 101, 109, 116, 108, 0, 109, 116, 108, 108, 105, 98, 0]
 
@@ -1543,6 +1549,7 @@ def prog : Prog := fun f =>
   | 172 => some tobj_cr_pack
   | 173 => some tobj_cr_convert
   | 174 => some tobj_core_faces_flat
+  | 175 => some tobj_core_load_flat
   | _ => none
 
 end Obj.C.Gen
