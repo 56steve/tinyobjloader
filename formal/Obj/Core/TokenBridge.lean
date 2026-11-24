@@ -1619,6 +1619,80 @@ theorem cornerIdx_eq_parseCornerN (blk : Obj.C.Block) (q e nv nvt nvn : Nat) (hq
             unfold cornerIdx
             simp [hs, hnone_tail, signed32', NEG1]
 
+
+theorem i32rep_signed32' (x : Nat) (hx : x < 2 ^ 32) : i32rep (signed32' x) = x := by
+  unfold signed32'
+  by_cases h : x < 2147483648
+  · rw [if_pos h]
+    rw [i32rep_nat]
+    rw [Nat.mod_eq_of_lt hx]
+  · rw [if_neg h]
+    have hxlo : 2147483648 ≤ x := by omega
+    have hpNat : 2 ^ 32 = 4294967296 := by decide
+    have h31 : x - 2147483648 < 2147483648 := by omega
+    -- use wrap arithmetic: i32rep of (x-2^32) = x
+    unfold i32rep Obj.C.IntTy.wrap
+    simp only [Obj.C.IntTy.modulus]
+    change ((((x : Int) - 4294967296) % (2 : Int) ^ 32).toNat) = x
+    have hp : (2 : Int) ^ 32 = 4294967296 := by decide
+    rw [hp]
+    have hmod : ((x : Int) - 4294967296) % 4294967296 = (x : Int) := by omega
+    rw [hmod]
+    simp
+
+
+theorem crM_fields (blk : Obj.C.Block) (q te nv nvt nvn : Nat) (hq : q < te)
+    (hte : te ≤ blk.length) (hat : AtTok blk q te) (hnv : nv < 2147483648)
+    (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
+    (hnoblank : ∀ k, q + 1 ≤ k → k < te → isSp (bAt blk k) = false)
+    (hnoslash2 : ∀ k, q + 1 ≤ k → k < te → bAt blk k ≠ 47) :
+    let ci := cornerIdx blk q te nv nvt nvn
+    let pc := parseCornerN (bytesOf blk q te) nv nvt nvn
+    ci.2.1 = i32rep pc.1.v ∧ ci.2.2.1 = i32rep pc.1.n ∧ ci.2.2.2 = i32rep pc.1.t := by
+  have hci := cornerIdx_eq_parseCornerN blk q te nv nvt nvn hq hte hat hnv hnvt hnvn hnoblank hnoslash2
+  dsimp only at hci
+  have hlt := cornerIdx_lt blk q te nv nvt nvn
+  constructor
+  · rw [← hci.2.1]
+    exact (i32rep_signed32' _ hlt.1).symm
+  constructor
+  · rw [← hci.2.2.2]
+    exact (i32rep_signed32' _ hlt.2.1).symm
+  · rw [← hci.2.2.1]
+    exact (i32rep_signed32' _ hlt.2.2).symm
+
+namespace Obj.Core
+
+theorem crM_fields (blk : Obj.C.Block) (q te nv nvt nvn : Nat) (hq : q < te)
+    (hte : te ≤ blk.length) (hat : AtTok blk q te) (hnv : nv < 2147483648)
+    (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
+    (hnoblank : ∀ k, q + 1 ≤ k → k < te → isSp (bAt blk k) = false)
+    (hnoslash2 : ∀ k, q + 1 ≤ k → k < te → bAt blk k ≠ 47) :
+    let ci := cornerIdx blk q te nv nvt nvn
+    let pc := parseCornerN (bytesOf blk q te) nv nvt nvn
+    ci.2.1 = i32rep pc.1.v ∧ ci.2.2.1 = i32rep pc.1.n ∧ ci.2.2.2 = i32rep pc.1.t := by
+  have hci := cornerIdx_eq_parseCornerN blk q te nv nvt nvn hq hte hat hnv hnvt hnvn hnoblank hnoslash2
+  dsimp only at hci
+  have hlt := cornerIdx_lt blk q te nv nvt nvn
+  constructor
+  · rw [← hci.2.1]
+    exact (i32rep_signed32' _ hlt.1).symm
+  constructor
+  · rw [← hci.2.2.2]
+    exact (i32rep_signed32' _ hlt.2.1).symm
+  · rw [← hci.2.2.1]
+    exact (i32rep_signed32' _ hlt.2.2).symm
+
+
+theorem crM_record (blk : Obj.C.Block) (q te : Nat) (σ : CSt) (kind : Nat) :
+    let c := cornerIdx blk q te σ.nv σ.nvt σ.nvn
+    let r := crM blk q te σ kind true
+    r.1 = (if c.2.1 < 2 ^ 31 ∧ c.2.1 < σ.nv then 1 else 0) ∧
+    r.2.2 = (if c.1 then [] else [warnRec 2 σ.line]) ++
+      [crRec kind c.2.1 c.2.2.1 c.2.2.2] := by
+  unfold crM
+  simp
+
 end Obj.Core
 
 namespace Obj
