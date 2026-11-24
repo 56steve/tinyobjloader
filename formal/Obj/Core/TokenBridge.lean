@@ -1661,28 +1661,8 @@ theorem crM_fields (blk : Obj.C.Block) (q te nv nvt nvn : Nat) (hq : q < te)
   · rw [← hci.2.2.1]
     exact (i32rep_signed32' _ hlt.2.2).symm
 
+end Obj.Core
 namespace Obj.Core
-
-theorem crM_fields (blk : Obj.C.Block) (q te nv nvt nvn : Nat) (hq : q < te)
-    (hte : te ≤ blk.length) (hat : AtTok blk q te) (hnv : nv < 2147483648)
-    (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
-    (hnoblank : ∀ k, q + 1 ≤ k → k < te → isSp (bAt blk k) = false)
-    (hnoslash2 : ∀ k, q + 1 ≤ k → k < te → bAt blk k ≠ 47) :
-    let ci := cornerIdx blk q te nv nvt nvn
-    let pc := parseCornerN (bytesOf blk q te) nv nvt nvn
-    ci.2.1 = i32rep pc.1.v ∧ ci.2.2.1 = i32rep pc.1.n ∧ ci.2.2.2 = i32rep pc.1.t := by
-  have hci := cornerIdx_eq_parseCornerN blk q te nv nvt nvn hq hte hat hnv hnvt hnvn hnoblank hnoslash2
-  dsimp only at hci
-  have hlt := cornerIdx_lt blk q te nv nvt nvn
-  constructor
-  · rw [← hci.2.1]
-    exact (i32rep_signed32' _ hlt.1).symm
-  constructor
-  · rw [← hci.2.2.2]
-    exact (i32rep_signed32' _ hlt.2.1).symm
-  · rw [← hci.2.2.1]
-    exact (i32rep_signed32' _ hlt.2.2).symm
-
 
 theorem crM_record (blk : Obj.C.Block) (q te : Nat) (σ : CSt) (kind : Nat) :
     let c := cornerIdx blk q te σ.nv σ.nvt σ.nvn
@@ -1719,6 +1699,74 @@ theorem toks_len_eq_tokens (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) (he : 
   have h := toks_bytes_atTok blk (skipM blk p e) e (skipM_le blk p e hp) he
     (atTok_skip blk p e hp)
   simpa using congrArg List.length h
+
+
+def cornerRecsOf (blk : Obj.C.Block) (kind : Nat) (keep : Bool) :
+    List (Nat × Nat) → CSt → List Rec
+  | [], σ => []
+  | (q, te) :: ts, σ =>
+      (crM blk q te σ kind keep).2.2 ++
+        cornerRecsOf blk kind keep ts (crM blk q te σ kind keep).2.1
+
+theorem cornersM_recs (blk : Obj.C.Block) (kind : Nat) (keep : Bool)
+    (ts : List (Nat × Nat)) (σ : CSt) (acc : Nat) :
+    (cornersM blk kind keep ts σ acc).2.2 = cornerRecsOf blk kind keep ts σ := by
+  induction ts generalizing σ acc with
+  | nil => rfl
+  | cons t ts ih =>
+      simp only [cornersM, cornerRecsOf]
+      rw [ih]
+
+
+def cornerFields (r : Rec) : Option (Nat × Nat × Nat) :=
+  if r.kind % 4294967296 = 4 then some (r.i0, r.i1, r.i2) else none
+
+def pcFields (blk : Obj.C.Block) (q te nv nvt nvn : Nat) : Nat × Nat × Nat :=
+  let pc := parseCornerN (bytesOf blk q te) nv nvt nvn
+  (i32rep pc.1.v, i32rep pc.1.n, i32rep pc.1.t)
+
+theorem cornerRecsOf_fields (blk : Obj.C.Block) (ts : List (Nat × Nat)) (σ : CSt)
+    (hnv : σ.nv < 2147483648) (hnvt : σ.nvt < 2147483648) (hnvn : σ.nvn < 2147483648)
+    (hcond : ∀ t ∈ ts, t.1 < t.2 ∧ t.2 ≤ blk.length ∧ AtTok blk t.1 t.2 ∧
+      (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false) ∧
+      (∀ k, t.1 + 1 ≤ k → k < t.2 → bAt blk k ≠ 47)) :
+    (cornerRecsOf blk 4 true ts σ).filterMap cornerFields =
+      ts.map (fun t => pcFields blk t.1 t.2 σ.nv σ.nvt σ.nvn) := by
+  induction ts generalizing σ with
+  | nil => simp [cornerRecsOf]
+  | cons t ts ih =>
+      have ht := hcond t (by simp)
+      rcases ht with ⟨hlt, hte, hat, hnoblank, hnoslash2⟩
+      have hrest := ih (crM blk t.1 t.2 σ 4 true).2.1
+        (by
+          have hst := (crM_nrec blk t.1 t.2 σ 4 true).1
+          rw [hst]
+          simp
+          omega)
+        (by
+          have hst := (crM_nrec blk t.1 t.2 σ 4 true).1
+          rw [hst]
+          simp
+          omega)
+        (by
+          have hst := (crM_nrec blk t.1 t.2 σ 4 true).1
+          rw [hst]
+          simp
+          omega)
+        (by
+          intro t' ht'
+          exact hcond t' (by simp [ht']))
+      have hrec := crM_record blk t.1 t.2 σ 4
+      dsimp only at hrec
+      have hf := crM_fields blk t.1 t.2 σ.nv σ.nvt σ.nvn hlt hte hat hnv hnvt hnvn hnoblank hnoslash2
+      dsimp only at hf
+      have hst := (crM_nrec blk t.1 t.2 σ 4 true).1
+      rw [hst] at hrest
+      simp at hrest
+      simp only [cornerRecsOf]
+      rw [hst]
+      rw [hrec.2]
+      simp [cornerFields, crRec, recInit, warnRec, hf, hrest, pcFields]
 
 end Obj.Core
 
