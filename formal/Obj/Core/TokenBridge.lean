@@ -1155,4 +1155,26 @@ theorem scanIdxM_scanInt_none (blk : Obj.C.Block) (q te : Nat) (hq : q ≤ te) (
     exact scanInt_pure_of_none blk q te hlt he hat hs
 
 
+
+theorem bytesOf_drop (blk : Obj.C.Block) (q e k : Nat) (hk : q + k ≤ e) :
+    (bytesOf blk q e).drop k = bytesOf blk (q + k) e := by
+  induction k generalizing q with
+  | zero => simp
+  | succ k ih =>
+      rw [Nat.add_succ] at hk
+      rw [bytesOf_cons blk q e (by omega)]
+      rw [List.drop_cons (by omega : 0 < k + 1)]
+      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using ih (q + 1) (by omega)
+
+theorem bytesOf_get (blk : Obj.C.Block) (q e k : Nat) (hk : q + k < e) :
+    (bytesOf blk q e)[k]? = some (bAt blk (q + k)) := by
+  induction k generalizing q with
+  | zero =>
+      rw [bytesOf_cons blk q e (by omega)]
+      simp
+  | succ k ih =>
+      rw [bytesOf_cons blk q e (by omega)]
+      simp only [List.getElem?_cons_succ]
+      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using ih (q + 1) (by omega)
+
 end Obj.Core
