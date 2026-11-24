@@ -464,7 +464,7 @@ theorem lineM_v_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : N
       cases hs : isSp (bAt blk p) <;> simp_all
   dsimp only
   unfold lineM
-  rw [hskip]
+  simp only [hskip]
   rw [if_neg (by omega : ¬ (LL < e - p ∨ 2 ^ 30 < e - p))]
   rw [if_neg (by omega : ¬ e ≤ p)]
   rw [if_neg hnotcomment]
@@ -490,5 +490,120 @@ theorem lineM_v_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : N
         [vRec (realsM blk 8 (tokendM blk p e) e).1]).length = 1 := by
       simp [vRec, recInit, setDs_kind]
     omega
+
+end Obj.Core
+
+namespace Obj.Core
+
+/-- A keyword matcher with the wrong literal length fails. -/
+theorem kwM_len_false (blk L : Obj.C.Block) (p e o wn wn' : Nat) (hp : p ≤ e)
+    (hlen : e - p = wn') (hne : wn ≠ wn') : kwM blk L p e o wn = false := by
+  cases hk : kwM blk L p e o wn with
+  | false => rfl
+  | true =>
+      have ht := (kwM_true_iff blk L p e o wn hp).1 hk
+      obtain ⟨h1, -⟩ := ht
+      omega
+
+/-- Literal block bytes for each keyword used by `kwCodeM`. -/
+@[mc] theorem lit_vn : (List.range 2).map (fun i => bAt Obj.C.Gen.literals (23 + i)) = kw "vn" := by decide
+@[mc] theorem lit_vt : (List.range 2).map (fun i => bAt Obj.C.Gen.literals (26 + i)) = kw "vt" := by decide
+
+theorem kwM_vn_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 23 2 = true ↔ bytesOf blk p e = kw "vn" := by
+  rw [kwM_true_iff blk Obj.C.Gen.literals p e 23 2 hp]
+  constructor
+  · rintro ⟨hlen, hb⟩
+    have hlit : (List.range 2).map (fun i => bAt Obj.C.Gen.literals (23 + i)) = kw "vn" := by decide
+    simpa [hlen, hlit] using hb
+  · intro h
+    have hbl : (bytesOf blk p e).length = 2 := by rw [h]; decide
+    have hlen : e - p = 2 := by simpa [bytesOf] using hbl
+    refine ⟨hlen, ?_⟩
+    have hlit : (List.range 2).map (fun i => bAt Obj.C.Gen.literals (23 + i)) = kw "vn" := by decide
+    simpa [hlen, hlit] using h
+
+theorem kwM_vt_iff (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    kwM blk Obj.C.Gen.literals p e 26 2 = true ↔ bytesOf blk p e = kw "vt" := by
+  rw [kwM_true_iff blk Obj.C.Gen.literals p e 26 2 hp]
+  constructor
+  · rintro ⟨hlen, hb⟩
+    have hlit : (List.range 2).map (fun i => bAt Obj.C.Gen.literals (26 + i)) = kw "vt" := by decide
+    simpa [hlen, hlit] using hb
+  · intro h
+    have hbl : (bytesOf blk p e).length = 2 := by rw [h]; decide
+    have hlen : e - p = 2 := by simpa [bytesOf] using hbl
+    refine ⟨hlen, ?_⟩
+    have hlit : (List.range 2).map (fun i => bAt Obj.C.Gen.literals (26 + i)) = kw "vt" := by decide
+    simpa [hlen, hlit] using h
+
+/-- Common `lineM` dispatch for `vn` / `vt`: the matching record is emitted and
+    the corresponding counter increases by one. -/
+theorem lineM_vn_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (hp : p ≤ e) (hplt : p < e) (he : e ≤ blk.length) (hat : AtTok blk p e)
+    (hkw : kwM blk Obj.C.Gen.literals p (tokendM blk p e) 23 2 = true)
+    (hnotcomment : bAt blk p ≠ 35)
+    (hroom : e - p ≤ LL ∧ e - p ≤ 2 ^ 30) :
+    let r := lineM blk p e σ LV LA LL
+    r.1 = true ∧ r.2.1.nvn = σ.nvn + 1 ∧ r.2.2.length = 1 ∧ (∀ q ∈ r.2.2, q.kind % 4294967296 = 3) := by
+  have hskip : skipM blk p e = p := by
+    unfold skipM; apply upTo_stop
+    by_cases hpe : p = e
+    · omega
+    · intro hcon
+      have hf := hat.2 (by omega : p < e)
+      cases hs : isSp (bAt blk p) <;> simp_all
+  have hlen2 : tokendM blk p e - p = 2 := by
+    have hb : bytesOf blk p (tokendM blk p e) = kw "vn" := (kwM_vn_iff blk p (tokendM blk p e) (tokendM_ge blk p e)).1 hkw
+    have hbl : (bytesOf blk p (tokendM blk p e)).length = 2 := by rw [hb]; decide
+    simpa [bytesOf] using hbl
+  have hnotv : kwM blk Obj.C.Gen.literals p (tokendM blk p e) 21 1 = false :=
+    kwM_len_false blk Obj.C.Gen.literals p (tokendM blk p e) 21 1 2 (by omega) hlen2 (by decide)
+  dsimp only
+  unfold lineM
+  simp only [hskip]
+  rw [if_neg (by omega : ¬ (LL < e - p ∨ 2 ^ 30 < e - p))]
+  rw [if_neg (by omega : ¬ e ≤ p)]
+  rw [if_neg hnotcomment]
+  rw [show kwCodeM blk p (tokendM blk p e) = 2 by simp [kwCodeM, hnotv, hkw]]
+  simp [vnRec, recInit, setDs_kind]
+
+theorem lineM_vt_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (hp : p ≤ e) (hplt : p < e) (he : e ≤ blk.length) (hat : AtTok blk p e)
+    (hkw : kwM blk Obj.C.Gen.literals p (tokendM blk p e) 26 2 = true)
+    (hnotcomment : bAt blk p ≠ 35)
+    (hroom : e - p ≤ LL ∧ e - p ≤ 2 ^ 30) :
+    let r := lineM blk p e σ LV LA LL
+    r.1 = true ∧ r.2.1.nvt = σ.nvt + 1 ∧ r.2.2.length = 1 ∧ (∀ q ∈ r.2.2, q.kind % 4294967296 = 2) := by
+  have hskip : skipM blk p e = p := by
+    unfold skipM; apply upTo_stop
+    by_cases hpe : p = e
+    · omega
+    · intro hcon
+      have hf := hat.2 (by omega : p < e)
+      cases hs : isSp (bAt blk p) <;> simp_all
+  have hlen2 : tokendM blk p e - p = 2 := by
+    have hb : bytesOf blk p (tokendM blk p e) = kw "vt" := (kwM_vt_iff blk p (tokendM blk p e) (tokendM_ge blk p e)).1 hkw
+    have hbl : (bytesOf blk p (tokendM blk p e)).length = 2 := by rw [hb]; decide
+    simpa [bytesOf] using hbl
+  have hnotv : kwM blk Obj.C.Gen.literals p (tokendM blk p e) 21 1 = false :=
+    kwM_len_false blk Obj.C.Gen.literals p (tokendM blk p e) 21 1 2 (by omega) hlen2 (by decide)
+  dsimp only
+  unfold lineM
+  simp only [hskip]
+  rw [if_neg (by omega : ¬ (LL < e - p ∨ 2 ^ 30 < e - p))]
+  rw [if_neg (by omega : ¬ e ≤ p)]
+  rw [if_neg hnotcomment]
+  have hbvt : bytesOf blk p (tokendM blk p e) = kw "vt" :=
+    (kwM_vt_iff blk p (tokendM blk p e) (tokendM_ge blk p e)).1 hkw
+  have hnotvn : kwM blk Obj.C.Gen.literals p (tokendM blk p e) 23 2 = false := by
+    cases hm : kwM blk Obj.C.Gen.literals p (tokendM blk p e) 23 2 with
+    | false => rfl
+    | true =>
+        have hbvn := (kwM_vn_iff blk p (tokendM blk p e) (tokendM_ge blk p e)).1 hm
+        have hcon : kw "vn" = kw "vt" := by rw [← hbvn, hbvt]
+        simp [kw] at hcon
+  rw [show kwCodeM blk p (tokendM blk p e) = 3 by simp [kwCodeM, hnotv, hnotvn, hkw]]
+  simp [vtRec, recInit, setDs_kind]
 
 end Obj.Core
