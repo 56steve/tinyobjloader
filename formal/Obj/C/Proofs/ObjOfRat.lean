@@ -229,6 +229,97 @@ theorem roundRat_spec_abs (p q : Nat) (hq : 0 < q) :
       rw [hab, hrq]
       norm_num
 
+/-- `roundRat p q` is a **nearest** integer to `p/q`: no natural number is
+    closer (on an exact tie the chosen even integer is equally close, so the
+    inequality is non-strict).  This is the integer-level nearestness used by
+    the correctly-rounded parser. -/
+theorem roundRat_min (p q n : Nat) (hq : 0 < q) :
+    |((roundRat p q : Rat) - (p:Rat) / (q:Rat))| ≤ |((n:Rat) - (p:Rat) / (q:Rat))| := by
+  have hq' : (0:Rat) < (q:Rat) := by exact_mod_cast hq
+  let a : Nat := p / q
+  let f : Rat := ((p % q : Nat) : Rat) / (q:Rat)
+  have hx : (p:Rat) / (q:Rat) = (a:Rat) + f := by
+    dsimp [a, f]; exact div_rat_eq p q hq
+  have hf0 : 0 ≤ f := by dsimp [f]; positivity
+  have hf1 : f < 1 := by
+    dsimp [f]; rw [div_lt_one hq']; exact_mod_cast (Nat.mod_lt p hq)
+  have hma : |((roundRat p q : Rat) - (p:Rat) / (q:Rat))| ≤ f := by
+    rw [hx]; unfold roundRat
+    by_cases h1 : 2 * (p % q) < q
+    · rw [if_pos h1]
+      have : ((a:Rat) - ((a:Rat) + f)) = -f := by ring
+      rw [this, abs_neg, abs_of_nonneg hf0]
+    · by_cases h2 : q < 2 * (p % q)
+      · rw [if_neg h1, if_pos h2, Nat.cast_add, Nat.cast_one]
+        have : (((p / q : Nat) : Rat) + 1 - ((a:Rat) + f)) = 1 - f := by dsimp [a]; ring
+        rw [this, abs_of_nonneg (by linarith)]
+        have hfhalf : (1:Rat) / 2 < f := by
+          dsimp [f]
+          have hh : (q:Rat) < 2 * ((p % q : Nat) : Rat) := by exact_mod_cast h2
+          rw [lt_div_iff₀ hq']
+          linarith
+        linarith
+      · have heq : 2 * (p % q) = q := by omega
+        have hfeq : f = 1 / 2 := by
+          dsimp [f]; rw [div_eq_iff hq'.ne']
+          have : (2:Rat) * ((p % q : Nat) : Rat) = (q:Rat) := by exact_mod_cast heq
+          linarith
+        rw [if_neg h1, if_neg h2]
+        by_cases hm : p / q % 2 = 0
+        · rw [if_pos hm]
+          have : ((a:Rat) - ((a:Rat) + f)) = -f := by ring
+          rw [this, abs_neg, abs_of_nonneg hf0]
+        · rw [if_neg hm, Nat.cast_add, Nat.cast_one]
+          have : (((p / q : Nat) : Rat) + 1 - ((a:Rat) + f)) = 1 - f := by dsimp [a]; ring
+          rw [this, abs_of_nonneg (by linarith)]
+          linarith
+  have hmb : |((roundRat p q : Rat) - (p:Rat) / (q:Rat))| ≤ 1 - f := by
+    rw [hx]; unfold roundRat
+    by_cases h1 : 2 * (p % q) < q
+    · rw [if_pos h1]
+      have : ((a:Rat) - ((a:Rat) + f)) = -f := by ring
+      rw [this, abs_neg, abs_of_nonneg hf0]
+      have hfhalf : f < (1:Rat) / 2 := by
+        dsimp [f]
+        have hh : (2:Rat) * ((p % q : Nat) : Rat) < (q:Rat) := by exact_mod_cast h1
+        rw [div_lt_iff₀ hq']
+        linarith
+      linarith
+    · by_cases h2 : q < 2 * (p % q)
+      · rw [if_neg h1, if_pos h2, Nat.cast_add, Nat.cast_one]
+        have : (((p / q : Nat) : Rat) + 1 - ((a:Rat) + f)) = 1 - f := by dsimp [a]; ring
+        rw [this, abs_of_nonneg (by linarith)]
+      · have heq : 2 * (p % q) = q := by omega
+        have hfeq : f = 1 / 2 := by
+          dsimp [f]; rw [div_eq_iff hq'.ne']
+          have : (2:Rat) * ((p % q : Nat) : Rat) = (q:Rat) := by exact_mod_cast heq
+          linarith
+        rw [if_neg h1, if_neg h2]
+        by_cases hm : p / q % 2 = 0
+        · rw [if_pos hm]
+          have : ((a:Rat) - ((a:Rat) + f)) = -f := by ring
+          rw [this, abs_neg, abs_of_nonneg hf0]
+          linarith
+        · rw [if_neg hm, Nat.cast_add, Nat.cast_one]
+          have : (((p / q : Nat) : Rat) + 1 - ((a:Rat) + f)) = 1 - f := by dsimp [a]; ring
+          rw [this, abs_of_nonneg (by linarith)]
+  rw [hx] at hma hmb
+  by_cases hn : n ≤ a
+  · have hnx : (n:Rat) ≤ (a:Rat) := by exact_mod_cast hn
+    rw [hx]
+    have : |(n:Rat) - ((a:Rat) + f)| = ((a:Rat) - (n:Rat)) + f := by
+      rw [show (n:Rat) - ((a:Rat) + f) = -(((a:Rat) - (n:Rat)) + f) by ring, abs_neg,
+        abs_of_nonneg (by linarith)]
+    rw [this]
+    linarith
+  · have hna : a + 1 ≤ n := by omega
+    have hnx : ((a:Rat) + 1) ≤ (n:Rat) := by exact_mod_cast hna
+    rw [hx]
+    have : |(n:Rat) - ((a:Rat) + f)| = (n:Rat) - ((a:Rat) + f) := by
+      rw [abs_of_nonneg (by linarith)]
+    rw [this]
+    linarith
+
 /-- The ties-to-even property: on an exact tie the rounded result is even iff
     `p / q` is even (otherwise the result is `p/q + 1`). -/
 theorem roundRat_tie_even (p q : Nat) (hq : 0 < q) (h2r : 2 * (p % q) = q) :

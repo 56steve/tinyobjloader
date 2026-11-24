@@ -124,7 +124,9 @@ L0 done (`Obj/LoaderSpec.lean`: `LoadCfg`, `SceneTopology`, `loadObjSpec`,
 corrected fine-grid form **`parse_round_trip_fine`** is proved in
 `Obj/C/Proofs/ObjRoundTrip.lean`: a decimal within `step/2` of a finite binary64
 value, where `step ≤ ulp/2`, reads back to that value (covers the writer carry
-branch).
+branch). The integer-level nearestness lemma **`roundRat_min`**
+(`Obj/C/Proofs/ObjOfRat.lean`) shows `roundRat p q` is a nearest integer to
+`p/q`, the core of the correctly-rounded parser's tie-to-even rule.
 
 All items of the approved P1-P5 plan are complete.  The end-to-end loader
 C refinement is **excluded by the approved scope decision** (plan decision 2:
