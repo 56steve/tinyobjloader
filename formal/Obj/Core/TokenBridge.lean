@@ -1365,6 +1365,7 @@ theorem cornerTailM_eq (blk : Obj.C.Block) (q e nvt nvn : Nat) (hq : q < e)
         simp [hslash2] at hc
 
 
+end Obj.Core
 namespace Obj
 
 theorem storedIndex_lt_of (idx : Int) (n : Nat) (hidx : idx ≤ 2147483647) (hn : n < 2147483648) :
@@ -1438,6 +1439,38 @@ theorem cornerIdx_vertex (blk : Obj.C.Block) (q e nv nvt nvn : Nat) (hq : q < e)
         exact hfix.1
       · rw [hpv.1, hfix.2]
         exact signed32_i32rep _ (by have := storedIndex_ge (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) nv; omega) hsthi
+
+
+theorem parseCornerN_tail (tok : List Nat) (nvt nvn : Nat) {vi : Int} {c : Nat}
+    (h : scanInt tok 0 = (true, vi, c))
+    (hslash : tok[c]? == some 47)
+    (hc : c + 1 < tok.length) (hne : ¬ tok[c + 1]? == some 47) :
+    (parseCornerN tok 0 nvt nvn).1.t = (cornerTailPure (tok.drop c) nvt nvn).1 ∧
+    (parseCornerN tok 0 nvt nvn).1.n = (cornerTailPure (tok.drop c) nvt nvn).2.1 := by
+  have hne2 : tok[c + 1] ≠ 47 := by
+    have hget := List.getElem?_eq_getElem (l := tok) (i := c + 1) hc
+    rw [hget] at hne
+    simp at hne
+    exact hne
+  unfold parseCornerN
+  rw [h]
+  dsimp only
+  simp [hslash, hc, hne, hne2, cornerTailPure]
+  rw [scanIdx_drop tok (c + 1) nvt]
+  rw [scanIdx_drop (tok.drop c) 1 nvt]
+  simp only [List.drop_drop]
+  let r := (scanIdx (List.drop (c + 1) tok) 0 nvt).2
+  have hidx : c + 1 + r = c + (1 + r) := by omega
+  rw [hidx]
+  by_cases hget47 : tok[c + (1 + r)]? = some 47
+  · simp [hget47]
+    rw [scanIdx_drop tok (c + (1 + r) + 1) nvn]
+    rw [scanIdx_drop (List.drop c tok) (1 + r + 1) nvn]
+    have hdeq : (List.drop c tok).drop (1 + r + 1) = List.drop (c + (1 + r) + 1) tok := by simp [List.drop_drop, Nat.add_assoc]
+    rw [hdeq]
+    simp [r, hget47]
+  · simp [r, hget47]
+
 
 end Obj.Core
 
