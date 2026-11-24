@@ -1792,6 +1792,27 @@ theorem lineM_f_records (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : N
   simp [hcode]
   simpa [hLA] using fM_effect blk (tokendM blk (skipM blk p e) e) e σ LA
 
+
+theorem kwCodeM_f (blk : Obj.C.Block) (q te : Nat) (hq : q ≤ te)
+    (hkw : kwM blk Obj.C.Gen.literals q te 29 1 = true) : kwCodeM blk q te = 4 := by
+  have hlen : te - q = 1 := by
+    have h := (kwM_true_iff blk Obj.C.Gen.literals q te 29 1 hq).1 hkw
+    exact h.1
+  have hfbytes : bytesOf blk q te = kw "f" := (kwM_f_iff blk q te hq).1 hkw
+  have hnotv : kwM blk Obj.C.Gen.literals q te 21 1 = false := by
+    cases hv : kwM blk Obj.C.Gen.literals q te 21 1 with
+    | false => rfl
+    | true =>
+        have hvbytes : bytesOf blk q te = kw "v" := (kwM_v_iff blk q te hq).1 hv
+        rw [hvbytes] at hfbytes
+        simp [kw] at hfbytes
+  have hnotvn : kwM blk Obj.C.Gen.literals q te 23 2 = false :=
+    kwM_len_false blk Obj.C.Gen.literals q te 23 2 1 hq hlen (by decide)
+  have hnotvt : kwM blk Obj.C.Gen.literals q te 26 2 = false :=
+    kwM_len_false blk Obj.C.Gen.literals q te 26 2 1 hq hlen (by decide)
+  unfold kwCodeM
+  simp [hnotv, hnotvn, hnotvt, hkw]
+
 end Obj.Core
 
 namespace Obj
