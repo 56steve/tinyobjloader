@@ -1,7 +1,35 @@
 import Obj.Core.TokenBridge
 import Obj.C.Proofs.ObjNextEol
 import Obj.C.Proofs.ObjLineIndex
+
+namespace Obj
+
+def splitF (p : Nat → Bool) (c : Nat) (acc : List (List Nat)) : List (List Nat) :=
+  if p c = true then [] :: acc
+  else match acc with | cur :: a => (c :: cur) :: a | [] => [[c]]
+
+theorem splitF_foldr_nonempty (p : Nat → Bool) (bs : List Nat) :
+    0 < (bs.foldr (splitF p) [[]]).length := by
+  induction bs with
+  | nil => simp [splitF]
+  | cons b bs ih =>
+      rw [List.foldr_cons]
+      by_cases hb : p b = true
+      · simp [splitF, hb]
+      · cases h : bs.foldr (splitF p) [[]] with
+        | nil => simp [h] at ih
+        | cons x xs => simp [splitF, hb]
+
+theorem splitLines_nonempty (bs : List Nat) : 0 < (splitLines bs).length := by
+  unfold splitLines splitBy
+  rw [List.length_map]
+  change 0 < (bs.foldr (splitF (fun c => c == 10)) [[]]).length
+  exact splitF_foldr_nonempty (fun c => c == 10) bs
+
+end Obj
+
 namespace Obj.Core
+
 open Obj.C
 open Obj
 open Obj.C.Proofs
@@ -150,6 +178,7 @@ def dropTrailingEmpty : List (List Nat) → List (List Nat)
 open Obj.C
 open Obj
 open Obj.C.Proofs
+
 
 theorem lineIndexAux_bytes_lf (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ len)
     (he : len ≤ blk.length)
@@ -334,5 +363,131 @@ theorem nextEolFrom_no_eol_before (blk : Obj.C.Block) (i len k : Nat) (hi : i �
           exact hip hcon.1)
         rw [hstop] at hk
         omega
+
+
+
+
+theorem lineIndexAux_bytes (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ len)
+    (he : len ≤ blk.length)
+    (hnocr : ∀ k, i ≤ k → k < len → bAt blk k = 13 → k + 1 < len ∧ bAt blk (k + 1) = 10)
+ :
+    (lineIndexAux blk i len).map (fun p => bytesOf blk p.1 (p.1 + p.2)) =
+      dropTrailingEmpty (splitLines (bytesOf blk i len)) := by
+  induction hlen : len - i using Nat.strongRecOn generalizing i with
+  | _ d ih =>
+      by_cases hil : i < len
+      · let e := nextEolFrom blk i len
+        have hie : i ≤ e := nextEolFrom_ge (by omega)
+        have hel : e ≤ len := nextEolFrom_le (by omega)
+        by_cases hend : e ≥ len
+        · have heq : e = len := by omega
+          have hspan : bytesOf blk i e = bytesOf blk i len := by rw [heq]
+          have hsingle := splitLines_singleton_noeol blk i len hi he (by
+            intro k hik hkl
+            have := nextEolFrom_no_eol_before blk i len k hi hik (by simpa [e, heq] using hkl)
+            exact this)
+          have hline : lineIndexAux blk i len = [(i, len - i)] := by
+            rw [lineIndexAux]
+            rw [dif_pos hil]
+            dsimp only
+            rw [if_pos (by omega : nextEolFrom blk i len ≥ len)]
+            have hnf : nextEolFrom blk i len = len := by simpa [e] using heq
+            simp [hnf]
+          rw [hline]
+          simp only [List.map_cons, List.map_nil]
+          have heqi : i + (len - i) = len := by omega
+          rw [heqi]
+          have hnonempty : (bytesOf blk i len).length ≠ 0 := by
+            rw [bytesOf_length]
+            omega
+          have hnotempty : ¬ (bytesOf blk i len).isEmpty := by
+            intro hempty
+            apply hnonempty
+            exact (List.isEmpty_iff_length_eq_zero).1 hempty
+          simp [hsingle, dropTrailingEmpty, hnotempty]
+        · have hlt : e < len := by omega
+          have heol := nextEolFrom_isEol blk i len hi (by simpa [e] using hlt)
+          have hnoLF : ∀ k, i ≤ k → k < e → bAt blk k ≠ 10 := by
+            intro k hik hke h10
+            exact (nextEolFrom_no_eol_before blk i len k hi hik (by simpa [e] using hke)).1 h10
+          have hnoCR : ∀ k, i ≤ k → k < e → bAt blk k ≠ 13 := by
+            intro k hik hke h13
+            exact (nextEolFrom_no_eol_before blk i len k hi hik (by simpa [e] using hke)).2 h13
+          have hline' : lineIndexAux blk i len = (i, e - i) :: lineIndexAux blk (crlfNext blk e len + 1) len := by
+            rw [lineIndexAux]
+            rw [dif_pos hil]
+            dsimp only
+            rw [if_neg (by omega : ¬ nextEolFrom blk i len ≥ len)]
+          have hsplit : splitLines (bytesOf blk i len) =
+              bytesOf blk i e :: splitLines (bytesOf blk (crlfNext blk e len + 1) len) := by
+            cases heol with
+            | inl hlf =>
+                have hcrlf : crlfNext blk e len = e := by
+                  unfold crlfNext
+                  have hnot13 : (blk.getD e 0) ≠ 13 := by
+                    intro h13
+                    have hb13 : bAt blk e = 13 := by
+                      change (List.getD blk e 0).toNat = 13
+                      rw [h13]
+                      decide
+                    have hlf_e : bAt blk e = 10 := by simpa [e] using hlf
+                    omega
+                  have hnot13' : (blk[e]?.getD 0) ≠ 13 := by
+                    simpa [List.getD_eq_getElem?_getD] using hnot13
+                  simp [hnot13']
+                rw [hcrlf]
+                exact splitLines_at_lf blk i e len hie hlt he hlf hnoLF hnoCR
+            | inr hcr =>
+                obtain ⟨hnext, hlfnext⟩ := hnocr e hie hlt hcr
+                have hcrlf : crlfNext blk e len = e + 1 := by
+                  unfold crlfNext
+                  have hcrU : blk.getD e 0 = (13 : UInt8) := by
+                    apply UInt8.toNat_inj.mp
+                    simpa [bAt] using hcr
+                  have hlfU : blk.getD (e + 1) 0 = (10 : UInt8) := by
+                    apply UInt8.toNat_inj.mp
+                    simpa [bAt] using hlfnext
+                  have hcrU' : blk[e]?.getD 0 = (13 : UInt8) := by
+                    simpa [List.getD_eq_getElem?_getD] using hcrU
+                  have hlfU' : blk[e + 1]?.getD 0 = (10 : UInt8) := by
+                    simpa [List.getD_eq_getElem?_getD] using hlfU
+                  simp [hnext, hcrU', hlfU']
+                  omega
+                rw [hcrlf]
+                have hnoCRle : ∀ k, i ≤ k → k ≤ e → bAt blk k ≠ 10 := by
+                  intro k hik hke h10
+                  by_cases hklt : k < e
+                  · exact hnoLF k hik hklt h10
+                  · have hkeq : k = e := by omega
+                    subst k
+                    have h10e : bAt blk e = 10 := by simpa using h10
+                    have hcr_e : bAt blk e = 13 := by simpa [e] using hcr
+                    omega
+                exact splitLines_at_crlf blk i e len hie hnext he hcr hlfnext hnoCRle
+          have hcnge := Obj.C.Proofs.crlfNext_ge blk e len
+          have hcnlt := Obj.C.Proofs.crlfNext_lt_len blk hlt
+          have hcnle := Obj.C.Proofs.crlfNext_le_len blk hlt
+          have hrest := ih (len - (crlfNext blk e len + 1)) (by omega) (crlfNext blk e len + 1) (by omega)
+            (by
+              intro k hk1 hk2 h13
+              exact hnocr k (by omega) (by omega) h13) rfl
+          rw [hline']
+          simp only [List.map_cons]
+          rw [hsplit]
+          cases hR : splitLines (bytesOf blk (crlfNext blk e len + 1) len) with
+          | nil =>
+              have hnonnil : 0 < (splitLines (bytesOf blk (crlfNext blk e len + 1) len)).length := by
+                exact Obj.splitLines_nonempty _
+              rw [hR] at hnonnil
+              simp at hnonnil
+          | cons x xs =>
+              rw [hR] at hrest
+              rw [hrest]
+              have hieq : i + (e - i) = e := by omega
+              rw [hieq]
+              simp [dropTrailingEmpty, hR]
+      · have heq : i = len := by omega
+        subst i
+        simp [lineIndexAux, bytesOf, splitLines, splitBy, stripCR, dropTrailingEmpty]
 
 end Obj.Core
