@@ -869,7 +869,6 @@ theorem fixM_stored (neg mag n : Nat) (hneg : neg ≤ 1) (hmag : mag ≤ 2147483
         have hncast : (n : Int) + -((mag : Nat) : Int) = ((n - mag : Nat) : Int) := by omega
         simp [h0, hlt, resolveIndex, storedIndex, hzpos, hznotpos, hznotzero, hmnotneg, hposNat, hncast, i32rep_nat]
 
-namespace Obj.Core
 
 theorem scanInt_pure_of_none (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
     (he : e ≤ blk.length) (hat : AtTok blk p e) (h : scanIntM blk p e = none) :
@@ -917,7 +916,6 @@ theorem scanInt_pure_of_none (blk : Obj.C.Block) (p e : Nat) (hp : p < e)
     simp [hnsp, hsign, hnondig, scanIntDigits]
 
 
-namespace Obj.Core
 
 theorem scanDigits_takeWhile (bytes : List Nat) (acc : Nat) :
     scanDigits bytes acc = scanDigits (bytes.takeWhile scanDigit) acc := by
@@ -1124,5 +1122,37 @@ theorem signed32_i32rep (z : Int) (hlo : -2147483647 ≤ z) (hhi : z < 214748364
     have hcast : ((2 ^ 32 - m : Nat) : Int) = 4294967296 - (m : Int) := by omega
     rw [hcast, hmcast]
     omega
+
+
+/-- scanIdxM success determines the pure scanInt result. -/
+theorem scanIdxM_scanInt_some (blk : Obj.C.Block) (q te : Nat) (hq : q ≤ te) (he : te ≤ blk.length)
+    (hat : AtTok blk q te) {q' neg mag : Nat}
+    (h : scanIdxM blk q te = some (q', neg, mag)) :
+    scanInt (bytesOf blk q te) 0 =
+      (true, (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)), q' - q) := by
+  have hs0 := scanIdxM_signed blk q te hq
+  rw [h] at hs0
+  have hs : scanIntM blk q te = some (q', if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) := hs0.symm
+  by_cases hqt : q = te
+  · subst te
+    have hnone : scanIdxM blk q q = none := by simp [scanIdxM, skipM, upTo_self]
+    rw [hnone] at h
+    cases h
+  · have hlt : q < te := by omega
+    exact scanInt_pure_of_some blk q te hlt he hat hs
+
+/-- scanIdxM failure determines the pure scanInt failure. -/
+theorem scanIdxM_scanInt_none (blk : Obj.C.Block) (q te : Nat) (hq : q ≤ te) (he : te ≤ blk.length)
+    (hat : AtTok blk q te) (h : scanIdxM blk q te = none) :
+    scanInt (bytesOf blk q te) 0 = (false, 0, 0) := by
+  have hs0 := scanIdxM_signed blk q te hq
+  rw [h] at hs0
+  have hs : scanIntM blk q te = none := hs0.symm
+  by_cases hqt : q = te
+  · subst te
+    simp [scanInt, bytesOf]
+  · have hlt : q < te := by omega
+    exact scanInt_pure_of_none blk q te hlt he hat hs
+
 
 end Obj.Core
