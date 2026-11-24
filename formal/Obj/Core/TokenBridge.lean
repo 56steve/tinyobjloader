@@ -1364,7 +1364,6 @@ theorem cornerTailM_eq (blk : Obj.C.Block) (q e nvt nvn : Nat) (hq : q < e)
         rw [hget'] at hc
         simp [hslash2] at hc
 
-end Obj.Core
 
 namespace Obj
 
@@ -1382,6 +1381,67 @@ theorem storedIndex_lt_of (idx : Int) (n : Nat) (hidx : idx ≤ 2147483647) (hn 
         omega
       · simp [hp, hz, hn']
 
+
+
+end Obj
+
+namespace Obj.Core
+
+theorem parseCornerN_vertex (tok : List Nat) (nv nvt nvn : Nat) :
+    match scanInt tok 0 with
+    | (false, _, _) => parseCornerN tok nv nvt nvn = (Idx.none, false)
+    | (true, vi, c) =>
+        (parseCornerN tok nv nvt nvn).1.v = storedIndex vi nv ∧
+        (parseCornerN tok nv nvt nvn).2 = (resolveIndex vi nv).isSome := by
+  unfold parseCornerN
+  cases hs : scanInt tok 0 with
+  | mk f rest =>
+      rcases rest with ⟨vi, c⟩
+      cases f
+      · simp [hs]
+      · by_cases hslash : tok[c]? == some 47 <;> simp [hs, hslash]
+
+
+theorem cornerIdx_vertex (blk : Obj.C.Block) (q e nv nvt nvn : Nat) (hq : q < e)
+    (he : e ≤ blk.length) (hat : AtTok blk q e) (hnv : nv < 2147483648)
+    (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648) :
+    let ci := cornerIdx blk q e nv nvt nvn
+    let pc := parseCornerN (bytesOf blk q e) nv nvt nvn
+    ci.1 = pc.2 ∧ signed32' ci.2.1 = pc.1.v := by
+  cases hs : scanIdxM blk q e with
+  | none =>
+      have hsi := scanIdxM_scanInt_none blk q e (by omega) he (by omega) hs
+      unfold cornerIdx
+      rw [hs]
+      have hpv := parseCornerN_vertex (bytesOf blk q e) nv nvt nvn
+      rw [hsi] at hpv
+      simp at hpv
+      rw [hpv]
+      simp [signed32', NEG1, Idx.none]
+  | some r =>
+      rcases r with ⟨q', neg, mag⟩
+      have hsi := scanIdxM_scanInt_some blk q e (by omega) he (by omega) (q' := q') (neg := neg) (mag := mag) hs
+      have hbounds := scanIdxM_bounds blk q e q' neg mag hs (by omega)
+      have hzrange := scanInt_success_value_range (bytesOf blk q e) 0 hsi
+      have hzlo : -(2147483647 : Int) ≤ (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) := by simpa [hsi] using hzrange.1
+      have hzhi0 : (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) ≤ 2147483647 := by simpa [hsi] using hzrange.2
+      have hfix := fixM_stored neg mag nv hbounds.1 hbounds.2.1
+      have hsthi : storedIndex (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) nv < 2147483648 :=
+        Obj.storedIndex_lt_of _ _ hzhi0 hnv
+      unfold cornerIdx
+      simp [hs]
+      have hpv := parseCornerN_vertex (bytesOf blk q e) nv nvt nvn
+      rw [hsi] at hpv
+      simp at hpv
+      constructor
+      · rw [hpv.2]
+        exact hfix.1
+      · rw [hpv.1, hfix.2]
+        exact signed32_i32rep _ (by have := storedIndex_ge (if neg = 1 then -((mag : Nat) : Int) else (mag : Int)) nv; omega) hsthi
+
+end Obj.Core
+
+namespace Obj
 
 end Obj
 
