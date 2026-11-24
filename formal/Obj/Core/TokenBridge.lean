@@ -1693,6 +1693,33 @@ theorem crM_record (blk : Obj.C.Block) (q te : Nat) (σ : CSt) (kind : Nat) :
   unfold crM
   simp
 
+
+theorem fM_effect (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LA : Nat) :
+    let ts := toks blk (skipM blk p e) e
+    let c := cornersM blk 4 (decide (3 ≤ ts.length)) ts σ 1
+    if LA < ts.length then
+      fM blk p e σ LA = (false, { σ with err := 7 }, [])
+    else if ts.length < 3 then
+      fM blk p e σ LA = (true, { c.2.1 with nrec := c.2.1.nrec + 1 }, c.2.2 ++ [warnRec 3 c.2.1.line])
+    else
+      fM blk p e σ LA = (true, { c.2.1 with nrec := c.2.1.nrec + 1 }, c.2.2 ++ [fRec ts.length c.1 c.2.1]) := by
+  dsimp only
+  by_cases hLA : LA < (toks blk (skipM blk p e) e).length
+  · simp [fM, hLA]
+  · by_cases h3 : (toks blk (skipM blk p e) e).length < 3
+    · have hnot3 : ¬ 3 ≤ (toks blk (skipM blk p e) e).length := by omega
+      simp [fM, hLA, h3, hnot3]
+    · have h3' : 3 ≤ (toks blk (skipM blk p e) e).length := by omega
+      simp [fM, hLA, h3, h3']
+
+theorem fRec_code (n all : Nat) (σ : CSt) : (fRec n all σ).code = n % 2 ^ 32 := by rfl
+
+theorem toks_len_eq_tokens (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) (he : e ≤ blk.length) :
+    (toks blk (skipM blk p e) e).length = (tokens (bytesOf blk (skipM blk p e) e)).length := by
+  have h := toks_bytes_atTok blk (skipM blk p e) e (skipM_le blk p e hp) he
+    (atTok_skip blk p e hp)
+  simpa using congrArg List.length h
+
 end Obj.Core
 
 namespace Obj
