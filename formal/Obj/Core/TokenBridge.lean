@@ -707,3 +707,90 @@ end Obj.Core
 namespace Obj.Core
 
 end Obj.Core
+
+namespace Obj.Core
+
+/-- `digvalSatM` with an arbitrary starting accumulator. -/
+def digSatAcc (blk : Obj.C.Block) (p q a : Nat) : Nat :=
+  foldUp (fun _ => true) (satStep blk) p q a
+
+theorem digSatAcc_eq_fold (blk : Obj.C.Block) (p q a : Nat) (hpq : p ≤ q) (ha : a ≤ 2147483647) :
+    digSatAcc blk p q a = (bytesOf blk p q).foldl scanIntStep a := by
+  induction hlen : q - p using Nat.strongRecOn generalizing p a with
+  | _ d ih =>
+      by_cases hpe : p = q
+      · subst q
+        simp [digSatAcc, foldUp, bytesOf]
+      · have hlt : p < q := by omega
+        rw [bytesOf_cons blk p q hlt]
+        simp only [List.foldl_cons]
+        unfold digSatAcc
+        rw [foldUp_step (fun _ => true) (satStep blk) p q a (by simp [hlt])]
+        have hstep : satStep blk a p = scanIntStep a (bAt blk p) := by
+          unfold satStep scanIntStep
+          by_cases h : a < 2147483647
+          · simp [h, Nat.min_comm]
+          · have haeq : a = 2147483647 := by omega
+            subst a
+            simp only [if_neg h]
+            rw [Nat.min_eq_left]
+            exact Nat.le_trans (by decide : 2147483647 ≤ 21474836470) (Nat.le_add_right _ _)
+        rw [hstep]
+        have hrec := ih (q - (p + 1)) (by omega) (p + 1) (scanIntStep a (bAt blk p)) (by omega) (by exact Nat.min_le_left _ _) rfl
+        unfold digSatAcc at hrec
+        rw [← hrec]
+
+theorem digvalSatM_eq_fold (blk : Obj.C.Block) (p q : Nat) (hpq : p ≤ q) :
+    digvalSatM blk p q = (bytesOf blk p q).foldl scanIntStep 0 := by
+  unfold digvalSatM
+  simpa [digSatAcc] using digSatAcc_eq_fold blk p q 0 hpq
+
+end Obj.Core
+
+namespace Obj.Core
+
+theorem isDg_eq_scanDigit (c : Nat) : isDg c = scanDigit c := by
+  simp [isDg, scanDigit]
+
+/-- The C digit cursor is `p` plus the length of the pure digit prefix. -/
+theorem digendM_eq_take (blk : Obj.C.Block) (p e : Nat) (hp : p ≤ e) :
+    digendM blk p e = p + ((bytesOf blk p e).takeWhile scanDigit).length := by
+  induction hlen : e - p using Nat.strongRecOn generalizing p with
+  | _ d ih =>
+      by_cases hpe : p = e
+      · subst e
+        simp [digendM, upTo_self, bytesOf]
+      · have hlt : p < e := by omega
+        by_cases hdg : isDg (bAt blk p) = true
+        · unfold digendM
+          rw [upTo_step (fun x => isDg (bAt blk x)) p e ⟨hlt, hdg⟩]
+          rw [bytesOf_cons blk p e hlt]
+          simp only [List.takeWhile_cons]
+          rw [if_pos (by simpa [isDg_eq_scanDigit] using hdg)]
+          simp only [List.length_cons]
+          have hrec := ih (e - (p + 1)) (by omega) (p + 1) (by omega) rfl
+          unfold digendM at hrec
+          omega
+        · unfold digendM
+          rw [upTo_stop (fun x => isDg (bAt blk x)) p e (by simpa [hlt, hdg])]
+          rw [bytesOf_cons blk p e hlt]
+          simp only [List.takeWhile_cons]
+          rw [if_neg (by simpa [isDg_eq_scanDigit] using hdg)]
+          simp
+
+end Obj.Core
+
+namespace Obj.Core
+
+theorem bytesOf_take_prefix (blk : Obj.C.Block) (p q e : Nat) (hpq : p ≤ q) (hqe : q ≤ e) :
+    (bytesOf blk p e).take (q - p) = bytesOf blk p q := by
+  have hsp := bytesOf_split blk p q e hpq hqe
+  rw [← bytesOf_length blk p q]
+  rw [← hsp]
+  exact List.take_left
+
+end Obj.Core
+
+namespace Obj.Core
+
+end Obj.Core
