@@ -298,4 +298,41 @@ theorem splitLines_at_crlf (blk : Obj.C.Block) (i e len : Nat) (hi : i ≤ e) (h
   rw [hsp]
   simp [splitLines, stripCR, hlast, hdrop]
 
+theorem nextEolFrom_no_eol_before (blk : Obj.C.Block) (i len k : Nat) (hi : i ≤ len)
+    (hik : i ≤ k) (hk : k < nextEolFrom blk i len) :
+    bAt blk k ≠ 10 ∧ bAt blk k ≠ 13 := by
+  induction hlen : len - i using Nat.strongRecOn generalizing i k with
+  | _ d ih =>
+      by_cases hip : i < len
+      · by_cases heol : isEolByte (blk.getD i 0) = true
+        · have hstop := nextEolFrom_stop (b := blk) (i := i) (len := len) (by
+            intro hcon
+            rw [heol] at hcon
+            simp at hcon)
+          rw [hstop] at hk
+          omega
+        · have hstep := nextEolFrom_step (b := blk) (i := i) (len := len) ⟨hip, Bool.eq_false_iff.mpr heol⟩
+          rw [hstep] at hk
+          by_cases hki : k = i
+          · subst k
+            unfold isEolByte at heol
+            constructor
+            · intro h
+              have h' : (blk[i]?.getD 0).toNat = 10 := by simpa [bAt, List.getD_eq_getElem?_getD] using h
+              apply heol
+              simp [h', Bool.or_eq_true]
+            · intro h
+              have h' : (blk[i]?.getD 0).toNat = 13 := by simpa [bAt, List.getD_eq_getElem?_getD] using h
+              apply heol
+              simp [h', Bool.or_eq_true]
+          · have hinew : i + 1 ≤ len := by omega
+            have hknew : i + 1 ≤ k := by omega
+            have hres := ih (len - (i + 1)) (by omega) (i + 1) k hinew hknew hk rfl
+            exact hres
+      · have hstop := nextEolFrom_stop (b := blk) (i := i) (len := len) (by
+          intro hcon
+          exact hip hcon.1)
+        rw [hstop] at hk
+        omega
+
 end Obj.Core
