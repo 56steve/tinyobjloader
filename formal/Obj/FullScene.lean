@@ -151,4 +151,20 @@ theorem loadObjSpecFull_err (rs : List Rec) :
 
 
 
+/-- Convert a 32-bit record index representation to the signed `Idx` field
+    (`0xFFFFFFFF` means "absent", stored as `-1`). -/
+def signed32 (x : Nat) : Int := if x < 2147483648 then (x : Int) else (x : Int) - 4294967296
+
+def cornerToIdx (c : Nat × Nat × Nat) : Idx :=
+  ⟨signed32 c.1, signed32 c.2.2, signed32 c.2.1⟩
+
+/-- The decoded corner indices. -/
+def FullScene.idxList (fs : FullScene) : List Idx := fs.corners.map cornerToIdx
+
+theorem signed32_negone : signed32 (4294967295) = -1 := by
+  simp [signed32]
+
+theorem cornerToIdx_none : cornerToIdx (4294967295, 4294967295, 4294967295) = Idx.none := by
+  simp [cornerToIdx, signed32_negone, Idx.none]
+
 end Obj
