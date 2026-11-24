@@ -253,4 +253,49 @@ theorem lineIndexAux_bytes_lf (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ len)
         subst i
         simp [lineIndexAux, bytesOf, splitLines, splitBy, stripCR, dropTrailingEmpty]
 
+theorem splitLines_at_crlf (blk : Obj.C.Block) (i e len : Nat) (hi : i ≤ e) (he2 : e + 1 < len)
+    (hlen : len ≤ blk.length) (hcr : bAt blk e = 13) (hlf : bAt blk (e + 1) = 10)
+    (hno : ∀ k, i ≤ k → k ≤ e → bAt blk k ≠ 10) :
+    splitLines (bytesOf blk i len) =
+      bytesOf blk i e :: splitLines (bytesOf blk (e + 2) len) := by
+  have hmem : ∀ c ∈ bytesOf blk i (e + 1), (c == 10) = false := by
+    intro c hc
+    obtain ⟨k, hk⟩ := List.getElem?_of_mem hc
+    have hklt : k < (bytesOf blk i (e + 1)).length := by
+      by_contra hnot
+      have hge : (bytesOf blk i (e + 1)).length ≤ k := by omega
+      have hnone := List.getElem?_eq_none (l := bytesOf blk i (e + 1)) (i := k) hge
+      rw [hnone] at hk
+      cases hk
+    have hklt' : i + k < e + 1 := by
+      have hle := bytesOf_length blk i (e + 1)
+      omega
+    have hb := bytesOf_get blk i (e + 1) k hklt'
+    rw [hb] at hk
+    have hval := Option.some.inj hk
+    by_cases hke : i + k = e + 1
+    · omega
+    · have hnot10 := hno (i + k) (by omega) (by omega)
+      simp [← hval, hnot10]
+  have hfirst : bytesOf blk i len = bytesOf blk i (e + 1) ++ 10 :: bytesOf blk (e + 2) len := by
+    rw [← bytesOf_split blk i (e + 1) len (by omega) (by omega)]
+    rw [bytesOf_cons blk (e + 1) len (by omega)]
+    rw [hlf]
+  have hsp := splitBy_append_sep (fun c => c == 10) (bytesOf blk i (e + 1))
+    (bytesOf blk (e + 2) len) 10 hmem (by decide)
+  have hb : bytesOf blk i (e + 1) = bytesOf blk i e ++ [13] := by
+    rw [← bytesOf_split blk i e (e + 1) (by omega) (by omega)]
+    rw [bytesOf_cons blk e (e + 1) (by omega)]
+    rw [hcr]
+    simp [bytesOf]
+  have hlast : (bytesOf blk i (e + 1)).getLast? = some 13 := by
+    rw [hb]
+    simp
+  have hdrop : (bytesOf blk i (e + 1)).dropLast = bytesOf blk i e := by
+    rw [hb]
+    simp
+  rw [splitLines, hfirst]
+  rw [hsp]
+  simp [splitLines, stripCR, hlast, hdrop]
+
 end Obj.Core
