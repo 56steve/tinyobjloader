@@ -1473,6 +1473,41 @@ theorem parseCornerN_tail (tok : List Nat) (nvt nvn : Nat) {vi : Int} {c : Nat}
 
 
 
+theorem parseCornerN_tail_slash (tok : List Nat) (nvt nvn : Nat) {vi : Int} {c : Nat}
+    (h : scanInt tok 0 = (true, vi, c))
+    (hslash : tok[c]? = some 47)
+    (hc : c + 1 < tok.length) (hslash2 : tok[c + 1]? = some 47) :
+    (parseCornerN tok 0 nvt nvn).1.t = (cornerTailPure (tok.drop c) nvt nvn).1 ∧
+    (parseCornerN tok 0 nvt nvn).1.n = (cornerTailPure (tok.drop c) nvt nvn).2.1 := by
+  have hslashb : tok[c]? == some 47 := by simp [hslash]
+  have hslash2b : tok[c + 1]? == some 47 := by simp [hslash2]
+  have hne : ¬ tok[c + 1]? != some 47 := by simp [hslash2]
+  unfold parseCornerN
+  rw [h]
+  dsimp only
+  simp [hslashb, hslash2b, hne, cornerTailPure]
+  have hfirst : scanIdx (tok.drop c) 1 nvt = (-1, 1) := by
+    rw [scanIdx_drop]
+    simp only [List.drop_drop, Nat.add_assoc]
+    have hget : (tok.drop (c + 1))[0]? = some 47 := by simpa using hslash2
+    have htw : (tok.drop (c + 1)).takeWhile scanSpace = [] := by
+      cases hd : tok.drop (c + 1) with
+      | nil => simp [hd] at hget
+      | cons a as =>
+          have ha : a = 47 := by simpa [hd] using hget
+          simp [hd, ha, scanSpace]
+    have hgetAt : (tok.drop (c + 1))[(tok.drop (c + 1)).takeWhile scanSpace |>.length]? =
+        some 47 := by simpa [htw] using hget
+    have hfail := scanInt_delimiter_failure_at (tok.drop (c + 1)) 47 hgetAt
+      (by decide) (by decide)
+    simp [scanIdx, hfail, htw]
+  rw [hfirst]
+  simp only [Nat.add_zero, Nat.zero_add]
+  simp [hslash2]
+  rw [scanIdx_drop tok (c + 2) nvn]
+  rw [scanIdx_drop (tok.drop c) 2 nvn]
+  simp [List.drop_drop, Nat.add_assoc]
+
 theorem parseCornerN_tn_eq (tok : List Nat) (a a' nvt nvn : Nat) :
     (parseCornerN tok a nvt nvn).1.t = (parseCornerN tok a' nvt nvn).1.t ∧
     (parseCornerN tok a nvt nvn).1.n = (parseCornerN tok a' nvt nvn).1.n := by
