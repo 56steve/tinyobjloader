@@ -353,6 +353,10 @@ theorem cornerToIdx_pcFields (blk : Block) (q te nv nvt nvn : Nat)
     (a : RecTopo) (n : Nat) : recTopoStep blk tess a (lRec n) = a := by
   simp [recTopoStep, lRec, recInit]
 
+@[simp] theorem recTopoStep_vwRec (blk : Block) (tess : List Idx → List Tri)
+    (a : RecTopo) (ng mag np : Nat) : recTopoStep blk tess a (vwRec ng mag np) = a := by
+  simp [recTopoStep, vwRec, recInit]
+
 theorem recTopoRun_warn_cons (blk : Block) (tess : List Idx → List Tri)
     (a : RecTopo) (code line : Nat) (r : Rec) (rs : List Rec) :
     recTopoRun blk tess (warnRec code line :: r :: rs) a =
@@ -888,6 +892,50 @@ theorem recTopoRun_cornerRecsOf_kind8 (blk : Block) (tess : List Idx → List Tr
       rw [recTopoRun_append, ih]
       unfold crM
       repeat' split <;> simp [recTopoRun, recTopoStep_warn, recTopoStep_crRec8]
+
+theorem recTopoRun_jwM_records (blk : Block) (tess : List Idx → List Tri)
+    (q e : Nat) (σ : CSt) (a : RecTopo) :
+    recTopoRun blk tess (jwM blk q e σ).2.2.2 a = a := by
+  unfold jwM
+  dsimp only
+  repeat' split <;>
+    simp [recTopoRun, recTopoStep, jwRec0, recInit, setDs, setDs_kind, Rec.setD]
+
+theorem recTopoRun_vwLoop (blk : Block) (tess : List Idx → List Tri)
+    (e q np : Nat) (σ : CSt) (a : RecTopo) :
+    recTopoRun blk tess (vwLoop blk e q σ np).2.2.1 a = a := by
+  induction hd : e - q using Nat.strongRecOn generalizing q σ np a with
+  | _ d ih =>
+    by_cases hc : q < e ∧ bAt blk q ≠ 35
+    · cases hj : (jwM blk q e σ).1
+      · rw [vwLoop_fail blk e q σ np hc hj]
+        simp
+      · rw [vwLoop_go blk e q σ np hc hj, recTopoRun_append,
+          recTopoRun_jwM_records]
+        apply ih (e - skipM blk (jwM blk q e σ).2.1 e) (by
+          have hp := jwM_progress blk q e σ hj
+          have hg := skipM_ge blk (jwM blk q e σ).2.1 e
+          omega) _ _ _ _ rfl
+    · rw [vwLoop_stop blk e q σ np hc]
+      simp
+
+theorem recTopoRun_vwM (blk : Block) (tess : List Idx → List Tri)
+    (p e : Nat) (σ : CSt) (a : RecTopo)
+    (hok : (vwM blk p e σ).1 = true) :
+    recTopoRun blk tess (vwM blk p e σ).2.2 a = a := by
+  unfold vwM at hok ⊢
+  dsimp only
+  cases hscan : scanIdxM blk p e with
+  | none => simp [hscan] at hok
+  | some r =>
+      rcases r with ⟨q1, ng, mag⟩
+      simp only [hscan]
+      split
+      · rw [recTopoRun_append, recTopoRun_vwLoop]
+        simp
+      · rename_i hfalse
+        rw [hscan] at hok
+        simp [hfalse] at hok
 
 end Obj.Core
 
