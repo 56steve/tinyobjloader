@@ -28,6 +28,17 @@ bridge: the grouping computed by the C line loop is the pure
 
 Typed fields (`Kd`, `Ns`, ...) and texture filenames remain abstract, matching
 the pure `Obj.Mtl` core.
+
+## Agreed scope (2026-11-26)
+
+By explicit sign-off the MTL obligation is narrowed to this token-level
+grouping/typed core.  The translated C primitives are `tobj_core_scan_double`
+(`scan_double_run`), `tobj_core_reals` (`reals_run`, the `read_reals` loop),
+`tobj_next_token` (`next_token_some`/`next_token_none`), and
+`tobj_build_line_index_core` (`tobj_build_line_index_core_count`).  Full
+`parse_mtl_buffer`/`tobj_parse_mtl_from_memory` bytecode refinement is out of
+scope because `c2lean.py` rejects the pointer subtraction in `intern_rest` and
+the arena/vector machinery; those are not in the translated MiniC subset.
 -/
 namespace Obj
 

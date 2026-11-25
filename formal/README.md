@@ -89,9 +89,18 @@ the C line loop's material grouping is exactly `parseMtlBytesCR`.  The typed
 dispatch (`Kd/Ka/Ks/Ke/Kt/Tf/Ns/Ni/d/...`, `Tr`, `illum`, `map_*` options, and
 the `Kd` fallback) is modelled in `Obj/MtlTyped.lean`, with numeric payloads
 kept as tokens and a pluggable float decoder at the edge; the typed fold over
-the C line index is proved equal to the pure grouping.  The production
-`parse_mtl_buffer` bytecode itself, its arena allocator, dynamic vectors, and
-the concrete IEEE float lexer remain outside the translated MiniC subset.  The C wrapper that allocates buffers and calls
+the C line index is proved equal to the pure grouping.
+
+**Agreed MTL scope (2026-11-26).** The proof obligation is narrowed, by explicit
+sign-off, to the token-level grouping/typed core.  The C-refined primitives are
+`tobj_core_scan_double` (`scan_double_run`), `tobj_core_reals` (`reals_run`,
+which is `read_reals`), `tobj_next_token` (`next_token_some`/`next_token_none`),
+and `tobj_build_line_index_core` (`tobj_build_line_index_core_count`); these
+compose into `mtl_lineIndex_*`.  The production `parse_mtl_buffer` /
+`tobj_parse_mtl_from_memory` bytecode, its arena allocator, dynamic vectors, and
+the concrete IEEE float lexer are explicitly out of scope: `c2lean.py` rejects
+the pointer subtraction in `intern_rest` and the arena/vector calls, so they are
+not in the translated MiniC subset.  The C wrapper that allocates buffers and calls
 the flat entry point and the `#ifdef TOBJ_CORRECTLY_ROUNDED` dispatch remain
 outside the translated subset.  The old allocator-backed
 `tobj_load_obj_from_memory_{f,d}` symbols are no longer public; the
