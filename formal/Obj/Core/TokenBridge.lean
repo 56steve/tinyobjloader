@@ -1835,6 +1835,60 @@ theorem lineM_f_of_kw (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat
   exact tokendM_ge blk (skipM blk p e) e
   exact hkw
 
+theorem lineM_f_pure (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (hp : p ≤ e) (he : e ≤ blk.length)
+    (hroom : ¬ (LL < e - p ∨ 2 ^ 30 < e - p))
+    (hnotend : e ≤ skipM blk p e → False)
+    (hnotcomment : bAt blk (skipM blk p e) ≠ 35)
+    (hkw : kwM blk Obj.C.Gen.literals (skipM blk p e) (tokendM blk (skipM blk p e) e) 29 1 = true)
+    (hLA : ¬ LA < (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e).length)
+    (h3 : 3 ≤ (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e).length)
+    (hnv : σ.nv < 2147483648) (hnvt : σ.nvt < 2147483648) (hnvn : σ.nvn < 2147483648)
+    (hcond : ∀ t ∈ toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e,
+      t.1 < t.2 ∧ t.2 ≤ blk.length ∧ AtTok blk t.1 t.2 ∧
+      (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false) ∧
+      (∀ k, t.1 + 1 ≤ k → k < t.2 → bAt blk k ≠ 47)) :
+    let q := skipM blk p e
+    let te := tokendM blk q e
+    let st := skipM blk te e
+    let cts := toks blk st e
+    let ts := tokens (bytesOf blk st e)
+    let cs := ts.map (fun t => parseCornerN t σ.nv σ.nvt σ.nvn)
+    let r := lineM blk p e σ LV LA LL
+    cts.map (fun t => bytesOf blk t.1 t.2) = ts ∧
+      (r.2.2.filterMap cornerFields =
+        cs.map (fun c => (i32rep c.1.v, i32rep c.1.n, i32rep c.1.t))) := by
+  dsimp only
+  have htok := toks_bytes_atTok blk (skipM blk (tokendM blk (skipM blk p e) e) e) e
+    (skipM_le blk _ e (tokendM_le blk _ e (skipM_le blk p e hp))) he
+    (atTok_skip blk _ e (tokendM_le blk _ e (skipM_le blk p e hp)))
+  constructor
+  · exact htok
+  · have hlf := lineM_f_of_kw blk p e σ LV LA LL hroom hnotend hnotcomment hkw hLA
+    rw [if_neg (by omega : ¬ (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e).length < 3)] at hlf
+    rw [hlf]
+    rw [show decide (3 ≤ (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e).length) = true by simp [h3]]
+    rw [cornersM_recs]
+    dsimp only
+    rw [List.filterMap_append]
+    simp [cornerFields, fRec, recInit]
+    have hfields := cornerRecsOf_fields blk
+      (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e) σ hnv hnvt hnvn hcond
+    rw [hfields]
+    let pureFields := fun t : List Nat =>
+      (i32rep (parseCornerN t σ.nv σ.nvt σ.nvn).1.v,
+       i32rep (parseCornerN t σ.nv σ.nvt σ.nvn).1.n,
+       i32rep (parseCornerN t σ.nv σ.nvt σ.nvn).1.t)
+    have htok' := congrArg (List.map pureFields) htok
+    have hmap : List.map (fun t : Nat × Nat => pureFields (bytesOf blk t.1 t.2))
+        (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e) =
+      List.map pureFields (List.map (fun t : Nat × Nat => bytesOf blk t.1 t.2)
+        (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e)) :=
+      (List.map_map (g := pureFields) (f := fun t : Nat × Nat => bytesOf blk t.1 t.2)).symm
+    change List.map (fun t : Nat × Nat => pureFields (bytesOf blk t.1 t.2))
+      (toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e) = _
+    exact hmap.trans htok'
+
 end Obj.Core
 
 namespace Obj
