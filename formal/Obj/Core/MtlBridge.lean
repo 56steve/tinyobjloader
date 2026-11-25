@@ -2,6 +2,7 @@ import Obj.Mtl
 import Obj.MtlTyped
 import Obj.Core.LineCR
 import Obj.Core.TopologyBridge
+import Obj.Core.Reals
 import Obj.C.Proofs.ObjLineIndex
 /-!
 # Explicit `.mtl` C-core bridge
@@ -60,6 +61,12 @@ theorem mtl_lineIndex_materials (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ le
       parseMtlBytesCR (bytesOf blk i len) := by
   unfold decodeMtl parseMtlBytesCR
   exact congrArg MtlState.materials (mtl_lineIndex_fold blk i len hi he)
+
+/-- The C `tobj_core_reals` loop (`reals_run`) writes at most its requested
+    count.  This is the arity used by the typed numeric fields. -/
+theorem mtl_read_reals_c_arity (blk : Obj.C.Block) (n q e : Nat) :
+    (realsM blk n q e).1.length ≤ n :=
+  realsM_len blk n q e
 
 theorem typedStep_nil (s : TypedState) : typedStep s [] = s := by
   simp [typedStep, mtlStmt]

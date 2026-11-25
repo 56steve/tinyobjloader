@@ -294,6 +294,24 @@ theorem applyField_kd_preserves_textures (f : MtlFields) (args : List RawBytes) 
     (applyField f (kw "Kd") args).textures = f.textures := by
   simp
 
+/-- Numeric arity used by the C `read_reals` calls: three for colour /
+    transmittance vectors, one for scalar fields, zero for texture/unknown. -/
+def fieldArity : MtlFieldKind → Nat
+  | .ka => 3 | .kd => 3 | .ks => 3 | .ke => 3 | .kt => 3
+  | .ns => 1 | .ni => 1 | .d => 1 | .tr => 1 | .illum => 1
+  | .pr => 1 | .pm => 1 | .ps => 1 | .pc => 1 | .pcr => 1 | .aniso => 1 | .anisor => 1
+  | _ => 0
+
+theorem head?_take_one (args : List RawBytes) : (args.take 1).head? = args.head? := by
+  cases args <;> rfl
+
+/-- A numeric field update reads exactly `fieldArity` tokens, matching the C
+    `read_reals(c, dst, n)` loop. -/
+theorem applyFieldKind_numeric_take (f : MtlFields) (k : MtlFieldKind)
+    (args : List RawBytes) (h : fieldArity k ≠ 0) :
+    applyFieldKind f k args = applyFieldKind f k (args.take (fieldArity k)) := by
+  cases k <;> simp_all [fieldArity, applyFieldKind, List.take_take, head?_take_one]
+
 /-! ### Numeric decoding at the edge -/
 
 /-- Decode a scalar payload with a pluggable float parser. -/
@@ -317,6 +335,11 @@ theorem readReals_length_le (parse : RawBytes → Option Float) (n : Nat)
   have h2 : (List.filterMap id ((args.take n).map parse)).length ≤
       ((args.take n).map parse).length := List.length_filterMap_le _ _
   omega
+
+/-- `readReals` only inspects the first `n` tokens. -/
+theorem readReals_take (parse : RawBytes → Option Float) (n : Nat) (args : List RawBytes) :
+    readReals parse n args = readReals parse n (args.take n) := by
+  simp [readReals, List.take_take]
 
 /-! ### Typed materials and grouping -/
 
