@@ -69,8 +69,8 @@ theorem tobj_core_load_flat_f_capstone (m : Mem) (blk LB NB EB RB CB AB QB PB : 
 
 set_option maxHeartbeats 2000000 in
 /-- Topology-strengthened float capstone: the verified flat-loader execution
-    also yields exactly the `Shape` list of the pure `Obj.parseObj` model over
-    the BOM-skipped input bytes. -/
+    also yields exactly the `Shape` list of the CR/LF-aware `Obj.parseObjCR`
+    model over the BOM-skipped input bytes. -/
 theorem tobj_core_load_flat_f_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : Block)
     (vb lb lo nb eb len cap rb cb ab qb pb : Nat) (LV LA LL : Nat)
     (tess : List Idx → List Tri) (mats : List RawBytes) (tri : Bool)
@@ -95,8 +95,6 @@ theorem tobj_core_load_flat_f_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
     (hrbpb : rb ≠ pb) (hcpb : cb ≠ pb ∧ ab ≠ pb ∧ qb ≠ pb) (hncb : nb ≠ cb ∧ nb ≠ ab ∧ nb ≠ qb)
     (hn : cap < 2 ^ 40)
     (hi : bomSkip blk len ≤ len)
-    (hnocr : ∀ k, bomSkip blk len ≤ k → k < len → bAt blk k = 13 →
-      k + 1 < len ∧ bAt blk (k + 1) = 10)
     (hlines : ∀ p l, (p, l) ∈ Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len →
       LineTopoOKAt blk p (p + l))
     (hnum : (Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len).length < 2147483648)
@@ -110,7 +108,7 @@ theorem tobj_core_load_flat_f_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
       loadObjSpecFull (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1 true = .ok (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
       (∃ RB1, s'.mem rb = some RB1 ∧ OutAt RB1 cap (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
       (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).toShapes
-          blk tess mats tri = parseObj tess mats tri (bytesOf blk (bomSkip blk len) len) ∧
+          blk tess mats tri = parseObjCR tess mats tri (bytesOf blk (bomSkip blk len) len) ∧
       (∃ C1 A1 Q1 P1, C1.length = CB.length ∧ A1.length = AB.length ∧
         Q1.length = QB.length ∧ P1.length = PB.length ∧
         s'.mem cb = some (spliceB C1 (fsGS (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1)).cw) ∧
@@ -122,8 +120,8 @@ theorem tobj_core_load_flat_f_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
       hvb hL hLB hlim hS hS96 hsyn hNB hNBl hEB hEBl hRB hrbl hCB hAB hQB hPB hrbnot hrb32 hdis hbd hcap
       hcbnd hd2 hCl hAl hQl hPl hrbpb hcpb hncb hn
   refine ⟨K, s', hexec, hspec, hout, ?_, hcells⟩
-  exact parseM_topo_eq_parseObj blk len LV LA LL vb lb lo (.ptr rb 0) cap tess mats tri
-    hi hbd.2.2.2.1 hnocr hlines hnum
+  exact parseM_topo_eq_parseObjCR blk len LV LA LL vb lb lo (.ptr rb 0) cap tess mats tri
+    hi hbd.2.2.2.1 hlines hnum
     (parseLoop_ok_of_parseM_zero blk len LV LA LL vb lb lo (.ptr rb 0) cap hcode)
 
 set_option maxHeartbeats 2000000 in
@@ -226,8 +224,8 @@ theorem tobj_core_load_flat_d_capstone (m : Mem) (blk LB NB EB RB CB AB QB PB : 
 
 set_option maxHeartbeats 2000000 in
 /-- Topology-strengthened double capstone: the verified flat-loader execution
-    also yields exactly the `Shape` list of the pure `Obj.parseObj` model over
-    the BOM-skipped input bytes. -/
+    also yields exactly the `Shape` list of the CR/LF-aware `Obj.parseObjCR`
+    model over the BOM-skipped input bytes. -/
 theorem tobj_core_load_flat_d_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : Block)
     (vb lb lo nb eb len cap rb cb ab qb pb : Nat) (LV LA LL : Nat)
     (tess : List Idx → List Tri) (mats : List RawBytes) (tri : Bool)
@@ -252,8 +250,6 @@ theorem tobj_core_load_flat_d_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
     (hrbpb : rb ≠ pb) (hcpb : cb ≠ pb ∧ ab ≠ pb ∧ qb ≠ pb) (hncb : nb ≠ cb ∧ nb ≠ ab ∧ nb ≠ qb)
     (hn : cap < 2 ^ 40)
     (hi : bomSkip blk len ≤ len)
-    (hnocr : ∀ k, bomSkip blk len ≤ k → k < len → bAt blk k = 13 →
-      k + 1 < len ∧ bAt blk (k + 1) = 10)
     (hlines : ∀ p l, (p, l) ∈ Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len →
       LineTopoOKAt blk p (p + l))
     (hnum : (Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len).length < 2147483648)
@@ -267,7 +263,7 @@ theorem tobj_core_load_flat_d_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
       loadObjSpecFull (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1 true = .ok (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
       (∃ RB1, s'.mem rb = some RB1 ∧ OutAt RB1 cap (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1) ∧
       (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1).toShapes
-          blk tess mats tri = parseObj tess mats tri (bytesOf blk (bomSkip blk len) len) ∧
+          blk tess mats tri = parseObjCR tess mats tri (bytesOf blk (bomSkip blk len) len) ∧
       (∃ C1 A1 Q1 P1, C1.length = CB.length ∧ A1.length = AB.length ∧
         Q1.length = QB.length ∧ P1.length = PB.length ∧
         s'.mem cb = some (spliceB C1 (fsGS (decodeFullScene (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).2.1)).cw) ∧
@@ -279,8 +275,8 @@ theorem tobj_core_load_flat_d_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
       hvb hL hLB hlim hS hS96 hsyn hNB hNBl hEB hEBl hRB hrbl hCB hAB hQB hPB hrbnot hrb32 hdis hbd hcap
       hcbnd hd2 hCl hAl hQl hPl hrbpb hcpb hncb hn
   refine ⟨K, s', hexec, hspec, hout, ?_, hcells⟩
-  exact parseM_topo_eq_parseObj blk len LV LA LL vb lb lo (.ptr rb 0) cap tess mats tri
-    hi hbd.2.2.2.1 hnocr hlines hnum
+  exact parseM_topo_eq_parseObjCR blk len LV LA LL vb lb lo (.ptr rb 0) cap tess mats tri
+    hi hbd.2.2.2.1 hlines hnum
     (parseLoop_ok_of_parseM_zero blk len LV LA LL vb lb lo (.ptr rb 0) cap hcode)
 
 end Obj.Core

@@ -1,4 +1,5 @@
 import Obj.Core.LineBridge
+import Obj.Core.LineCR
 import Obj.Core.Parse
 import Obj.ParseStream
 import Obj.Core.FullSceneTopology
@@ -1996,6 +1997,31 @@ theorem foldl_tokens_dropTrailingEmpty (f : FB → List RawBytes → FB) (fb : F
           simp only [dropTrailingEmpty, List.map_cons, List.foldl_cons]
           exact ih (f fb (tokens l))
 
+/-- CR/LF-aware reference parser: the same fold as `parseObj`, but over the
+    CR-aware line splitter that matches the C core's line boundaries. -/
+def parseObjCR (tess : List Idx → List Tri) (mats : List RawBytes) (triangulate : Bool)
+    (input : RawBytes) : List Shape :=
+  let b := ((splitLinesCR input).map tokens).foldl (parseTokens tess)
+    (Builder.init mats triangulate)
+  (finalize b).shapes
+
+/-- Fast-builder version of `parseObjCR`. -/
+def parseObjFCR (tess : List Idx → List Tri) (mats : List RawBytes) (triangulate : Bool)
+    (input : RawBytes) : List Shape :=
+  let fb := ((splitLinesCR input).map tokens).foldl (fbParseTokens tess)
+    (FB.init mats triangulate)
+  (fbFinalize fb).shapes
+
+theorem parseObjFCR_eq (tess : List Idx → List Tri) (mats : List RawBytes)
+    (triangulate : Bool) (input : RawBytes) :
+    parseObjFCR tess mats triangulate input = parseObjCR tess mats triangulate input := by
+  unfold parseObjFCR parseObjCR
+  have h := Sim.foldl_parseTokens_sim tess ((splitLinesCR input).map tokens) _ _
+    (Sim.init mats triangulate)
+  have hf := Sim.finalize_sim _ _ h
+  rcases hf with ⟨-, -, -, -, -, -, -, -, hshapes, -⟩
+  exact hshapes
+
 end Obj
 
 namespace Obj.Core
@@ -2066,6 +2092,57 @@ theorem parseM_topo_eq_parseObj (blk : Block) (len LV LA LL vb lb lo : Nat)
     _ = parseObjF tess mats tri input := by
           rfl
     _ = parseObj tess mats tri input := parseObjF_eq tess mats tri input
+
+/-- CR/LF-aware topology theorem: no CRLF-only assumption on the input.
+    The reference parse is `parseObjCR`, whose line boundaries match the C
+    line index (CRLF is one separator; a lone CR is a separator). -/
+theorem parseM_topo_eq_parseObjCR (blk : Block) (len LV LA LL vb lb lo : Nat)
+    (outv : Val) (cap : Nat) (tess : List Idx → List Tri)
+    (mats : List RawBytes) (tri : Bool)
+    (hi : bomSkip blk len ≤ len) (he : len ≤ blk.length)
+    (hlines : ∀ p l, (p, l) ∈ lineIndexAux blk (bomSkip blk len) len →
+      LineTopoOKAt blk p (p + l))
+    (hnum : (lineIndexAux blk (bomSkip blk len) len).length < 2147483648)
+    (hok : (parseLoop blk len LV LA LL (bomSkip blk len)
+      (coreInit vb lb lo outv cap)).1 = true) :
+    (decodeFullScene (parseM blk len LV LA LL vb lb lo outv cap).2.1).toShapes
+        blk tess mats tri =
+      parseObjCR tess mats tri (bytesOf blk (bomSkip blk len) len) := by
+  let i := bomSkip blk len
+  let input := bytesOf blk i len
+  let rs := (parseLoop blk len LV LA LL i (coreInit vb lb lo outv cap)).2.2
+  let a0 := RecTopo.init mats tri
+  let fb0 := FB.init mats tri
+  have hrel0 : RecTopoRel (coreInit vb lb lo outv cap) a0 fb0 := by
+    simp [a0, fb0, coreInit, RecTopo.init, FB.init, RecTopoRel]
+  have hnumv : (coreInit vb lb lo outv cap).nv + (lineIndexAux blk i len).length < 2147483648 := by
+    simpa [coreInit, i] using hnum
+  have hnumvt : (coreInit vb lb lo outv cap).nvt + (lineIndexAux blk i len).length < 2147483648 := by
+    simpa [coreInit, i] using hnum
+  have hnumvn : (coreInit vb lb lo outv cap).nvn + (lineIndexAux blk i len).length < 2147483648 := by
+    simpa [coreInit, i] using hnum
+  have hloop := parseLoop_topo blk len LV LA LL i (coreInit vb lb lo outv cap) tess a0 fb0
+    hi he hrel0 hnumv hnumvt hnumvn (by simp [coreInit]) (by simp [coreInit]) (by simpa [i] using hok)
+    (by simpa [i] using hlines)
+  have hfin := RecTopoRel.finalize hloop
+  have hshape := hfin.2.2.2.2.1
+  calc
+    (decodeFullScene (parseM blk len LV LA LL vb lb lo outv cap).2.1).toShapes
+        blk tess mats tri
+        = (recTopoRun blk tess rs a0).shapes := by
+          simp [FullScene.toShapes, decodeFullScene_stream, parseM, rs, i, a0]
+    _ = (fbFinalize (recTopoRun blk tess rs a0).fb).shapes := by
+          simp [RecTopo.shapes, a0]
+    _ = (fbFinalize (((lineIndexAux blk i len).map
+          (fun p => tokens (bytesOf blk p.1 (p.1 + p.2)))).foldl
+          (fbParseTokens tess) fb0)).shapes := by
+          simpa [a0, fb0, rs, i] using hshape
+    _ = (fbFinalize (((splitLinesCR input).map tokens).foldl
+          (fbParseTokens tess) fb0)).shapes := by
+          rw [lineIndexAux_fold_cr blk i len hi he (fbParseTokens tess) (by intro fb; rfl) fb0]
+    _ = parseObjFCR tess mats tri input := by
+          rfl
+    _ = parseObjCR tess mats tri input := parseObjFCR_eq tess mats tri input
 
 /-- A failing `lineM` always records a nonzero error. -/
 theorem lineM_false_err (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
@@ -2184,6 +2261,54 @@ theorem parseM_topo_eq_parseObj_of_code (blk : Block) (len LV LA LL vb lb lo : N
       parseObj tess mats tri (bytesOf blk (bomSkip blk len) len) :=
   parseM_topo_eq_parseObj_of_len blk len LV LA LL vb lb lo outv cap tess mats tri
     (bomSkip_le blk len) he hlen31 hnocr hlines
+    (parseLoop_ok_of_parseM_zero blk len LV LA LL vb lb lo outv cap hcode)
+
+/-- CR/LF-aware variant of `parseM_topo_eq_parseObj_of_len`. -/
+theorem parseM_topo_eq_parseObjCR_of_len (blk : Block) (len LV LA LL vb lb lo : Nat)
+    (outv : Val) (cap : Nat) (tess : List Idx → List Tri)
+    (mats : List RawBytes) (tri : Bool)
+    (hi : bomSkip blk len ≤ len) (he : len ≤ blk.length)
+    (hlen31 : len < 2147483648)
+    (hlines : ∀ p l, (p, l) ∈ lineIndexAux blk (bomSkip blk len) len →
+      LineTopoOKAt blk p (p + l))
+    (hok : (parseLoop blk len LV LA LL (bomSkip blk len)
+      (coreInit vb lb lo outv cap)).1 = true) :
+    (decodeFullScene (parseM blk len LV LA LL vb lb lo outv cap).2.1).toShapes
+        blk tess mats tri =
+      parseObjCR tess mats tri (bytesOf blk (bomSkip blk len) len) := by
+  apply parseM_topo_eq_parseObjCR blk len LV LA LL vb lb lo outv cap tess mats tri
+    hi he hlines ?_ hok
+  have hle := lineIndexAux_length_le (b := blk) (i := bomSkip blk len) (len := len) hi
+  omega
+
+/-- CR/LF-aware variant with the BOM bound discharged automatically. -/
+theorem parseM_topo_eq_parseObjCR_all (blk : Block) (len LV LA LL vb lb lo : Nat)
+    (outv : Val) (cap : Nat) (tess : List Idx → List Tri)
+    (mats : List RawBytes) (tri : Bool)
+    (he : len ≤ blk.length) (hlen31 : len < 2147483648)
+    (hlines : ∀ p l, (p, l) ∈ lineIndexAux blk (bomSkip blk len) len →
+      LineTopoOKAt blk p (p + l))
+    (hok : (parseLoop blk len LV LA LL (bomSkip blk len)
+      (coreInit vb lb lo outv cap)).1 = true) :
+    (decodeFullScene (parseM blk len LV LA LL vb lb lo outv cap).2.1).toShapes
+        blk tess mats tri =
+      parseObjCR tess mats tri (bytesOf blk (bomSkip blk len) len) :=
+  parseM_topo_eq_parseObjCR_of_len blk len LV LA LL vb lb lo outv cap tess mats tri
+    (bomSkip_le blk len) he hlen31 hlines hok
+
+/-- CR/LF-aware variant taking the public `parseM` success code. -/
+theorem parseM_topo_eq_parseObjCR_of_code (blk : Block) (len LV LA LL vb lb lo : Nat)
+    (outv : Val) (cap : Nat) (tess : List Idx → List Tri)
+    (mats : List RawBytes) (tri : Bool)
+    (he : len ≤ blk.length) (hlen31 : len < 2147483648)
+    (hlines : ∀ p l, (p, l) ∈ lineIndexAux blk (bomSkip blk len) len →
+      LineTopoOKAt blk p (p + l))
+    (hcode : (parseM blk len LV LA LL vb lb lo outv cap).1 = 0) :
+    (decodeFullScene (parseM blk len LV LA LL vb lb lo outv cap).2.1).toShapes
+        blk tess mats tri =
+      parseObjCR tess mats tri (bytesOf blk (bomSkip blk len) len) :=
+  parseM_topo_eq_parseObjCR_of_len blk len LV LA LL vb lb lo outv cap tess mats tri
+    (bomSkip_le blk len) he hlen31 hlines
     (parseLoop_ok_of_parseM_zero blk len LV LA LL vb lb lo outv cap hcode)
 
 end Obj.Core
