@@ -62,7 +62,9 @@ translator input; keep it a valid single translation unit.
 | **Topology-strengthened E2E capstone** | `tobj_core_load_flat_f_topology` — adds `(decodeFullScene rs).toShapes = parseObj` for the BOM-skipped input, under the accepted-line, CRLF, counter-bound, and successful-parse hypotheses | `Obj/Core/LoadFlatCapstone.lean` |
 | **Full-scene topology theorem** | `parseM_topo_eq_parseObj` — the ordered record stream decoded by `decodeFullScene` has exactly the `Shape` list of `Obj.parseObj`; the parse-loop fold uses `RecTopoRel`, `lineM_topo`, and `parseLoop_topo` | `Obj/Core/TopologyBridge.lean` |
 | **Plan capstone name** | `tobj_load_obj_from_memory_refines` — the same full-scene refinement, stated for the public allocation-free `tobj_core_load_flat_f` entry that replaces the arena-backed loader | `Obj/Core/LoadFlatCapstone.lean` |
-| Ordered topology bridge | `TopoLineOK`, `LineTopoOKAt`, `toks_slash_cond_of_tokens`, `lineM_topo`, `parseLoop_topo` — accepted lines (`v`, `vt`, `vn`, valid `f`, `g`/`o`, `s` with an argument, `usemtl`, `mtllib`, unknown directives and comments) preserve the interpreter; `l`, `p`, `vw`, bare `s`, and adjacent-slash corners are excluded | `Obj/Core/TopologyBridge.lean` |
+| Ordered topology bridge | `TopoLineOK`, `LineTopoOKAt`, `toks_slash_cond_of_tokens`, `lineM_topo`, `parseLoop_topo` — accepted lines (`v`, `vt`, `vn`, valid `f`, `l`, `p`, `g`/`o`, `s` with an argument, `usemtl`, `mtllib`, unknown directives and comments) preserve the interpreter; `vw`, bare `s`, and adjacent-slash corners remain excluded | `Obj/Core/TopologyBridge.lean` |
+| Input-length topology corollaries | `parseM_topo_eq_parseObj_of_len`, `parseM_topo_eq_parseObj_all` — replace the derived line-count bound with `len < 2^31`; `bomSkip_le` discharges the BOM bound | `Obj/Core/TopologyBridge.lean` |
+| MTL pure loader core | `MtlMaterial`, `mtlStmt`, `mtlStep`, `decodeMtl`, `parseMtlBytes` — `newmtl` grouping, parameter append, ignored comments/blank/prelude lines, and latest-value lookup (`get?_append`); payloads stay abstract | `Obj/Mtl.lean` |
 | Legacy raw topology projection | `FullScene.toShape` + `splitCorners` (raw `fv`/`idx`/`mid`/`sg` projection; no group/material resolution) | `Obj/Core/FullSceneTopology.lean` |
 | Token bridge foundation | `bytesOf`, `tokens_dropWhile_space`, `tokens_cons_nonspace` — first layer relating C byte spans to the pure `tokens` model | `Obj/Core/TokenBridge.lean` |
 
@@ -72,17 +74,21 @@ theorems have standard axioms `[propext, Classical.choice, Quot.sound]` (the
 projection `gRun_eq_fsGS` needs only `[propext, Quot.sound]`).  The topology
 bridge is now proved: `parseM_topo_eq_parseObj` gives the exact
 `FullScene.toShapes`/`Obj.parseObj` equality, and
-`tobj_core_load_flat_f_topology` adds that equality to the float E2E capstone.
-The hypotheses are explicit: accepted lines (`LineTopoOKAt`, including the
-adjacent-slash restriction), CRLF-only line endings, input counters below
-`2^31`, and `parseLoop` success.  The C wrapper that allocates buffers and
-calls the flat entry point and the `#ifdef TOBJ_CORRECTLY_ROUNDED` dispatch
-remain outside the translated subset.  The old allocator-backed
+`tobj_core_load_flat_{f,d}_topology` add that equality to both E2E capstones.
+The hypotheses are explicit: accepted lines (`LineTopoOKAt`, now just
+`TopoLineOK`: `l`/`p` are accepted, while `vw`, bare `s`, and adjacent-slash
+corners remain excluded), CRLF-only line endings, input length below `2^31`,
+and `parseLoop` success.  The pure `.mtl` grouping/loading core is proved in
+`Obj/Mtl.lean`; the production C `.mtl` parser uses arena allocation, dynamic
+vectors, floating-point scanning, and texture-option parsing, and is not yet in
+the translated MiniC subset.  The C wrapper that allocates buffers and calls
+the flat entry point and the `#ifdef TOBJ_CORRECTLY_ROUNDED` dispatch remain
+outside the translated subset.  The old allocator-backed
 `tobj_load_obj_from_memory_{f,d}` symbols are no longer public; the
 allocation-free `tobj_core_load_flat_{f,d}` entries declared in
 `tiny_obj_c.h` are the public API.
 
-Checking: `lake build` (6812 jobs), `python3 tools/c2lean.py --check` = 0, no
+Checking: `lake build` (6814 jobs), `python3 tools/c2lean.py --check` = 0, no
 `sorry`/`admit`, C suites green, `#print axioms` on the capstones and
 `parseM_topo_eq_parseObj` gives the standard three axioms.
 
