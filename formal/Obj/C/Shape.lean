@@ -109,6 +109,26 @@ theorem exec_shape (p : Prog) : ∀ fuel s st o s', execStmt p fuel s st = .ok (
             | (rw [← h4.2]; exact this)
             | cases h4
         · cases h2
+    | callInd dst f args =>
+      simp only [execStmt, Res.bind_eq, bind_ok_iff] at h
+      obtain ⟨vf, _, h2⟩ := h
+      cases vf with
+      | int _ fid =>
+        obtain ⟨vs, _, h3⟩ := h2
+        cases hp : p fid with
+        | none => simp [hp] at h3
+        | some fn =>
+          simp only [hp] at h3
+          split at h3
+          · simp only [bind_ok_iff] at h3
+            obtain ⟨⟨o1, s1⟩, h4, h5⟩ := h3
+            have := ih _ _ _ _ h4
+            split at h5 <;> (try simp only [Res.pure_eq, Res.ok.injEq, Prod.mk.injEq] at h5)
+            all_goals first
+              | (rw [← h5.2]; exact this)
+              | cases h5
+          · cases h3
+      | _ => simp at h2
 
 /-- Corollary: a block that existed keeps existing with the same length. -/
 theorem exec_block (p : Prog) (fuel : Nat) (s s' : State) (st : Stmt) (o : Outcome)

@@ -211,6 +211,8 @@ inductive Stmt where
   | eval (e : Expr)
   /-- Statement-level call; may write memory; result optionally assigned. -/
   | call (dst : Option Nat) (f : Nat) (args : List Expr)
+  /-- Statement-level indirect call through a `u64` function id. -/
+  | callInd (dst : Option Nat) (f : Expr) (args : List Expr)
   | seq (a b : Stmt)
   | ite (c : Expr) (a b : Stmt)
   /-- `loop body`: runs `body` until `break`/`return`; `continue` re-enters.
@@ -940,6 +942,24 @@ def execStmt (p : Prog) : Nat → State → Stmt → Res (Outcome × State)
           | .normal, none => pure (.normal, s2)
           | _, _ => .ub
         else .ub
+    | .callInd dst f args => do
+      let vf ← evalExpr p fuel s f
+      let vs ← evalArgs p fuel s args
+      match vf with
+      | .int _ fid =>
+        match p fid with
+        | none => .ub
+        | some fn =>
+          if fn.params.length = vs.length then do
+            let (o, s') ← execStmt p fuel ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body
+            let s2 : State := { s with mem := s'.mem }
+            match o, dst with
+            | .ret (some v), some d => pure (.normal, { s2 with locals := s2.locals.upd d v })
+            | .ret _, none => pure (.normal, s2)
+            | .normal, none => pure (.normal, s2)
+            | _, _ => .ub
+          else .ub
+      | _ => .ub
     | .seq a b => do
       let (o, s1) ← execStmt p fuel s a
       match o with

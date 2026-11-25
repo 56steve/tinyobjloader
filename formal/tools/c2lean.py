@@ -740,6 +740,17 @@ class FnTranslator:
             die(f"call to untranslated function {name}", n)
         return self.fids[name], [self.rvalue(x) for x in n["inner"][1:]]
 
+    def call_stmt(self, dst, n):
+        """Lower a call in statement position. Direct calls keep a static fid;
+        indirect calls emit `.callInd` through the function-pointer value."""
+        name = self.call_name(n)
+        if name is not None and name in self.fids:
+            fid, args = self.call_parts(n)
+            return f"(.call {dst} {fid} [{', '.join(args)}])"
+        fexpr = self.rvalue(n["inner"][0])
+        args = [self.rvalue(x) for x in n["inner"][1:]]
+        return f"(.callInd {dst} {fexpr} [{', '.join(args)}])"
+
     # ---- statements ----------------------------------------------------
     def assign(self, lv, rhs_lean, n):
         if lv[0] == "var":
@@ -785,8 +796,7 @@ class FnTranslator:
                         r = r["inner"][0]
                     if (r["kind"] == "CallExpr" and self.call_name(r) in WRITING
                             and vid not in self._addr_taken_ids()):
-                        fid, args = self.call_parts(r)
-                        out.append(f"(.call (some {vid}) {fid} [{', '.join(args)}])")
+                        out.append(self.call_stmt(f"(some {vid})", r))
                         continue
                     rhs = self.rvalue(init)
                     if vid in self._addr_taken_ids():
@@ -832,8 +842,7 @@ class FnTranslator:
             while r["kind"] == "ParenExpr" or (r["kind"] == "ImplicitCastExpr" and r["castKind"] == "NoOp"):
                 r = r["inner"][0]
             if r["kind"] == "CallExpr" and lv[0] == "var" and ctype(r) == ctype(lhs):
-                fid, args = self.call_parts(r)
-                return f"(.call (some {lv[1]}) {fid} [{', '.join(args)}])"
+                return self.call_stmt(f"(some {lv[1]})", r)
             return self.assign(lv, self.rvalue(rhs), n)
         if k == "CompoundAssignOperator":
             lhs, rhs = n["inner"]
@@ -875,8 +884,7 @@ class FnTranslator:
                    f"(.cast {lean_intty(pw, ps)} {cur}) (.const (.int {lean_intty(pw, ps)} 1))))")
             return self.assign(lv, val, n)
         if k == "CallExpr":
-            fid, args = self.call_parts(n)
-            return f"(.call none {fid} [{', '.join(args)}])"
+            return self.call_stmt("none", n)
         if k in ("CStyleCastExpr",) and n["castKind"] == "ToVoid":
             return ".skip"
         die(f"unsupported statement {k}", n)

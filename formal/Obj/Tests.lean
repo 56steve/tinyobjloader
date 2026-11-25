@@ -110,6 +110,18 @@ def memDigit : Mem := fun b => if b = 0 then some [50] else none
 example : isOkInt (callFunc Gen.prog 50 Gen.fid_tobj_is_digit
     [.int IntTy.i8 50] memDigit) 1 = true := by decide +kernel
 
+/-! Statement-level indirect call through a u64 function id. -/
+
+def indCallProg : Prog := fun f =>
+  if f = 200 then
+    some ⟨[1], .seq
+      (.callInd (some 0) (.const (.int IntTy.u64 Gen.fid_tobj_is_digit)) [.var 1])
+      (.ret (some (.var 0)))⟩
+  else Gen.prog f
+
+example : isOkInt (callFunc indCallProg 60 200 [.int IntTy.i8 50] memDigit) 1 = true := by
+  decide +kernel
+
 example : isOkInt (callFuncVal Gen.prog 50
     (.int IntTy.u64 Gen.fid_tobj_is_digit) [.int IntTy.i8 50] memDigit) 1 = true := by
   decide +kernel

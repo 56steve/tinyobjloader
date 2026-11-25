@@ -1,3 +1,4 @@
+import Obj.C.Shape
 import Obj.C.Logic
 namespace Obj.C
 open Obj.C
@@ -9,6 +10,9 @@ def Stmt.writesLocal (t : Nat) : Stmt → Bool
   | .store _ _ _ => false
   | .eval _ => false
   | .call dst _ _ => match dst with
+    | none => false
+    | some d => d == t
+  | .callInd dst _ _ => match dst with
     | none => false
     | some d => d == t
   | .seq a b => a.writesLocal t || b.writesLocal t
@@ -102,6 +106,47 @@ theorem execStmt_frame (p : Prog) : ∀ (fuel : Nat) (s : State) (st : Stmt) (t 
             | brk => simp at h3
             | cont => simp at h3
         · simp at h2
+    | callInd dst f args =>
+      simp only [execStmt, Res.bind_eq, bind_ok_iff] at h
+      obtain ⟨vf, -, h2⟩ := h
+      cases vf with
+      | int _ fid =>
+        obtain ⟨vs, -, h3⟩ := h2
+        cases hpf : p fid with
+        | none => simp [hpf] at h3
+        | some fn =>
+          simp only [hpf] at h3
+          split at h3
+          · obtain ⟨⟨o1, s1'⟩, -, h3⟩ := bind_ok_inv h3
+            cases dst with
+            | none =>
+              cases o1 with
+              | ret v =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                rfl
+              | normal =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                rfl
+              | brk => simp at h3
+              | cont => simp at h3
+            | some d =>
+              have hd : d ≠ t := by
+                intro e'; subst e'; simp [Stmt.writesLocal] at hw
+              cases o1 with
+              | ret v =>
+                cases v with
+                | none => simp at h3
+                | some v' =>
+                  simp only [pure, Res.pure_eq] at h3
+                  obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                  exact Locals.upd_ne' _ _ _ _ hd
+              | normal => simp at h3
+              | brk => simp at h3
+              | cont => simp at h3
+          · simp at h3
+      | _ => simp [Res.bind] at h2
     | seq a b =>
       simp only [Stmt.writesLocal, Bool.or_eq_false_iff] at hw
       simp only [execStmt] at h
@@ -272,6 +317,60 @@ theorem execStmt_local_defined (p : Prog) : ∀ (fuel : Nat) (s : State)
               | brk => simp at h3
               | cont => simp at h3
         · simp at h2
+    | callInd dst f args =>
+      simp only [execStmt, Res.bind_eq, bind_ok_iff] at hExec
+      obtain ⟨vf, -, h2⟩ := hExec
+      cases vf with
+      | int _ fid =>
+        obtain ⟨vs, -, h3⟩ := h2
+        cases hpf : p fid with
+        | none => simp [hpf] at h3
+        | some fn =>
+          simp only [hpf] at h3
+          split at h3
+          · obtain ⟨⟨o1, s1⟩, -, h3⟩ := bind_ok_inv h3
+            cases dst with
+            | none =>
+              cases o1 with
+              | ret v =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                exact hDefined
+              | normal =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                exact hDefined
+              | brk => simp at h3
+              | cont => simp at h3
+            | some d =>
+              by_cases hd : d = t
+              · subst d
+                cases o1 with
+                | ret v =>
+                  cases v with
+                  | none => simp at h3
+                  | some value =>
+                    simp only [pure, Res.pure_eq] at h3
+                    obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                    exact ⟨value, by simp [Locals.upd]⟩
+                | normal => simp at h3
+                | brk => simp at h3
+                | cont => simp at h3
+              · cases o1 with
+                | ret v =>
+                  cases v with
+                  | none => simp at h3
+                  | some value =>
+                    simp only [pure, Res.pure_eq] at h3
+                    obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                    rcases hDefined with ⟨old, hold⟩
+                    have hNe : t ≠ d := Ne.symm hd
+                    exact ⟨old, by simpa [Locals.upd, hNe] using hold⟩
+                | normal => simp at h3
+                | brk => simp at h3
+                | cont => simp at h3
+          · simp at h3
+      | _ => simp [Res.bind] at h2
     | seq a b =>
       simp only [execStmt] at hExec
       obtain ⟨⟨o1, s1⟩, ha, h2⟩ := bind_ok_inv hExec
@@ -374,6 +473,34 @@ theorem execStmt_ro_frame (p : Prog) : ∀ (fuel : Nat) (s : State) (st : Stmt)
           | brk => simp at h3
           | cont => simp at h3
         · simp at h2
+    | callInd dst f args =>
+      simp only [execStmt, Res.bind_eq, bind_ok_iff] at h
+      obtain ⟨vf, -, h2⟩ := h
+      cases vf with
+      | int _ fid =>
+        obtain ⟨vs, -, h3⟩ := h2
+        cases hpf : p fid with
+        | none => simp [hpf] at h3
+        | some fn =>
+          simp only [hpf] at h3
+          split at h3
+          · obtain ⟨⟨o1, s1⟩, -, h3⟩ := bind_ok_inv h3
+            cases o1 with
+            | ret v =>
+              cases dst with
+              | none => simp only [pure] at h3; obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3); rfl
+              | some d =>
+                cases v with
+                | none => simp at h3
+                | some value => simp only [pure] at h3; obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3); rfl
+            | normal =>
+              cases dst with
+              | none => simp only [pure] at h3; obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3); rfl
+              | some d => simp at h3
+            | brk => simp at h3
+            | cont => simp at h3
+          · simp at h3
+      | _ => simp [Res.bind] at h2
     | seq a b =>
       simp only [execStmt] at h
       obtain ⟨⟨o1, s1⟩, ha, h2⟩ := bind_ok_inv h
@@ -468,6 +595,9 @@ def Stmt.writesU32Only (t : Nat) : Stmt → Bool
   | .store _ _ _ => true
   | .eval _ => true
   | .call dst _ _ => match dst with
+    | none => true
+    | some d => d != t
+  | .callInd dst _ _ => match dst with
     | none => true
     | some d => d != t
   | .seq a b => a.writesU32Only t && b.writesU32Only t
@@ -574,6 +704,50 @@ theorem execStmt_writesU32Only (p : Prog) : ∀ (fuel : Nat) (s : State) (st : S
             | brk => simp at h3
             | cont => simp at h3
         · simp at h2
+    | callInd dst f args =>
+      have hw' := hw
+      simp only [execStmt, Res.bind_eq, bind_ok_iff] at hExec
+      obtain ⟨vf, -, h2⟩ := hExec
+      cases vf with
+      | int _ fid =>
+        obtain ⟨vs, -, h3⟩ := h2
+        cases hpf : p fid with
+        | none => simp [hpf] at h3
+        | some fn =>
+          simp only [hpf] at h3
+          split at h3
+          · obtain ⟨⟨o1, s1⟩, -, h3⟩ := bind_ok_inv h3
+            cases dst with
+            | none =>
+              cases o1 with
+              | ret v =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                exact hShape
+              | normal =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                exact hShape
+              | brk => simp at h3
+              | cont => simp at h3
+            | some d =>
+              have hd : d ≠ t := by
+                intro e'; subst e'; simp [Stmt.writesU32Only] at hw'
+              cases o1 with
+              | ret v =>
+                cases v with
+                | none => simp at h3
+                | some value =>
+                  simp only [pure, Res.pure_eq] at h3
+                  obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                  rcases hShape with ⟨old, hold⟩
+                  have hNe : t ≠ d := Ne.symm hd
+                  exact ⟨old, by simpa [Locals.upd, hNe] using hold⟩
+              | normal => simp at h3
+              | brk => simp at h3
+              | cont => simp at h3
+          · simp at h3
+      | _ => simp [Res.bind] at h2
     | seq a b =>
       simp only [Stmt.writesU32Only, Bool.and_eq_true] at hw
       simp only [execStmt] at hExec
@@ -752,6 +926,50 @@ theorem execStmt_writesU32Only_lt (p : Prog) : ∀ (fuel : Nat) (s : State) (st 
             | brk => simp at h3
             | cont => simp at h3
         · simp at h2
+    | callInd dst f args =>
+      have hw' := hw
+      simp only [execStmt, Res.bind_eq, bind_ok_iff] at hExec
+      obtain ⟨vf, -, h2⟩ := hExec
+      cases vf with
+      | int _ fid =>
+        obtain ⟨vs, -, h3⟩ := h2
+        cases hpf : p fid with
+        | none => simp [hpf] at h3
+        | some fn =>
+          simp only [hpf] at h3
+          split at h3
+          · obtain ⟨⟨o1, s1⟩, -, h3⟩ := bind_ok_inv h3
+            cases dst with
+            | none =>
+              cases o1 with
+              | ret v =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                exact hShape
+              | normal =>
+                simp only [pure, Res.pure_eq] at h3
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                exact hShape
+              | brk => simp at h3
+              | cont => simp at h3
+            | some d =>
+              have hd : d ≠ t := by
+                intro e'; subst e'; simp [Stmt.writesU32Only] at hw'
+              cases o1 with
+              | ret v =>
+                cases v with
+                | none => simp at h3
+                | some value =>
+                  simp only [pure, Res.pure_eq] at h3
+                  obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h3)
+                  rcases hShape with ⟨old, hlt, hold⟩
+                  have hNe : t ≠ d := Ne.symm hd
+                  exact ⟨old, hlt, by simpa [Locals.upd, hNe] using hold⟩
+              | normal => simp at h3
+              | brk => simp at h3
+              | cont => simp at h3
+          · simp at h3
+      | _ => simp [Res.bind] at h2
     | seq a b =>
       simp only [Stmt.writesU32Only, Bool.and_eq_true] at hw
       simp only [execStmt] at hExec
@@ -816,6 +1034,7 @@ def memPure : Stmt → Bool
   | .eval _ => true
   | .store _ _ _ => false
   | .call _ _ _ => false
+  | .callInd _ _ _ => false
   | .seq a b => memPure a && memPure b
   | .ite _ a b => memPure a && memPure b
   | .loop b s => memPure b && memPure s
@@ -852,6 +1071,7 @@ theorem memPure_frame (p : Prog) : ∀ (fuel : Nat) (s : State) (st : Stmt)
       obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h2); rfl
     | store ty a e => simp [memPure] at hw
     | call dst f args => simp [memPure] at hw
+    | callInd dst f args => simp [memPure] at hw
     | seq a b =>
       simp only [memPure, Bool.and_eq_true] at hw
       simp only [execStmt] at hExec
@@ -1096,6 +1316,28 @@ theorem fuel_mono (p : Prog) : ∀ k,
             cases o1 <;> cases dst <;> simp_all [Res.pure_eq]
           · simp only [hlen, ite_false] at h2
             simp at h2
+      | callInd dst f args =>
+        simp only [execStmt, Res.bind_eq, bind_ok_iff] at h ⊢
+        obtain ⟨vf, hvf, h2⟩ := h
+        cases hvfi : vf with
+        | int t fid =>
+          rw [hvfi] at hvf
+          rw [ihE s f (.int t fid) hvf m hm]
+          obtain ⟨vs, hvs, h3⟩ := h2
+          rw [ihA s args vs hvs m hm]
+          cases hpf : p fid with
+          | none => simp [hpf, hvfi] at h3 ⊢
+          | some fn =>
+            simp [hpf, hvfi] at h3 ⊢
+            by_cases hlen : fn.params.length = vs.length
+            · simp only [hlen, ite_true, Res.bind_ok, Res.bind_eq] at h3 ⊢
+              obtain ⟨⟨o1, s1⟩, he, h4⟩ := bind_ok_inv h3
+              rw [ihS ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body o1 s1 he m hm]
+              simp only [Res.bind_ok, Res.bind_eq] at h4 ⊢
+              cases o1 <;> cases dst <;> simp_all [Res.pure_eq]
+            · simp only [hlen, ite_false] at h3
+              simp at h3
+        | _ => simp [hvfi, Res.bind] at h2
       | seq a b =>
         simp only [execStmt] at h ⊢
         obtain ⟨⟨o1, s1⟩, ha, h2⟩ := bind_ok_inv h

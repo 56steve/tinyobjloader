@@ -130,6 +130,46 @@ theorem execStmt_shape (p : Prog) : ∀ (fuel : Nat) (s : State) (st : Stmt) (o 
             | brk => simp at h3
             | cont => simp at h3
         · simp at h2
+    | callInd dst f args =>
+      simp only [execStmt, Res.bind_eq, bind_ok_iff] at hExec
+      obtain ⟨vf, -, h2⟩ := hExec
+      cases vf with
+      | int _ fid =>
+        obtain ⟨vs, -, h3⟩ := h2
+        cases hpf : p fid with
+        | none => simp [hpf] at h3
+        | some fn =>
+          simp only [hpf] at h3
+          split at h3
+          · obtain ⟨⟨o1, s1⟩, hbody, h4⟩ := bind_ok_inv h3
+            have hsh := ih _ _ _ _ hbody
+            cases dst with
+            | none =>
+              cases o1 with
+              | ret v =>
+                simp only [pure, Res.pure_eq] at h4
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h4)
+                exact hsh
+              | normal =>
+                simp only [pure, Res.pure_eq] at h4
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h4)
+                exact hsh
+              | brk => simp at h4
+              | cont => simp at h4
+            | some d =>
+              cases o1 with
+              | ret v =>
+                cases v with
+                | none => simp at h4
+                | some value =>
+                  simp only [pure, Res.pure_eq] at h4
+                  obtain ⟨-, rfl⟩ := Prod.mk.inj (Res.ok.inj h4)
+                  exact hsh
+              | normal => simp at h4
+              | brk => simp at h4
+              | cont => simp at h4
+          · simp at h3
+      | _ => simp [Res.bind] at h2
     | seq a b =>
       simp only [execStmt] at hExec
       obtain ⟨⟨o1, s1⟩, ha, h2⟩ := bind_ok_inv hExec

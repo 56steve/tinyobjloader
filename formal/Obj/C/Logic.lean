@@ -321,6 +321,38 @@ theorem ExS.call_dst {d f args vs fn v s'} (hargs : EvArgs p s args vs) (hf : p 
       h2 n (by omega)]
     rfl⟩
 
+/-- Indirect statement call through a function id, no result. -/
+theorem ExS.callInd {f args vf vs t fid fn o s'} (hf : EvE p s f vf)
+    (hargs : EvArgs p s args vs) (hvf : vf = .int t fid) (hfid : p fid = some fn)
+    (hlen : fn.params.length = vs.length)
+    (hbody : ExS p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body o s')
+    (ho : o = .normal ∨ o = .ret none) :
+    ExS p s (.callInd none f args) .normal { s with mem := s'.mem } := by
+  subst vf
+  obtain ⟨K1, h1⟩ := hf
+  obtain ⟨K2, h2⟩ := hargs
+  obtain ⟨K3, h3⟩ := hbody
+  exact ⟨max K1 (max K2 K3) + 1, shift fun n hn => by
+    simp only [execStmt, h1 n (by omega), Res.bind_eq, Res.bind_ok,
+      h2 n (by omega), hfid, hlen, ite_true]
+    rcases ho with rfl | rfl <;> simp only [h3 n (by omega), Res.bind_ok] <;> rfl⟩
+
+/-- Indirect statement call with result assignment. -/
+theorem ExS.callInd_dst {d f args vf vs t fid fn v s'} (hf : EvE p s f vf)
+    (hargs : EvArgs p s args vs) (hvf : vf = .int t fid) (hfid : p fid = some fn)
+    (hlen : fn.params.length = vs.length)
+    (hbody : ExS p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body (.ret (some v)) s') :
+    ExS p s (.callInd (some d) f args) .normal
+      { s with mem := s'.mem, locals := s.locals.upd d v } := by
+  subst vf
+  obtain ⟨K1, h1⟩ := hf
+  obtain ⟨K2, h2⟩ := hargs
+  obtain ⟨K3, h3⟩ := hbody
+  exact ⟨max K1 (max K2 K3) + 1, shift fun n hn => by
+    simp only [execStmt, h1 n (by omega), Res.bind_eq, Res.bind_ok,
+      h2 n (by omega), hfid, hlen, ite_true, h3 n (by omega)]
+    rfl⟩
+
 theorem ExS.seq_ex {a b s1 r} {P : State → Prop} (ha : ExS p s a .normal s1)
     (hb : ∃ s2, ExS p s1 b r s2 ∧ P s2) : ∃ s2, ExS p s (.seq a b) r s2 ∧ P s2 := by
   obtain ⟨s2, h, hp⟩ := hb
