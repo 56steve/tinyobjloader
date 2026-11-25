@@ -155,6 +155,7 @@ import Obj.Core.TopologyBridge
 import Obj.Core.TokenBridge
 import Obj.Core.LineBridge
 import Obj.Core.LineCR
+import Obj.Core.MtlBridge
 import Obj.HandleFModel
 import Obj.Write
 import Obj.Tests
