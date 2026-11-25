@@ -63,7 +63,7 @@ translator input; keep it a valid single translation unit.
 | **Full-scene topology theorem** | `parseM_topo_eq_parseObj` — the ordered record stream decoded by `decodeFullScene` has exactly the `Shape` list of `Obj.parseObj`; the parse-loop fold uses `RecTopoRel`, `lineM_topo`, and `parseLoop_topo` | `Obj/Core/TopologyBridge.lean` |
 | **Plan capstone name** | `tobj_load_obj_from_memory_refines` — the same full-scene refinement, stated for the public allocation-free `tobj_core_load_flat_f` entry that replaces the arena-backed loader | `Obj/Core/LoadFlatCapstone.lean` |
 | Ordered topology bridge | `TopoLineOK`, `LineTopoOKAt`, `toks_slash_cond_of_tokens`, `lineM_topo`, `parseLoop_topo` — accepted lines (`v`, `vt`, `vn`, valid `f`, `l`, `p`, `g`/`o`, including bare and non-bare `s`, `usemtl`, `mtllib`, unknown directives and comments) preserve the interpreter; `vw` and adjacent-slash corners remain excluded | `Obj/Core/TopologyBridge.lean` |
-| Input-length topology corollaries | `parseM_topo_eq_parseObj_of_len`, `parseM_topo_eq_parseObj_all` — replace the derived line-count bound with `len < 2^31`; `bomSkip_le` discharges the BOM bound | `Obj/Core/TopologyBridge.lean` |
+| Input-length / success-code topology corollaries | `parseM_topo_eq_parseObj_of_len`, `parseM_topo_eq_parseObj_all`, `parseM_topo_eq_parseObj_of_code` — replace the derived line-count bound with `len < 2^31`; `bomSkip_le` discharges the BOM bound; `parseLoop_ok_of_parseM_zero` replaces the Boolean success premise with public `parseM` code `0` | `Obj/Core/TopologyBridge.lean` |
 | MTL pure loader core | `MtlMaterial`, `mtlStmt`, `mtlStep`, `decodeMtl`, `parseMtlBytes` — `newmtl` grouping, parameter append, ignored comments/blank/prelude lines, and latest-value lookup (`get?_append`); payloads stay abstract | `Obj/Mtl.lean` |
 | Legacy raw topology projection | `FullScene.toShape` + `splitCorners` (raw `fv`/`idx`/`mid`/`sg` projection; no group/material resolution) | `Obj/Core/FullSceneTopology.lean` |
 | Token bridge foundation | `bytesOf`, `tokens_dropWhile_space`, `tokens_cons_nonspace` — first layer relating C byte spans to the pure `tokens` model | `Obj/Core/TokenBridge.lean` |
@@ -78,7 +78,7 @@ bridge is now proved: `parseM_topo_eq_parseObj` gives the exact
 The hypotheses are explicit: accepted lines (`LineTopoOKAt`, now just
 `TopoLineOK`: `l`/`p` and bare `s` are accepted, while `vw` and adjacent-slash
 corners remain excluded), CRLF-only line endings, input length below `2^31`,
-and `parseLoop` success.  The pure `.mtl` grouping/loading core is proved in
+and `parseM` success code `0`.  The pure `.mtl` grouping/loading core is proved in
 `Obj/Mtl.lean`; the production C `.mtl` parser uses arena allocation, dynamic
 vectors, floating-point scanning, and texture-option parsing, and is not yet in
 the translated MiniC subset.  The C wrapper that allocates buffers and calls

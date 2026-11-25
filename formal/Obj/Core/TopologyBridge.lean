@@ -1985,6 +1985,63 @@ theorem parseM_topo_eq_parseObj (blk : Block) (len LV LA LL vb lb lo : Nat)
           rfl
     _ = parseObj tess mats tri input := parseObjF_eq tess mats tri input
 
+/-- A failing `lineM` always records a nonzero error. -/
+theorem lineM_false_err (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (h : (lineM blk p e σ LV LA LL).1 = false) :
+    (lineM blk p e σ LV LA LL).2.1.err ≠ 0 := by
+  unfold lineM at h ⊢
+  dsimp only at h ⊢
+  generalize hcode : kwCodeM blk (skipM blk p e) (tokendM blk (skipM blk p e) e) = code at h ⊢
+  have hle : code ≤ 11 := by
+    rw [← hcode]
+    exact kwCodeM_le blk (skipM blk p e) (tokendM blk (skipM blk p e) e)
+  interval_cases code <;>
+    simp only [vM, fM, lM, vwM] at h ⊢ <;>
+    split_ifs at *
+  all_goals
+    repeat' (first | split at h | fail)
+    all_goals simp_all
+
+/-- A failing `parseLoop` always carries a nonzero error. -/
+theorem parseLoop_false_err (blk : Block) (len LV LA LL i : Nat) (σ : CSt)
+    (h : (parseLoop blk len LV LA LL i σ).1 = false) :
+    (parseLoop blk len LV LA LL i σ).2.1.err ≠ 0 := by
+  induction hd : len - i using Nat.strongRecOn generalizing i σ with
+  | _ d ih =>
+    by_cases hi : i < len
+    · let r := lineM blk i (nextEolFrom blk i len) { σ with line := σ.line + 1 } LV LA LL
+      by_cases hr : r.1 = true
+      · have htail : (parseLoop blk len LV LA LL
+            (nextStart blk (nextEolFrom blk i len) len) r.2.1).1 = false := by
+          have hc := h
+          rw [parseLoop_step blk len LV LA LL i σ hi, if_pos hr] at hc
+          simpa [r] using hc
+        have := ih (len - nextStart blk (nextEolFrom blk i len) len) (by
+          have := (nextStart_gt blk i len hi).1
+          omega) (nextStart blk (nextEolFrom blk i len) len) r.2.1 htail rfl
+        simpa [parseLoop_step, hi, hr, r] using this
+      · have hr' : r.1 = false := by simpa using hr
+        have hlineerr := lineM_false_err blk i (nextEolFrom blk i len)
+          { σ with line := σ.line + 1 } LV LA LL (by simpa [r] using hr')
+        simpa [parseLoop_step, hi, hr, r] using hlineerr
+    · have hstop : len ≤ i := by omega
+      rw [parseLoop_stop blk len LV LA LL i σ hstop] at h
+      cases h
+
+/-- `parseM` success code zero implies `parseLoop` success. -/
+theorem parseLoop_ok_of_parseM_zero (blk : Block) (len LV LA LL vb lb lo : Nat)
+    (outv : Val) (cap : Nat)
+    (h : (parseM blk len LV LA LL vb lb lo outv cap).1 = 0) :
+    (parseLoop blk len LV LA LL (bomSkip blk len) (coreInit vb lb lo outv cap)).1 = true := by
+  unfold parseM at h
+  dsimp only at h
+  split at h
+  · assumption
+  · rename_i hnot
+    have herr := parseLoop_false_err blk len LV LA LL (bomSkip blk len)
+      (coreInit vb lb lo outv cap) (by simpa using hnot)
+    omega
+
 /-- The BOM skip never advances past the input. -/
 theorem bomSkip_le (blk : Block) (len : Nat) : bomSkip blk len ≤ len := by
   unfold bomSkip skipBomVal isBom
@@ -2028,5 +2085,23 @@ theorem parseM_topo_eq_parseObj_all (blk : Block) (len LV LA LL vb lb lo : Nat)
       parseObj tess mats tri (bytesOf blk (bomSkip blk len) len) :=
   parseM_topo_eq_parseObj_of_len blk len LV LA LL vb lb lo outv cap tess mats tri
     (bomSkip_le blk len) he hlen31 hnocr hlines hok
+
+/-- Topology theorem taking the public `parseM` success code (`0`) instead of
+    exposing `parseLoop`'s Boolean. -/
+theorem parseM_topo_eq_parseObj_of_code (blk : Block) (len LV LA LL vb lb lo : Nat)
+    (outv : Val) (cap : Nat) (tess : List Idx → List Tri)
+    (mats : List RawBytes) (tri : Bool)
+    (he : len ≤ blk.length) (hlen31 : len < 2147483648)
+    (hnocr : ∀ k, bomSkip blk len ≤ k → k < len → bAt blk k = 13 →
+      k + 1 < len ∧ bAt blk (k + 1) = 10)
+    (hlines : ∀ p l, (p, l) ∈ lineIndexAux blk (bomSkip blk len) len →
+      LineTopoOKAt blk p (p + l))
+    (hcode : (parseM blk len LV LA LL vb lb lo outv cap).1 = 0) :
+    (decodeFullScene (parseM blk len LV LA LL vb lb lo outv cap).2.1).toShapes
+        blk tess mats tri =
+      parseObj tess mats tri (bytesOf blk (bomSkip blk len) len) :=
+  parseM_topo_eq_parseObj_of_len blk len LV LA LL vb lb lo outv cap tess mats tri
+    (bomSkip_le blk len) he hlen31 hnocr hlines
+    (parseLoop_ok_of_parseM_zero blk len LV LA LL vb lb lo outv cap hcode)
 
 end Obj.Core

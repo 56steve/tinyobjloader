@@ -100,8 +100,7 @@ theorem tobj_core_load_flat_f_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
     (hlines : ∀ p l, (p, l) ∈ Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len →
       LineTopoOKAt blk p (p + l))
     (hnum : (Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len).length < 2147483648)
-    (hok : (parseLoop blk len LV LA LL (bomSkip blk len)
-      (coreInit vb lb lo (.ptr rb 0) cap)).1 = true) :
+    (hcode : (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).1 = 0) :
     ∃ K s', (∀ f, K ≤ f → execStmt Gen.prog f
       ⟨frameLocals [0,1,2,3,4,5,6,7,8,9,10]
         [.ptr vb 0, .int u64 len, .ptr lb lo, .ptr rb 0, .int u64 cap,
@@ -124,7 +123,8 @@ theorem tobj_core_load_flat_f_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
       hcbnd hd2 hCl hAl hQl hPl hrbpb hcpb hncb hn
   refine ⟨K, s', hexec, hspec, hout, ?_, hcells⟩
   exact parseM_topo_eq_parseObj blk len LV LA LL vb lb lo (.ptr rb 0) cap tess mats tri
-    hi hbd.2.2.2.1 hnocr hlines hnum hok
+    hi hbd.2.2.2.1 hnocr hlines hnum
+    (parseLoop_ok_of_parseM_zero blk len LV LA LL vb lb lo (.ptr rb 0) cap hcode)
 
 set_option maxHeartbeats 2000000 in
 /-- Plan capstone name.  The verified replacement for the arena-backed
@@ -257,8 +257,7 @@ theorem tobj_core_load_flat_d_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
     (hlines : ∀ p l, (p, l) ∈ Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len →
       LineTopoOKAt blk p (p + l))
     (hnum : (Obj.C.Proofs.lineIndexAux blk (bomSkip blk len) len).length < 2147483648)
-    (hok : (parseLoop blk len LV LA LL (bomSkip blk len)
-      (coreInit vb lb lo (.ptr rb 0) cap)).1 = true) :
+    (hcode : (parseM blk len LV LA LL vb lb lo (.ptr rb 0) cap).1 = 0) :
     ∃ K s', (∀ f, K ≤ f → execStmt Gen.prog f
       ⟨frameLocals [0,1,2,3,4,5,6,7,8,9,10]
         [.ptr vb 0, .int u64 len, .ptr lb lo, .ptr rb 0, .int u64 cap,
@@ -281,6 +280,7 @@ theorem tobj_core_load_flat_d_topology (m : Mem) (blk LB NB EB RB CB AB QB PB : 
       hcbnd hd2 hCl hAl hQl hPl hrbpb hcpb hncb hn
   refine ⟨K, s', hexec, hspec, hout, ?_, hcells⟩
   exact parseM_topo_eq_parseObj blk len LV LA LL vb lb lo (.ptr rb 0) cap tess mats tri
-    hi hbd.2.2.2.1 hnocr hlines hnum hok
+    hi hbd.2.2.2.1 hnocr hlines hnum
+    (parseLoop_ok_of_parseM_zero blk len LV LA LL vb lb lo (.ptr rb 0) cap hcode)
 
 end Obj.Core
