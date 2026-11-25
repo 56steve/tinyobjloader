@@ -110,6 +110,10 @@ def memDigit : Mem := fun b => if b = 0 then some [50] else none
 example : isOkInt (callFunc Gen.prog 50 Gen.fid_tobj_is_digit
     [.int IntTy.i8 50] memDigit) 1 = true := by decide +kernel
 
+example : isOkInt (callFuncVal Gen.prog 50
+    (.int IntTy.u64 Gen.fid_tobj_is_digit) [.int IntTy.i8 50] memDigit) 1 = true := by
+  decide +kernel
+
 example : isOkInt (callFunc Gen.prog 50 Gen.fid_tobj_is_pow2
     [.int IntTy.u64 8] memSpace) 1 = true := by decide +kernel
 

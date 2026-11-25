@@ -592,7 +592,19 @@ class FnTranslator:
                     die("decay of non-memory array", n)
                 return lv[1]
             if ck == "FunctionToPointerDecay":
-                die("function pointer", n)
+                # A function pointer is a pointer-sized u64 function id. This
+                # allows allocator callbacks and other function-pointer values
+                # to be stored/loaded; indirect call sites are handled by the
+                # call lowering below.
+                fn = inner
+                while fn["kind"] in ("ImplicitCastExpr", "ParenExpr"):
+                    fn = fn["inner"][0]
+                if fn["kind"] != "DeclRefExpr":
+                    die("function pointer decay of non-decl", n)
+                name = fn["referencedDecl"].get("name")
+                if name not in self.fids:
+                    die(f"decay of untranslated function {name}", n)
+                return f"(.const (.int ⟨64, false⟩ {self.fids[name]}))"
             die(f"unsupported cast {ck}", n)
         if k == "BinaryOperator":
             op = n["opcode"]

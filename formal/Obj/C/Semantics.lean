@@ -982,4 +982,13 @@ def callFunc (p : Prog) (fuel : Nat) (f : Nat) (args : List Val) (m : Mem) :
       | .timeout => .timeout
     else .ub
 
+/-- Call through a function-pointer value, represented as a pointer-sized
+    `u64` function id (the translator's representation for C function
+    pointers). -/
+def callFuncVal (p : Prog) (fuel : Nat) (f : Val) (args : List Val) (m : Mem) :
+    Res (Option Val × Mem) :=
+  match f with
+  | .int _ fid => callFunc p fuel fid args m
+  | _ => .ub
+
 end Obj.C
