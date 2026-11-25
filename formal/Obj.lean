@@ -146,6 +146,7 @@ import Obj.ParseStream
 import Obj.LoaderSpec
 import Obj.FullScene
 import Obj.Mtl
+import Obj.MtlTyped
 import Obj.Core.FacesFlat
 import Obj.Core.LoadFlat
 import Obj.Core.FullSceneProjection

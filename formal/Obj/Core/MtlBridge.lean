@@ -1,4 +1,5 @@
 import Obj.Mtl
+import Obj.MtlTyped
 import Obj.Core.LineCR
 import Obj.Core.TopologyBridge
 import Obj.C.Proofs.ObjLineIndex
@@ -59,6 +60,29 @@ theorem mtl_lineIndex_materials (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ le
       parseMtlBytesCR (bytesOf blk i len) := by
   unfold decodeMtl parseMtlBytesCR
   exact congrArg MtlState.materials (mtl_lineIndex_fold blk i len hi he)
+
+theorem typedStep_nil (s : TypedState) : typedStep s [] = s := by
+  simp [typedStep, mtlStmt]
+
+/-- **Typed `.mtl` C-core bridge.**  The typed material fold over the C line
+    index matches the typed fold over the CR-aware splitter, so the typed
+    field model inherits the same line-boundary semantics. -/
+theorem mtl_lineIndex_typed_grouping (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ len)
+    (he : len ≤ blk.length) :
+    ((((lineIndexAux blk i len).map
+        (fun p => tokens (bytesOf blk p.1 (p.1 + p.2)))).foldl typedStep TypedState.empty).grouping) =
+      ((((splitLinesCR (bytesOf blk i len)).map tokens).foldl typedStep TypedState.empty).grouping) :=
+  congrArg TypedState.grouping
+    (lineIndexAux_fold_cr blk i len hi he typedStep typedStep_nil TypedState.empty)
+
+/-- The typed fold over the C line index has the pure grouping of `decodeMtl`. -/
+theorem mtl_lineIndex_typed_refines (blk : Obj.C.Block) (i len : Nat) (hi : i ≤ len)
+    (he : len ≤ blk.length) :
+    ((((lineIndexAux blk i len).map
+        (fun p => tokens (bytesOf blk p.1 (p.1 + p.2)))).foldl typedStep TypedState.empty).grouping) =
+      decodeMtl ((lineIndexAux blk i len).map
+        (fun p => tokens (bytesOf blk p.1 (p.1 + p.2)))) :=
+  typed_grouping_eq_decodeMtl _
 
 /-- The bridge specialised to the production BOM-skipped MTL buffer. -/
 theorem mtl_buffer_bridge (blk : Obj.C.Block) (len : Nat) (he : len ≤ blk.length) :

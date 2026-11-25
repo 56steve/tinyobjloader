@@ -66,6 +66,8 @@ translator input; keep it a valid single translation unit.
 | Input-length / success-code topology corollaries | `parseM_topo_eq_parseObjCR_of_len`, `_all`, `_of_code` — replace the derived line-count bound with `len < 2^31`; `bomSkip_le` discharges the BOM bound; `parseLoop_ok_of_parseM_zero` replaces the Boolean success premise with public `parseM` code `0` | `Obj/Core/TopologyBridge.lean` |
 | MTL pure loader core | `MtlMaterial`, `mtlStmt`, `mtlStep`, `decodeMtl`, `parseMtlBytes`, `parseMtlBytesCR` — `newmtl` grouping, parameter append, ignored comments/blank/prelude lines, and latest-value lookup (`get?_append`); payloads stay abstract | `Obj/Mtl.lean` |
 | **MTL C-core bridge** | `mtl_lineIndex_materials`, `mtl_buffer_bridge` — the material grouping produced by the C line loop (`tobj_build_line_index_core` ↦ `lineIndexAux`) is exactly the pure CR/LF-aware `parseMtlBytesCR`; composes `tobj_build_line_index_core_count` with `lineIndexAux_fold_cr` | `Obj/Core/MtlBridge.lean` |
+| **MTL typed-field model** | `MtlFields`, `ScalarVal`, `TextureSpec`, `parseTexopt`, `fieldKind`/`applyField`, `readReals`, `applyKdDefault`, `typedStep`, `decodeMtlTyped`, `decodeMtlTyped_grouping` — models `read_reals` for `Ka/Kd/Ks/Ke/Kt/Tf/Ns/Ni/d/Pr/Pm/Ps/Pc/Pcr/aniso/anisor`, `Tr` complement, `illum`, texture option scanning, and the `Kd` fallback; float parsing is a pluggable edge decoder | `Obj/MtlTyped.lean` |
+| **MTL typed C-core bridge** | `mtl_lineIndex_typed_grouping`, `mtl_lineIndex_typed_refines` — the typed fold over the C line index equals the typed fold over `splitLinesCR` and the pure `decodeMtl` grouping | `Obj/Core/MtlBridge.lean` |
 | Legacy raw topology projection | `FullScene.toShape` + `splitCorners` (raw `fv`/`idx`/`mid`/`sg` projection; no group/material resolution) | `Obj/Core/FullSceneTopology.lean` |
 | Token bridge foundation | `bytesOf`, `tokens_dropWhile_space`, `tokens_cons_nonspace` — first layer relating C byte spans to the pure `tokens` model | `Obj/Core/TokenBridge.lean` |
 
@@ -83,17 +85,20 @@ now just `TopoLineOK`: every core directive and corner form is accepted), input
 length below `2^31`, and `parseM` success code `0`.  The pure `.mtl`
 grouping/loading core is proved in `Obj/Mtl.lean`; `Obj/Core/MtlBridge.lean`
 composes the verified C line-index refinement with `lineIndexAux_fold_cr`, so
-the C line loop's material grouping is exactly `parseMtlBytesCR`.  Typed fields
-and texture options still use arena allocation, dynamic vectors, and
-floating-point scanning in the production parser, and are abstract in the
-verified core.  The C wrapper that allocates buffers and calls
+the C line loop's material grouping is exactly `parseMtlBytesCR`.  The typed
+dispatch (`Kd/Ka/Ks/Ke/Kt/Tf/Ns/Ni/d/...`, `Tr`, `illum`, `map_*` options, and
+the `Kd` fallback) is modelled in `Obj/MtlTyped.lean`, with numeric payloads
+kept as tokens and a pluggable float decoder at the edge; the typed fold over
+the C line index is proved equal to the pure grouping.  The production
+`parse_mtl_buffer` bytecode itself, its arena allocator, dynamic vectors, and
+the concrete IEEE float lexer remain outside the translated MiniC subset.  The C wrapper that allocates buffers and calls
 the flat entry point and the `#ifdef TOBJ_CORRECTLY_ROUNDED` dispatch remain
 outside the translated subset.  The old allocator-backed
 `tobj_load_obj_from_memory_{f,d}` symbols are no longer public; the
 allocation-free `tobj_core_load_flat_{f,d}` entries declared in
 `tiny_obj_c.h` are the public API.
 
-Checking: `lake build` (6818 jobs), `python3 tools/c2lean.py --check` = 0, no
+Checking: `lake build` (6820 jobs), `python3 tools/c2lean.py --check` = 0, no
 `sorry`/`admit`, C suites green, `#print axioms` on the capstones and
 `parseM_topo_eq_parseObj` gives the standard three axioms.
 
