@@ -190,6 +190,8 @@ inductive Expr where
   | lor (a b : Expr)
   | cond (c a b : Expr)
   | call (f : Nat) (args : List Expr)
+  /-- Indirect call through a `u64` function id; expression position. -/
+  | callInd (f : Expr) (args : List Expr)
   /-- C `memcmp(p, q, n)`: first differing byte pair, or 0. -/
   | memcmp (p q n : Expr)
   /-- C `strlen(p)`: number of bytes before the first NUL. -/
@@ -902,6 +904,21 @@ def evalExpr (p : Prog) : Nat → State → Expr → Res Val
           | .ret (some v) => .ok v
           | _ => .ub
         else .ub
+    | .callInd f args => do
+      let vf ← evalExpr p fuel s f
+      let vs ← evalArgs p fuel s args
+      match vf with
+      | .int _ fid =>
+        match p fid with
+        | none => .ub
+        | some fn =>
+          if fn.params.length = vs.length then do
+            let (o, _) ← execStmt p fuel ⟨frameLocals fn.params vs, s.mem, true⟩ fn.body
+            match o with
+            | .ret (some v) => .ok v
+            | _ => .ub
+          else .ub
+      | _ => .ub
 
 def evalArgs (p : Prog) : Nat → State → List Expr → Res (List Val)
   | 0, _, _ => .timeout

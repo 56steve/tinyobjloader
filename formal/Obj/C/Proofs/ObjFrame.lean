@@ -1257,6 +1257,31 @@ theorem fuel_mono (p : Prog) : ∀ k,
             | cont => simp at h3
           · simp only [hlen, ite_false] at h2
             simp at h2
+      | callInd f args =>
+        simp only [evalExpr, Res.bind_eq, bind_ok_iff] at h ⊢
+        obtain ⟨vf, hvf, h2⟩ := h
+        cases hvfi : vf with
+        | int t fid =>
+          rw [hvfi] at hvf
+          rw [ihE s f (.int t fid) hvf m hm]
+          obtain ⟨vs, hvs, h3⟩ := h2
+          rw [ihA s args vs hvs m hm]
+          cases hpf : p fid with
+          | none => simp [hpf, hvfi] at h3 ⊢
+          | some fn =>
+            simp [hpf, hvfi] at h3 ⊢
+            by_cases hlen : fn.params.length = vs.length
+            · simp only [hlen, ite_true, Res.bind_ok, Res.bind_eq] at h3 ⊢
+              obtain ⟨⟨o1, s1⟩, he, h4⟩ := bind_ok_inv h3
+              rw [ihS ⟨frameLocals fn.params vs, s.mem, true⟩ fn.body o1 s1 he m hm]
+              cases o1 with
+              | ret vo => cases vo <;> simpa [Res.pure_eq] using h4
+              | normal => simp at h4
+              | brk => simp at h4
+              | cont => simp at h4
+            · simp only [hlen, ite_false] at h3
+              simp at h3
+        | _ => simp [hvfi, Res.bind] at h2
     · intro s es vs h n hn
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
       have hm : k ≤ m := by omega

@@ -122,6 +122,17 @@ def indCallProg : Prog := fun f =>
 example : isOkInt (callFunc indCallProg 60 200 [.int IntTy.i8 50] memDigit) 1 = true := by
   decide +kernel
 
+/-- Expression-position indirect call through a function id. -/
+
+def indExprProg : Prog := fun f =>
+  if f = 201 then
+    some ⟨[1], .ret (some
+      (.callInd (.const (.int IntTy.u64 Gen.fid_tobj_is_digit)) [.var 1]))⟩
+  else Gen.prog f
+
+example : isOkInt (callFunc indExprProg 60 201 [.int IntTy.i8 50] memDigit) 1 = true := by
+  decide +kernel
+
 example : isOkInt (callFuncVal Gen.prog 50
     (.int IntTy.u64 Gen.fid_tobj_is_digit) [.int IntTy.i8 50] memDigit) 1 = true := by
   decide +kernel

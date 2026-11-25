@@ -678,8 +678,7 @@ class FnTranslator:
             builtin = self.builtin_call(n)
             if builtin is not None:
                 return builtin
-            fid, args = self.call_parts(n)
-            return f"(.call {fid} [{', '.join(args)}])"
+            return self.call_expr(n)
         if k in ("MemberExpr", "ArraySubscriptExpr"):
             lv = self.lvalue(n)
             if lv[0] != "mem":
@@ -750,6 +749,16 @@ class FnTranslator:
         fexpr = self.rvalue(n["inner"][0])
         args = [self.rvalue(x) for x in n["inner"][1:]]
         return f"(.callInd {dst} {fexpr} [{', '.join(args)}])"
+
+    def call_expr(self, n):
+        """Lower a call in expression position; indirect calls use `.callInd`."""
+        name = self.call_name(n)
+        if name is not None and name in self.fids:
+            fid, args = self.call_parts(n)
+            return f"(.call {fid} [{', '.join(args)}])"
+        fexpr = self.rvalue(n["inner"][0])
+        args = [self.rvalue(x) for x in n["inner"][1:]]
+        return f"(.callInd {fexpr} [{', '.join(args)}])"
 
     # ---- statements ----------------------------------------------------
     def assign(self, lv, rhs_lean, n):

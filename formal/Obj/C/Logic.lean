@@ -129,6 +129,20 @@ theorem EvE.call {f args vs fn v s'} (hargs : EvArgs p s args vs) (hf : p f = so
     simp only [evalExpr, h1 n (by omega), Res.bind_eq, Res.bind_ok, hf, hlen, ite_true]
     simp only [h2 n (by omega), Res.bind_ok]⟩
 
+/-- Indirect expression call through a function id. -/
+theorem EvE.callInd {f args vf vs t fid fn v s'} (hf : EvE p s f vf)
+    (hargs : EvArgs p s args vs) (hvf : vf = .int t fid) (hfid : p fid = some fn)
+    (hlen : fn.params.length = vs.length)
+    (hbody : ExS p ⟨frameLocals fn.params vs, s.mem, true⟩ fn.body (.ret (some v)) s') :
+    EvE p s (.callInd f args) v := by
+  subst vf
+  obtain ⟨K1, h1⟩ := hf
+  obtain ⟨K2, h2⟩ := hargs
+  obtain ⟨K3, h3⟩ := hbody
+  exact ⟨max K1 (max K2 K3) + 1, shift fun n hn => by
+    simp only [evalExpr, h1 n (by omega), Res.bind_eq, Res.bind_ok,
+      h2 n (by omega), hfid, hlen, ite_true, h3 n (by omega), Res.bind_ok]⟩
+
 /-! ### Statements -/
 
 theorem ExS.skip : ExS p s .skip .normal s := ⟨1, shift (K := 0) fun _ _ => rfl⟩
