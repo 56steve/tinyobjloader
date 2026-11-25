@@ -313,11 +313,10 @@ theorem cornerToIdx_i32rep (tok : RawBytes) (nv nvt nvn : Nat)
 theorem cornerToIdx_pcFields (blk : Block) (q te nv nvt nvn : Nat)
     (hq : q < te) (hte : te ≤ blk.length) (hat : AtTok blk q te)
     (hnv : nv < 2147483648) (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
-    (hnoblank : ∀ k, q + 1 ≤ k → k < te → isSp (bAt blk k) = false)
-    (hnoslash2 : ∀ k, q ≤ k → k + 1 < te → bAt blk k = 47 → bAt blk (k + 1) ≠ 47) :
+    (hnoblank : ∀ k, q + 1 ≤ k → k < te → isSp (bAt blk k) = false) :
     cornerToIdx (cornerIdx blk q te nv nvt nvn).2 =
       (parseCornerN (bytesOf blk q te) nv nvt nvn).1 := by
-  have hf := crM_fields blk q te nv nvt nvn hq hte hat hnv hnvt hnvn hnoblank hnoslash2
+  have hf := crM_fields blk q te nv nvt nvn hq hte hat hnv hnvt hnvn hnoblank
   dsimp only [cornerToIdx]
   rw [hf.1, hf.2.1, hf.2.2]
   exact cornerToIdx_i32rep (bytesOf blk q te) nv nvt nvn hnv hnvt hnvn
@@ -368,8 +367,7 @@ theorem recTopoRun_cornerRecsOf (blk : Block) (tess : List Idx → List Tri)
     (hnv : σ.nv < 2147483648) (hnvt : σ.nvt < 2147483648)
     (hnvn : σ.nvn < 2147483648)
     (hcond : ∀ t ∈ ts, t.1 < t.2 ∧ t.2 ≤ blk.length ∧ AtTok blk t.1 t.2 ∧
-      (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false) ∧
-      (∀ k, t.1 ≤ k → k + 1 < t.2 → bAt blk k = 47 → bAt blk (k + 1) ≠ 47)) :
+      (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false)) :
     let a' := recTopoRun blk tess (cornerRecsOf blk 4 true ts σ) a
     a'.pending = a.pending ++ ts.map (fun t => (parseCornerN (bytesOf blk t.1 t.2) σ.nv σ.nvt σ.nvn).1) ∧
       a'.fb = a.fb := by
@@ -377,12 +375,12 @@ theorem recTopoRun_cornerRecsOf (blk : Block) (tess : List Idx → List Tri)
   | nil => simp [cornerRecsOf, recTopoRun]
   | cons t ts ih =>
       have ht := hcond t (by simp)
-      rcases ht with ⟨hlt, hte, hat, hnoblank, hnoslash2⟩
+      rcases ht with ⟨hlt, hte, hat, hnoblank⟩
       have hst := (crM_nrec blk t.1 t.2 σ 4 true).1
       have hrec := crM_record blk t.1 t.2 σ 4
       dsimp only at hrec
       have hcidx := cornerToIdx_pcFields blk t.1 t.2 σ.nv σ.nvt σ.nvn
-        hlt hte hat hnv hnvt hnvn hnoblank hnoslash2
+        hlt hte hat hnv hnvt hnvn hnoblank
       have hcounts : (crM blk t.1 t.2 σ 4 true).2.1.nv = σ.nv ∧
           (crM blk t.1 t.2 σ 4 true).2.1.nvt = σ.nvt ∧
           (crM blk t.1 t.2 σ 4 true).2.1.nvn = σ.nvn := by
@@ -818,8 +816,7 @@ open Obj Obj.C
     group unchanged while `parseSg []` resets it to zero. -/
 def TopoLineOK : List RawBytes → Prop
   | [] => True
-  | k :: rest =>
-      (k = kw "f" → ∀ t ∈ rest, ∀ j, j + 1 < t.length → t[j]? = some 47 → t[j + 1]? ≠ some 47)
+  | _ :: _ => True
 
 theorem tokCode_zero_of_comment {k : RawBytes} (h : k.head? = some 35) : tokCode k = 0 := by
   cases k with
@@ -1273,8 +1270,7 @@ theorem lineM_f_topo (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
     (hrest : tokens (bytesOf blk (skipM blk (tokendM blk (skipM blk p e) e) e) e) = rest)
     (hcond : ∀ t ∈ toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e,
       t.1 < t.2 ∧ t.2 ≤ blk.length ∧ AtTok blk t.1 t.2 ∧
-      (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false) ∧
-      (∀ k, t.1 ≤ k → k + 1 < t.2 → bAt blk k = 47 → bAt blk (k + 1) ≠ 47))
+      (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false))
     (hnv : σ.nv < 2147483648) (hnvt : σ.nvt < 2147483648) (hnvn : σ.nvn < 2147483648)
     (hsg : σ.sg < 4294967296) (hrel : RecTopoRel σ a fb) :
     let r := lineM blk p e σ LV LA LL
@@ -1356,8 +1352,7 @@ theorem lineM_f_topo (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
 def LineHCondAt (blk : Block) (p e : Nat) : Prop :=
   ∀ t ∈ toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e,
     t.1 < t.2 ∧ t.2 ≤ blk.length ∧ AtTok blk t.1 t.2 ∧
-    (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false) ∧
-    (∀ k, t.1 ≤ k → k + 1 < t.2 → bAt blk k = 47 → bAt blk (k + 1) ≠ 47)
+    (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false)
 
 theorem lineM_topo_cons (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
     (tess : List Idx → List Tri) (a : RecTopo) (fb : FB) (k : RawBytes) (ts : List RawBytes)
@@ -1864,35 +1859,17 @@ theorem parseLoop_topo (blk : Block) (len LV LA LL i : Nat) (σ : CSt)
         exact List.mem_cons_self
       have hlineHead := hlines i (e - i) hmemhead
       have hei : i + (e - i) = e := by omega
-      have hOKhead : TopoLineOK (tokens (bytesOf blk i e)) := by
-        simpa [LineTopoOKAt, e, hei] using hlineHead
       have hcondHead : ∀ k rest, tokens (bytesOf blk i e) = k :: rest →
           k = kw "f" → LineHCondAt blk i e := by
         intro k rest htokline hkf
-        have hnotendHead : e ≤ skipM blk i e → False := by
-          intro hle
-          have hnil := tokens_line_nil blk i e hie hle
-          rw [htokline] at hnil
-          cases hnil
-        have hparts := tokens_line_parts blk i e hie hnotendHead
-        rw [htokline, hkf] at hparts
-        have hrest : tokens (bytesOf blk (skipM blk (tokendM blk (skipM blk i e) e) e) e) = rest := by
-          simpa using (congrArg List.tail hparts).symm
-        have hOK := hOKhead
-        rw [show tokens (bytesOf blk i e) = kw "f" :: rest by rw [htokline, hkf]] at hOK
-        simp only [TopoLineOK] at hOK
-        have hfcond := hOK trivial
         have hte : tokendM blk (skipM blk i e) e ≤ e :=
           tokendM_le blk (skipM blk i e) e (skipM_le blk i e hie)
         have hst : skipM blk (tokendM blk (skipM blk i e) e) e ≤ e :=
           skipM_le blk (tokendM blk (skipM blk i e) e) e hte
-        apply toks_slash_cond_of_tokens blk
-          (skipM blk (tokendM blk (skipM blk i e) e) e) e hst (by omega)
-          (atTok_skip blk (tokendM blk (skipM blk i e) e) e hte)
-        intro u hu j hj hget
-        apply hfcond u _ j hj hget
-        rw [hrest] at hu
-        exact hu
+        intro t ht
+        have hs := toks_span_ok blk (skipM blk (tokendM blk (skipM blk i e) e) e) e hst (by omega) t ht
+        rcases hs with ⟨hlt, hte', hbl, hat, hnoblank, hq⟩
+        exact ⟨hlt, hbl, hat, hnoblank⟩
       let r := lineM blk i e σ1 LV LA LL
       have hokhead : r.1 = true := by
         by_contra hf
@@ -1907,7 +1884,8 @@ theorem parseLoop_topo (blk : Block) (len LV LA LL i : Nat) (σ : CSt)
           { σ with line := σ.line + 1 } LV LA LL).1 = true := by
         simpa [r, e, σ1] using hokhead
       have hhead := lineM_topo blk i e σ1 LV LA LL tess a fb
-        (tokens (bytesOf blk i e)) hie (by omega) rfl hOKhead
+        (tokens (bytesOf blk i e)) hie (by omega) rfl
+        (by simpa [LineTopoOKAt, e, hei] using hlineHead)
         hcondHead (by omega) (by omega) (by omega) hsg hrel1 hokhead
       have hoktail : (parseLoop blk len LV LA LL (nextStart blk e len) r.2.1).1 = true := by
         have hc := hok
