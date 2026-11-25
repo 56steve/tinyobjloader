@@ -816,7 +816,6 @@ def TopoLineOK : List RawBytes → Prop
   | [] => True
   | k :: rest =>
       k ≠ kw "vw" ∧
-      (k = kw "s" → rest ≠ []) ∧
       (k = kw "f" → ∀ t ∈ rest, ∀ j, j + 1 < t.length → t[j]? = some 47 → t[j + 1]? ≠ some 47)
 
 theorem tokCode_zero_of_comment {k : RawBytes} (h : k.head? = some 35) : tokCode k = 0 := by
@@ -1556,9 +1555,36 @@ theorem lineM_topo_cons (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
       simpa [RecTopoRel, st] using hfin
     · -- s
       have hkv : k = kw "s" := (tokCode_eq_9).1 hcode_def
-      have htsne : ts ≠ [] := hOK.2.1 hkv
       cases hts : ts with
-      | nil => exact False.elim (htsne hts)
+      | nil =>
+          have hkw : kwM blk Gen.literals (skipM blk p e)
+              (tokendM blk (skipM blk p e) e) 42 1 = true :=
+            (kwM_s_iff blk _ _ (tokendM_ge blk _ _)).2 (by rw [hk, hkv])
+          have hlm := lineM_s_of_kw blk p e σ LV LA LL hp hroom hnotend hnotcomment hkw
+          let st := skipM blk (tokendM blk (skipM blk p e) e) e
+          have hte_s : tokendM blk (skipM blk p e) e ≤ e :=
+            tokendM_le blk (skipM blk p e) e (skipM_le blk p e hp)
+          have hst : st ≤ e := skipM_le blk (tokendM blk (skipM blk p e) e) e hte_s
+          have hnil : tokens (bytesOf blk (tokendM blk (skipM blk p e) e) e) = [] := by
+            rw [tokens_dropWhile_space,
+              bytesOf_dropWhile blk (tokendM blk (skipM blk p e) e) e hte_s]
+            exact hrest.trans hts
+          have hskip : st = e := by
+            by_contra hne
+            have hne' : ¬ e ≤ st := by omega
+            have hparts := tokens_line_parts blk (tokendM blk (skipM blk p e) e) e hte_s hne'
+            rw [hnil] at hparts
+            cases hparts
+          have hsst : sSt blk σ (tokendM blk (skipM blk p e) e) e = σ := by
+            unfold sSt
+            dsimp only
+            rw [show skipM blk (tokendM blk (skipM blk p e) e) e = e from hskip]
+            simp
+          rw [hlm, hsst]
+          rw [show fbParseTokens tess fb [k] = fb by
+            simpa [hkv] using fbParseTokens_s_nil tess fb]
+          refine ⟨rfl, ?_⟩
+          simpa [recTopoRun] using hrel
       | cons t0 ts0 =>
           have hkw : kwM blk Gen.literals (skipM blk p e)
               (tokendM blk (skipM blk p e) e) 42 1 = true :=
@@ -1751,7 +1777,7 @@ theorem parseLoop_topo (blk : Block) (len LV LA LL i : Nat) (σ : CSt)
         have hOK := hOKhead
         rw [show tokens (bytesOf blk i e) = kw "f" :: rest by rw [htokline, hkf]] at hOK
         simp only [TopoLineOK] at hOK
-        have hfcond := hOK.2.2 trivial
+        have hfcond := hOK.2 trivial
         have hte : tokendM blk (skipM blk i e) e ≤ e :=
           tokendM_le blk (skipM blk i e) e (skipM_le blk i e hie)
         have hst : skipM blk (tokendM blk (skipM blk i e) e) e ≤ e :=

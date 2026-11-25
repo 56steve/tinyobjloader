@@ -245,7 +245,10 @@ def parseTokens (tess : List Idx → List Tri) (b : Builder) (ts : List RawBytes
     else if k = kw "g" || k = kw "o" then
       let b' := finalize b
       { b' with cur := { b'.cur with name := List.intercalate [32] rest } }
-    else if k = kw "s" then { b with curSg := parseSg rest }
+    else if k = kw "s" then
+      match rest with
+      | [] => b
+      | _ => { b with curSg := parseSg rest }
     else if k = kw "usemtl" then
       { b with curMat :=
         ((b.mats.findIdx? (· = List.intercalate [32] rest)).map Int.ofNat).getD (-1) }
@@ -384,7 +387,9 @@ theorem parseTokens_wf (tess : List Idx → List Tri) (b : Builder) (ts : List R
             · have := finalize_wf b hb
               exact ⟨this.1, by simpa [Shape.WF] using this.2⟩
             · split
-              · exact hb
+              · split
+                · exact hb
+                · exact hb
               · split
                 · exact hb
                 · exact hb

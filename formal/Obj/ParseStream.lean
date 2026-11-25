@@ -135,11 +135,20 @@ def fbParseTokens (tess : List Idx → List Tri) (fb : FB) (ts : List RawBytes) 
     else if k = kw "g" || k = kw "o" then
       let fb' := fbFinalize fb
       { fb' with name := List.intercalate [32] rest }
-    else if k = kw "s" then { fb with curSg := parseSg rest }
+    else if k = kw "s" then
+      match rest with
+      | [] => fb
+      | _ => { fb with curSg := parseSg rest }
     else if k = kw "usemtl" then
       { fb with curMat :=
         ((fb.mats.findIdx? (· = List.intercalate [32] rest)).map Int.ofNat).getD (-1) }
     else fb
+
+@[simp] theorem fbParseTokens_s_nil (tess : List Idx → List Tri) (fb : FB) :
+    fbParseTokens tess fb (kw "s" :: []) = fb := rfl
+
+@[simp] theorem parseTokens_s_nil (tess : List Idx → List Tri) (b : Builder) :
+    parseTokens tess b (kw "s" :: []) = b := rfl
 
 def parseObjF (tess : List Idx → List Tri) (mats : List RawBytes) (triangulate : Bool)
     (input : RawBytes) : List Shape :=
@@ -274,7 +283,11 @@ theorem Sim.parseTokens_sim (tess : List Idx → List Tri) (fb : FB) (b : Builde
             · simp only [hg, if_false]
               by_cases hs : k = kw "s"
               · simp only [hs, if_true]
-                exact Sim.setSg _ _ _ h
+                by_cases hrs : rest = []
+                · subst rest
+                  simpa [fbParseTokens_s_nil, parseTokens_s_nil] using h
+                · simp only [hrs, if_false]
+                  exact Sim.setSg _ _ _ h
               · simp only [hs, if_false]
                 by_cases hm : k = kw "usemtl"
                 · simp only [hm, if_true]

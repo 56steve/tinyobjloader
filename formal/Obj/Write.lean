@@ -513,8 +513,9 @@ theorem pt_g : parseTokens tess b (kw "g" :: rest) =
     { finalize b with cur := { (finalize b).cur with name := List.intercalate [32] rest } } := by
   simp [parseTokens, kw]
 
-theorem pt_s : parseTokens tess b (kw "s" :: rest) = { b with curSg := parseSg rest } := by
-  simp [parseTokens, kw]
+theorem pt_s (hrest : rest ≠ []) :
+    parseTokens tess b (kw "s" :: rest) = { b with curSg := parseSg rest } := by
+  simp [parseTokens, kw, hrest]
 
 theorem pt_usemtl : parseTokens tess b (kw "usemtl" :: rest) =
     { b with curMat :=
@@ -582,7 +583,16 @@ theorem block_parse (tess : List Idx → List Tri) (mats : List RawBytes) (b : B
     [kw "usemtl" :: nameTok mats m, [kw "s", decDigits g], kw "f" :: f.map fmtCorner].foldl
       (parseTokens tess) b = addFace { b with curMat := m, curSg := g } f := by
   simp only [List.foldl_cons, List.foldl_nil]
-  rw [pt_usemtl, pt_s, pt_f, parseSg_dec g hg]
+  have hdec : decDigits g ≠ [] := by
+    induction g using Nat.strongRecOn with
+    | _ n ih =>
+      rw [decDigits]
+      split
+      · simp
+      · simp [ih (n / 10) (by omega)]
+  rw [pt_usemtl]
+  simp only [pt_s tess _ [decDigits g] (by exact List.cons_ne_nil _ _)]
+  rw [pt_f, parseSg_dec g hg]
   have hcs : f.map (fun tok => tok) = f := by simp
   have hcorners : (f.map fmtCorner).map (fun tok =>
       (parseCornerN tok b.vs.length b.vts.length b.vns.length).1) = f := by
