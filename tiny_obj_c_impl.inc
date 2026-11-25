@@ -1874,10 +1874,9 @@ done:
   tobj_free(a, ev_id, 0);
 }
 
-tobj_result TOBJ_T(tobj_load_obj_from_memory)(TOBJ_T(tobj_scene) * out,
-                                              const uint8_t *buf, size_t len,
-                                              const tobj_load_config *cfg,
-                                              tobj_diag *diag) {
+static tobj_result TOBJ_T(tobj_load_scene_from_memory)(
+    TOBJ_T(tobj_scene) * out, const uint8_t *buf, size_t len,
+    const tobj_load_config *cfg, tobj_diag *diag) {
   if (!out) return TOBJ_ERR_INVALID_ARG;
   tobj_memset(out, 0, sizeof *out);
   if (!buf && len) return TOBJ_ERR_INVALID_ARG;
@@ -2062,8 +2061,8 @@ tobj_result TOBJ_T(tobj_load_obj_from_io)(TOBJ_T(tobj_scene) * out,
 
   if (io->close) io->close(io->user_data);
   if (r == TOBJ_OK)
-    r = TOBJ_T(tobj_load_obj_from_memory)(out, (const uint8_t *)buf.data,
-                                          buf.count, &cc, diag);
+    r = TOBJ_T(tobj_load_scene_from_memory)(
+        out, (const uint8_t *)buf.data, buf.count, &cc, diag);
   tobj_vec_free(&buf, &alloc);
   return r;
 }
@@ -2103,7 +2102,7 @@ tobj_result TOBJ_T(tobj_load_obj_from_file)(TOBJ_T(tobj_scene) * out,
     cc.mtl_resolver_user_data = &ctx;
   }
 
-  r = TOBJ_T(tobj_load_obj_from_memory)(out, fb.data, fb.len, &cc, diag);
+  r = TOBJ_T(tobj_load_scene_from_memory)(out, fb.data, fb.len, &cc, diag);
 
   tobj_free(&alloc, basedir, dlen + 1);
   tobj_file_close(&fb);

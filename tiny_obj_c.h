@@ -241,10 +241,6 @@ typedef tobj_scene_d tobj_scene;
 typedef tobj_callbacks_d tobj_callbacks;
 typedef tobj_material_list_d tobj_material_list;
 
-/* Deprecated: the allocator-backed scene loader below is kept for source
- * compatibility.  New verified code should call tobj_core_load_flat_f/_d,
- * which is allocation-free and covered by the Lean refinement capstone. */
-#define tobj_load_obj_from_memory(...) tobj_load_obj_from_memory_d(__VA_ARGS__)
 #define tobj_load_obj_from_file(...) tobj_load_obj_from_file_d(__VA_ARGS__)
 #define tobj_load_obj_with_callbacks(...) \
   tobj_load_obj_with_callbacks_d(__VA_ARGS__)
@@ -267,7 +263,6 @@ typedef tobj_scene_f tobj_scene;
 typedef tobj_callbacks_f tobj_callbacks;
 typedef tobj_material_list_f tobj_material_list;
 
-#define tobj_load_obj_from_memory(...) tobj_load_obj_from_memory_f(__VA_ARGS__)
 #define tobj_load_obj_from_file(...) tobj_load_obj_from_file_f(__VA_ARGS__)
 #define tobj_load_obj_with_callbacks(...) \
   tobj_load_obj_with_callbacks_f(__VA_ARGS__)
@@ -359,8 +354,8 @@ TOBJ_API tobj_result tobj_core_parse(const uint8_t *buf, size_t len,
 
 /* Allocation-free flat loader: parse into caller-provided `rec`/`corners`/
  * `arity`/`posok`/`pts` buffers and return the parsed record stream.  This is
- * the verified replacement for the arena-backed tobj_load_obj_from_memory_*:
- * all buffers must be sized from a preceding NULL-output tobj_core_parse pass
+ * the allocation-free counterpart to the arena-backed scene loaders: all
+ * buffers must be sized from a preceding NULL-output tobj_core_parse pass
  * (nrec records, 3*nfc corners, nf arity/posok entries, 3*nv reals). */
 TOBJ_API tobj_result tobj_core_load_flat_f(const uint8_t *buf, size_t len,
                                            const tobj_core_limits *lim,

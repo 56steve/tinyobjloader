@@ -27,6 +27,37 @@ static int eqb(const void *p, const void *q, size_t n) {
   return n == 0 || memcmp(p, q, n) == 0;
 }
 
+typedef struct mem_io {
+  const uint8_t *data;
+  size_t len;
+  size_t pos;
+} mem_io;
+
+static tobj_result mem_io_read(void *ud, uint8_t *dst, size_t dst_size,
+                               size_t *bytes_read) {
+  mem_io *m = (mem_io *)ud;
+  size_t left = m->len - m->pos;
+  size_t n = left < dst_size ? left : dst_size;
+  if (n) memcpy(dst, m->data + m->pos, n);
+  m->pos += n;
+  *bytes_read = n;
+  return TOBJ_OK;
+}
+
+static tobj_result load_memory_f(const uint8_t *buf, size_t len,
+                                 const tobj_load_config *cfg,
+                                 tobj_scene_f *sc) {
+  mem_io mem;
+  mem.data = buf;
+  mem.len = len;
+  mem.pos = 0;
+  tobj_io_callbacks io;
+  io.read = mem_io_read;
+  io.close = NULL;
+  io.user_data = &mem;
+  return tobj_load_obj_from_io_f(sc, &io, cfg, NULL);
+}
+
 static int scenes_equal(const tobj_scene_f *a, const tobj_scene_f *b) {
   if (a->attrib.vertices.count != b->attrib.vertices.count ||
       a->attrib.texcoords.count != b->attrib.texcoords.count ||
@@ -71,8 +102,7 @@ static int roundtrip_text(const char *text, int triangulate, const char *label) 
   tobj_scene_f a, b;
   memset(&a, 0, sizeof a);
   memset(&b, 0, sizeof b);
-  tobj_result r = tobj_load_obj_from_memory_f(
-      &a, (const uint8_t *)text, strlen(text), &cfg, NULL);
+  tobj_result r = load_memory_f((const uint8_t *)text, strlen(text), &cfg, &a);
   if (r != TOBJ_OK) {
     fprintf(stderr, "load failed (%s)\n", label);
     return 0;
@@ -81,7 +111,7 @@ static int roundtrip_text(const char *text, int triangulate, const char *label) 
   char *out = (char *)malloc(need + 1);
   size_t got = tobj_write_obj_f(&a, out, need + 1);
   int ok = got == need;
-  r = tobj_load_obj_from_memory_f(&b, (const uint8_t *)out, need, &cfg, NULL);
+  r = load_memory_f((const uint8_t *)out, need, &cfg, &b);
   ok = ok && r == TOBJ_OK && scenes_equal(&a, &b);
   if (!ok) fprintf(stderr, "round trip mismatch (%s):\n%s\n", label, out);
   /* idempotence: writing the reloaded scene reproduces the same text */
@@ -107,8 +137,8 @@ int main(void) {
     cfg.triangulate = false;
     tobj_scene_f sc;
     memset(&sc, 0, sizeof sc);
-    CHECK(tobj_load_obj_from_memory_f(&sc, (const uint8_t *)src, strlen(src),
-                                      &cfg, NULL) == TOBJ_OK);
+    CHECK(load_memory_f((const uint8_t *)src, strlen(src), &cfg, &sc) ==
+          TOBJ_OK);
     char buf[128];
     size_t n = tobj_write_obj_f(&sc, buf, sizeof buf);
     const char *want = "v 0 0 0\ng a\nusemtl\ns 0\nf 1 1 1\n";

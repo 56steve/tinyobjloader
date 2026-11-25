@@ -1488,7 +1488,7 @@ theorem cornerIdx_eq_parseCornerN (blk : Obj.C.Block) (q e nv nvt nvn : Nat) (hq
     (he : e ≤ blk.length) (hat : AtTok blk q e) (hnv : nv < 2147483648)
     (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
     (hnoblank : ∀ k, q + 1 ≤ k → k < e → isSp (bAt blk k) = false)
-    (hnoslash2 : ∀ k, q + 1 ≤ k → k < e → bAt blk k ≠ 47) :
+    (hnoslash2 : ∀ k, q ≤ k → k + 1 < e → bAt blk k = 47 → bAt blk (k + 1) ≠ 47) :
     let ci := cornerIdx blk q e nv nvt nvn
     let pc := parseCornerN (bytesOf blk q e) nv nvt nvn
     ci.1 = pc.2 ∧
@@ -1549,9 +1549,9 @@ theorem cornerIdx_eq_parseCornerN (blk : Obj.C.Block) (q e nv nvt nvn : Nat) (hq
                 have hg := bytesOf_get blk q e (c + 1) (by
                   have hlen := bytesOf_length blk q e
                   omega)
-                have hnot := hnoslash2 (q' + 1) (by omega) (by
+                have hnot := hnoslash2 q' (scanIdxM_ge blk q e q' neg mag hs) (by
                   have hlen := bytesOf_length blk q e
-                  omega)
+                  omega) hslash
                 have hqadd2 : q + (c + 1) = q' + 1 := by omega
                 simpa [hg, hqadd2] using hnot
               have hptail := parseCornerN_tail (bytesOf blk q e) nvt nvn hsi hslash' hc1 hne
@@ -1645,7 +1645,7 @@ theorem crM_fields (blk : Obj.C.Block) (q te nv nvt nvn : Nat) (hq : q < te)
     (hte : te ≤ blk.length) (hat : AtTok blk q te) (hnv : nv < 2147483648)
     (hnvt : nvt < 2147483648) (hnvn : nvn < 2147483648)
     (hnoblank : ∀ k, q + 1 ≤ k → k < te → isSp (bAt blk k) = false)
-    (hnoslash2 : ∀ k, q + 1 ≤ k → k < te → bAt blk k ≠ 47) :
+    (hnoslash2 : ∀ k, q ≤ k → k + 1 < te → bAt blk k = 47 → bAt blk (k + 1) ≠ 47) :
     let ci := cornerIdx blk q te nv nvt nvn
     let pc := parseCornerN (bytesOf blk q te) nv nvt nvn
     ci.2.1 = i32rep pc.1.v ∧ ci.2.2.1 = i32rep pc.1.n ∧ ci.2.2.2 = i32rep pc.1.t := by
@@ -1729,7 +1729,7 @@ theorem cornerRecsOf_fields (blk : Obj.C.Block) (ts : List (Nat × Nat)) (σ : C
     (hnv : σ.nv < 2147483648) (hnvt : σ.nvt < 2147483648) (hnvn : σ.nvn < 2147483648)
     (hcond : ∀ t ∈ ts, t.1 < t.2 ∧ t.2 ≤ blk.length ∧ AtTok blk t.1 t.2 ∧
       (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false) ∧
-      (∀ k, t.1 + 1 ≤ k → k < t.2 → bAt blk k ≠ 47)) :
+      (∀ k, t.1 ≤ k → k + 1 < t.2 → bAt blk k = 47 → bAt blk (k + 1) ≠ 47)) :
     (cornerRecsOf blk 4 true ts σ).filterMap cornerFields =
       ts.map (fun t => pcFields blk t.1 t.2 σ.nv σ.nvt σ.nvn) := by
   induction ts generalizing σ with
@@ -1847,7 +1847,7 @@ theorem lineM_f_pure (blk : Obj.C.Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
     (hcond : ∀ t ∈ toks blk (skipM blk (tokendM blk (skipM blk p e) e) e) e,
       t.1 < t.2 ∧ t.2 ≤ blk.length ∧ AtTok blk t.1 t.2 ∧
       (∀ k, t.1 + 1 ≤ k → k < t.2 → isSp (bAt blk k) = false) ∧
-      (∀ k, t.1 + 1 ≤ k → k < t.2 → bAt blk k ≠ 47)) :
+      (∀ k, t.1 ≤ k → k + 1 < t.2 → bAt blk k = 47 → bAt blk (k + 1) ≠ 47)) :
     let q := skipM blk p e
     let te := tokendM blk q e
     let st := skipM blk te e

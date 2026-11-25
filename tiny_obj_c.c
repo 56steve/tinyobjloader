@@ -1163,10 +1163,36 @@ static bool tobj_handle_f_arity_top_d(tobj_builder_d *b, tobj_cursor *c) {
 /* [12] fuzz entry                                                         */
 /* ======================================================================= */
 
+typedef struct tobj_fuzz_mem_io {
+  const uint8_t *data;
+  size_t len;
+  size_t pos;
+} tobj_fuzz_mem_io;
+
+static tobj_result tobj_fuzz_mem_read(void *ud, uint8_t *dst, size_t dst_size,
+                                     size_t *bytes_read) {
+  tobj_fuzz_mem_io *m = (tobj_fuzz_mem_io *)ud;
+  if (!m->data && m->len) return TOBJ_ERR_INVALID_ARG;
+  size_t left = m->len - m->pos;
+  size_t n = left < dst_size ? left : dst_size;
+  if (n) tobj_memcpy(dst, m->data + m->pos, n);
+  m->pos += n;
+  *bytes_read = n;
+  return TOBJ_OK;
+}
+
 int tobj_fuzz_one(const uint8_t *data, size_t size) {
   tobj_scene_f s;
   tobj_load_config cfg = tobj_default_config();
-  if (tobj_load_obj_from_memory_f(&s, data, size, &cfg, NULL) == TOBJ_OK) {
+  tobj_fuzz_mem_io mem;
+  mem.data = data;
+  mem.len = size;
+  mem.pos = 0;
+  tobj_io_callbacks io;
+  io.read = tobj_fuzz_mem_read;
+  io.close = NULL;
+  io.user_data = &mem;
+  if (tobj_load_obj_from_io_f(&s, &io, &cfg, NULL) == TOBJ_OK) {
     tobj_scene_free_f(&s);
   }
   return 0;

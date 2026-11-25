@@ -85,7 +85,7 @@ def fsPts (W : Nat) (enc : Nat → Block) (fs : FullScene) : Nat × List (Nat ×
      ((3 * iv.1 + 1) * W, enc (iv.2.getD 1 0 % 18446744073709551616)),
      ((3 * iv.1 + 2) * W, enc (iv.2.getD 2 0 % 18446744073709551616))]))
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 8000000 in
 theorem fsStep_verts (fs : FullScene) (r : Rec) :
     (fsStep fs r).verts = fs.verts ++ (if r.kind % 4294967296 = 1 then
       [[r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7]] else []) := by

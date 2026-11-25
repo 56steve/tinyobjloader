@@ -41,6 +41,23 @@ static tobj_result resolver(void *ud, const char *name, tobj_mtl_source *out) {
   return TOBJ_OK; /* leaked: test tool */
 }
 
+typedef struct mem_io {
+  const uint8_t *data;
+  size_t len;
+  size_t pos;
+} mem_io;
+
+static tobj_result mem_io_read(void *ud, uint8_t *dst, size_t dst_size,
+                               size_t *bytes_read) {
+  mem_io *m = (mem_io *)ud;
+  size_t left = m->len - m->pos;
+  size_t n = left < dst_size ? left : dst_size;
+  if (n) memcpy(dst, m->data + m->pos, n);
+  m->pos += n;
+  *bytes_read = n;
+  return TOBJ_OK;
+}
+
 #define DUMP(SUF, PUT)                                                         \
   static void dump##SUF(const uint8_t *buf, size_t len, bool tri, char *dir) { \
     tobj_load_config cfg = tobj_default_config();                              \
@@ -51,7 +68,9 @@ static tobj_result resolver(void *ud, const char *name, tobj_mtl_source *out) {
     memset(&dg, 0, sizeof dg);                                                 \
     dg.on_message = on_msg;                                                    \
     tobj_scene##SUF sc;                                                        \
-    tobj_result r = tobj_load_obj_from_memory##SUF(&sc, buf, len, &cfg, &dg);  \
+    mem_io mem = {buf, len, 0};                                                \
+    tobj_io_callbacks io = {mem_io_read, NULL, &mem};                          \
+    tobj_result r = tobj_load_obj_from_io##SUF(&sc, &io, &cfg, &dg);           \
     printf("== " #SUF " tri=%d result=%d\n", (int)tri, (int)r);                \
     if (r != TOBJ_OK) return;                                                  \
     const tobj_attrib##SUF *a = &sc.attrib;                                    \

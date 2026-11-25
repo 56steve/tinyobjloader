@@ -73,16 +73,19 @@ structure FullScene where
   joints : List (Nat × Nat)
   /-- Vertex/skin-weight group records `(negative, vertex id, pair count)`. -/
   skins : List (Nat × Nat × Nat)
+  /-- Ordered original record stream, retained for order-sensitive topology
+      (shape boundaries, material changes and face/corner grouping). -/
+  stream : List Rec
   deriving DecidableEq, Repr
 
 def FullScene.empty : FullScene :=
-  ⟨[], [], [], [], [], [], [], [], [], [], [], [], []⟩
+  ⟨[], [], [], [], [], [], [], [], [], [], [], [], [], []⟩
 
 /-- Decode one record into the accumulator.  All indices are the unsigned
     representations stored in the record, matching the C side. -/
 def fsStep (fs : FullScene) (r : Rec) : FullScene :=
   let k := r.kind % 4294967296
-  match k with
+  let fs' : FullScene := match k with
   | 1 => { fs with
       verts := fs.verts ++ [[r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7]],
       vflags := fs.vflags ++ [r.code % 4294967296] }
@@ -99,6 +102,7 @@ def fsStep (fs : FullScene) (r : Rec) : FullScene :=
   | 12 => { fs with joints := fs.joints ++ [(r.i0 % 4294967296, r.d1)] }
   | 13 => { fs with skins := fs.skins ++ [(r.code % 4294967296, r.u0, r.u1)] }
   | _ => fs
+  { fs' with stream := fs.stream ++ [r] }
 
 /-- Filtered face metadata, the pure counterpart of the decoded `faces`. -/
 def faceMetas (rs : List Rec) : List FaceMeta := rs.filterMap fun r =>

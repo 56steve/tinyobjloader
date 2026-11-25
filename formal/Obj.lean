@@ -150,6 +150,7 @@ import Obj.Core.LoadFlat
 import Obj.Core.FullSceneProjection
 import Obj.Core.LoadFlatCapstone
 import Obj.Core.FullSceneTopology
+import Obj.Core.TopologyBridge
 import Obj.Core.TokenBridge
 import Obj.Core.LineBridge
 import Obj.HandleFModel
