@@ -819,7 +819,6 @@ open Obj Obj.C
 def TopoLineOK : List RawBytes → Prop
   | [] => True
   | k :: rest =>
-      k ≠ kw "vw" ∧
       (k = kw "f" → ∀ t ∈ rest, ∀ j, j + 1 < t.length → t[j]? = some 47 → t[j + 1]? ≠ some 47)
 
 theorem tokCode_zero_of_comment {k : RawBytes} (h : k.head? = some 35) : tokCode k = 0 := by
@@ -937,6 +936,24 @@ theorem recTopoRun_vwM (blk : Block) (tess : List Idx → List Tri)
         rw [hscan] at hok
         simp [hfalse] at hok
 
+theorem vwM_state_nrec (blk : Block) (p e : Nat) (σ : CSt) (hp : p ≤ e)
+    (hok : (vwM blk p e σ).1 = true) :
+    (vwM blk p e σ).2.1 = { σ with nrec := (vwM blk p e σ).2.1.nrec } := by
+  unfold vwM at hok ⊢
+  dsimp only
+  cases hscan : scanIdxM blk p e with
+  | none => simp [hscan] at hok
+  | some r =>
+      rcases r with ⟨q1, ng, mag⟩
+      simp only [hscan]
+      split
+      · have hq1 : q1 ≤ e := (scanIdxM_bounds blk p e q1 ng mag hscan hp).2.2
+        have hle := skipM_le blk q1 e hq1
+        rw [(vwLoop_props blk e (e - skipM blk q1 e) (skipM blk q1 e) σ 0 rfl hle).1]
+      · rename_i hfalse
+        rw [hscan] at hok
+        simp [hfalse] at hok
+
 end Obj.Core
 
 namespace Obj.Core
@@ -1049,6 +1066,22 @@ theorem lineM_p_eq_pM_of_kw (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat
   have hb := (kwM_p_iff blk _ _ (tokendM_ge blk _ _)).1 hkw
   have hc : kwCodeM blk (skipM blk p e) (tokendM blk (skipM blk p e) e) = 6 := by
     rw [kwCodeM_eq_tokCode blk _ _ (tokendM_ge blk _ _), hb, tokCode_eq_6]
+  unfold lineM
+  dsimp only
+  rw [if_neg hroom, if_neg hnotend, if_neg hnotcomment, hc]
+  rfl
+
+theorem lineM_vw_of_kw (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
+    (hroom : ¬ (LL < e - p ∨ 2 ^ 30 < e - p))
+    (hnotend : e ≤ skipM blk p e → False) (hnotcomment : bAt blk (skipM blk p e) ≠ 35)
+    (hkw : kwM blk Gen.literals (skipM blk p e) (tokendM blk (skipM blk p e) e) 35 2 = true) :
+    lineM blk p e σ LV LA LL =
+      if tokendM blk (skipM blk p e) e < e then
+        vwM blk (tokendM blk (skipM blk p e) e) e σ
+      else (true, σ, []) := by
+  have hb := (kwM_vw_iff blk _ _ (tokendM_ge blk _ _)).1 hkw
+  have hc : kwCodeM blk (skipM blk p e) (tokendM blk (skipM blk p e) e) = 7 := by
+    rw [kwCodeM_eq_tokCode blk _ _ (tokendM_ge blk _ _), hb, tokCode_eq_7]
   unfold lineM
   dsimp only
   rw [if_neg hroom, if_neg hnotend, if_neg hnotcomment, hc]
@@ -1574,9 +1607,32 @@ theorem lineM_topo_cons (blk : Block) (p e : Nat) (σ : CSt) (LV LA LL : Nat)
       refine ⟨rfl, ?_⟩
       rw [hfb, hprops.1]
       simpa [RecTopoRel] using hrel
-    · -- vw (excluded)
+    · -- vw
       have hkv : k = kw "vw" := (tokCode_eq_7).1 hcode_def
-      exact False.elim (hOK.1 hkv)
+      have hkw : kwM blk Gen.literals (skipM blk p e)
+          (tokendM blk (skipM blk p e) e) 35 2 = true :=
+        (kwM_vw_iff blk _ _ (tokendM_ge blk _ _)).2 (by rw [hk, hkv])
+      have hlm := lineM_vw_of_kw blk p e σ LV LA LL hroom hnotend hnotcomment hkw
+      let te := tokendM blk (skipM blk p e) e
+      have hte : te ≤ e := tokendM_le blk (skipM blk p e) e (skipM_le blk p e hp)
+      by_cases hlt : te < e
+      · rw [hlm, if_pos hlt]
+        have hokvw : (vwM blk te e σ).1 = true := by
+          have hc := hok
+          rw [hlm, if_pos hlt] at hc
+          exact hc
+        have hrun := recTopoRun_vwM blk tess te e σ a hokvw
+        rw [hrun]
+        have hfb : fbParseTokens tess fb (k :: ts) = fb := by
+          simp [fbParseTokens, hkv]
+        refine ⟨hokvw, ?_⟩
+        rw [hfb, vwM_state_nrec blk te e σ hte hokvw]
+        simpa [RecTopoRel] using hrel
+      · rw [hlm, if_neg hlt]
+        have hfb : fbParseTokens tess fb (k :: ts) = fb := by
+          simp [fbParseTokens, hkv]
+        refine ⟨rfl, ?_⟩
+        simpa [recTopoRun, hfb] using hrel
     · -- g / o
       have hkv : k = kw "g" ∨ k = kw "o" := (tokCode_eq_8).1 hcode_def
       have hkw : kwM blk Gen.literals (skipM blk p e)
@@ -1825,7 +1881,7 @@ theorem parseLoop_topo (blk : Block) (len LV LA LL i : Nat) (σ : CSt)
         have hOK := hOKhead
         rw [show tokens (bytesOf blk i e) = kw "f" :: rest by rw [htokline, hkf]] at hOK
         simp only [TopoLineOK] at hOK
-        have hfcond := hOK.2 trivial
+        have hfcond := hOK trivial
         have hte : tokendM blk (skipM blk i e) e ≤ e :=
           tokendM_le blk (skipM blk i e) e (skipM_le blk i e hie)
         have hst : skipM blk (tokendM blk (skipM blk i e) e) e ≤ e :=
