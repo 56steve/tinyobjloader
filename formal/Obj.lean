@@ -177,6 +177,7 @@ import Obj.Core.Rec
 import Obj.Core.TessInitRefine
 import Obj.Core.PolygonFullRefine
 import Obj.Core.PolygonCallerRefine
+import Obj.Core.PolygonCallerFull
 import Obj.Core.St
 import Obj.Core.Hand
 import Obj.Core.Loop
