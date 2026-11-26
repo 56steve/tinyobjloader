@@ -68,6 +68,7 @@ translator input; keep it a valid single translation unit.
 | **MTL C-core bridge** | `mtl_lineIndex_materials`, `mtl_buffer_bridge` — the material grouping produced by the C line loop (`tobj_build_line_index_core` ↦ `lineIndexAux`) is exactly the pure CR/LF-aware `parseMtlBytesCR`; composes `tobj_build_line_index_core_count` with `lineIndexAux_fold_cr` | `Obj/Core/MtlBridge.lean` |
 | **MTL typed-field model** | `MtlFields`, `ScalarVal`, `TextureSpec`, `parseTexopt`, `fieldKind`/`applyField`, `readReals`, `applyKdDefault`, `typedStep`, `decodeMtlTyped`, `decodeMtlTyped_grouping` — models `read_reals` for `Ka/Kd/Ks/Ke/Kt/Tf/Ns/Ni/d/Pr/Pm/Ps/Pc/Pcr/aniso/anisor`, `Tr` complement, `illum`, texture option scanning, and the `Kd` fallback; float parsing is a pluggable edge decoder | `Obj/MtlTyped.lean` |
 | **No-grow reserve refinement** | `tobj_vec_reserve_nogrow` — when `want ≤ cap` the generated `tobj_vec_reserve` returns true without touching memory or locals | `Obj/C/Proofs/ObjVecReserveNoGrow.lean` |
+| **Metadata-append helper** | `emit_meta_append` — one-element statement-position append into a vector held at an arbitrary builder-block field offset, with a frame condition; reusable for the `m_fv`/`m_mid`/`m_sg` appends in `emit_face_f` | `Obj/C/Proofs/ObjEmitMetaAppend.lean` |
 | **Offset-generalized vector refinements** | `tobj_vec_reserve_nogrow_at` and `tobj_vec_append_nogrow_nonnull_at` — the header may sit at any offset `vo` inside a block; cell hypotheses replace the `VecHeader`-at-zero assumption, and the append theorem includes a frame condition for all other blocks | `Obj/C/Proofs/ObjVecReserveNoGrowAt.lean`, `ObjVecAppendNoGrowNonnullAt.lean` |
 | **Vector-append refinements (no-grow)** | `tobj_vec_append_nogrow_null` and `tobj_vec_append_nogrow_nonnull` — compose `tobj_size_add`, no-grow reserve, optional `tobj_size_mul`/`tobj_memcpy`, and the final count store; both return true and leave the vector header with `count := count + n` | `Obj/C/Proofs/ObjVecAppendNoGrowNull.lean`, `ObjVecAppendNoGrowNonnull.lean` |
 | **Full polygon result-init refinement** | `tobj_tess_result_init_f_refines` — the generated `tobj_tess_result_init_f` body is four growing-prefix stores into a caller block; proven equal to one `splice rblk 0 (encodeLE 8 0 ++ encodeLE 4 0 ++ encodeLE 4 0 ++ encodeLE 4 2)`, with frame and locals postconditions | `Obj/Core/TessInitRefine.lean` |
@@ -114,7 +115,7 @@ outside the translated subset.  The old allocator-backed
 allocation-free `tobj_core_load_flat_{f,d}` entries declared in
 `tiny_obj_c.h` are the public API.
 
-Checking: `lake build` (6838 jobs), `python3 tools/c2lean.py --check` = 0, no
+Checking: `lake build` (6840 jobs), `python3 tools/c2lean.py --check` = 0, no
 `sorry`/`admit`, C suites green, `#print axioms` on the capstones and
 `parseM_topo_eq_parseObj` gives the standard three axioms.
 
