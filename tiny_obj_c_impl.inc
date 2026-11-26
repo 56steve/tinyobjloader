@@ -296,13 +296,15 @@ static bool TOBJ_T(emit_face)(TOBJ_T(tobj_builder) * b, size_t arity) {
   if (!do_tri) {
     if (b->m_idx.count + arity > b->caps.indices)
       return TOBJ_T(b_fail)(b, TOBJ_ERR_LIMIT_EXCEEDED);
-    if (!tobj_vec_append(&b->m_idx, corners, arity, b->alloc))
-      return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool idx_ok = tobj_vec_append(&b->m_idx, corners, arity, b->alloc);
+    if (!idx_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
     unsigned fv = (unsigned)tobj_size_to_int(arity);
-    if (!tobj_vec_append(&b->m_fv, &fv, 1, b->alloc) ||
-        !tobj_vec_append(&b->m_mid, &b->cur_material, 1, b->alloc) ||
-        !tobj_vec_append(&b->m_sg, &b->cur_smooth, 1, b->alloc))
-      return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool fv_ok = tobj_vec_append(&b->m_fv, &fv, 1, b->alloc);
+    if (!fv_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool mid_ok = tobj_vec_append(&b->m_mid, &b->cur_material, 1, b->alloc);
+    if (!mid_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool sg_ok = tobj_vec_append(&b->m_sg, &b->cur_smooth, 1, b->alloc);
+    if (!sg_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
     b->cur_has_prims = true;
     return true;
   }
@@ -320,14 +322,14 @@ static bool TOBJ_T(emit_face)(TOBJ_T(tobj_builder) * b, size_t arity) {
 
   uint32_t ntri = (uint32_t)(arity - 2u);
   b->tris.count = 0;
-  if (!tobj_vec_reserve(&b->tris, (size_t)ntri * 3u, b->alloc))
-    return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+  bool tris_ok = tobj_vec_reserve(&b->tris, (size_t)ntri * 3u, b->alloc);
+  if (!tris_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
   uint32_t *tri = (uint32_t *)b->tris.data;
 
   if (pos_ok) {
     b->ringpos.count = 0;
-    if (!tobj_vec_reserve(&b->ringpos, arity * 3u, b->alloc))
-      return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool ring_ok = tobj_vec_reserve(&b->ringpos, arity * 3u, b->alloc);
+    if (!ring_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
     TOBJ_REAL *rp = (TOBJ_REAL *)b->ringpos.data;
     const TOBJ_REAL *vsrc = (const TOBJ_REAL *)b->av.data;
     for (size_t k = 0; k < arity; k++) {
@@ -337,8 +339,8 @@ static bool TOBJ_T(emit_face)(TOBJ_T(tobj_builder) * b, size_t arity) {
       rp[3 * k + 2] = vsrc[3 * vi + 2];
     }
     size_t need_scratch = tobj_tess_scratch_size((uint32_t)arity);
-    if (!tobj_vec_reserve(&b->tscratch, need_scratch, b->alloc))
-      return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool scratch_ok = tobj_vec_reserve(&b->tscratch, need_scratch, b->alloc);
+    if (!scratch_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
 
     TOBJ_T(tobj_tess_desc) desc;
     tobj_memset(&desc, 0, sizeof desc);
@@ -368,8 +370,8 @@ static bool TOBJ_T(emit_face)(TOBJ_T(tobj_builder) * b, size_t arity) {
     /* Corner copy is done by the allocation-free core that is verified in
      * formal/Obj/C/Proofs/ObjEmitFace.lean (emit_face_core_f_exs). */
     bool copied;
-    if (!tobj_vec_reserve(&b->m_idx, b->m_idx.count + (size_t)ntri * 3u, b->alloc))
-      return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool idx2_ok = tobj_vec_reserve(&b->m_idx, b->m_idx.count + (size_t)ntri * 3u, b->alloc);
+    if (!idx2_ok) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
     copied = TOBJ_T(emit_face_core)(corners, tri, ntri,
                                     (tobj_index *)b->m_idx.data,
                                     &b->m_idx.count, b->m_idx.cap);
@@ -377,10 +379,12 @@ static bool TOBJ_T(emit_face)(TOBJ_T(tobj_builder) * b, size_t arity) {
   }
   for (uint32_t t = 0; t < ntri; t++) {
     unsigned fv = 3;
-    if (!tobj_vec_append(&b->m_fv, &fv, 1, b->alloc) ||
-        !tobj_vec_append(&b->m_mid, &b->cur_material, 1, b->alloc) ||
-        !tobj_vec_append(&b->m_sg, &b->cur_smooth, 1, b->alloc))
-      return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool fv_ok2 = tobj_vec_append(&b->m_fv, &fv, 1, b->alloc);
+    if (!fv_ok2) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool mid_ok2 = tobj_vec_append(&b->m_mid, &b->cur_material, 1, b->alloc);
+    if (!mid_ok2) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
+    bool sg_ok2 = tobj_vec_append(&b->m_sg, &b->cur_smooth, 1, b->alloc);
+    if (!sg_ok2) return TOBJ_T(b_fail)(b, TOBJ_ERR_ALLOC);
   }
   b->cur_has_prims = true;
   return true;

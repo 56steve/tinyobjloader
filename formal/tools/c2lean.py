@@ -240,7 +240,7 @@ WRITING = {
     "tobj_tess_polygon_core_d",
     "tobj_tess_result_init_f",
     "tobj_tess_result_init_d",
-    "tobj_size_add", "tobj_size_mul", "tobj_vec_reserve",
+    "tobj_size_add", "tobj_size_mul", "tobj_vec_reserve", "tobj_vec_append",
 }
 
 # Helpers whose writes go through caller-provided output pointers; they may
