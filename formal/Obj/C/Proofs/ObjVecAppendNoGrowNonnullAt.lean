@@ -44,6 +44,8 @@ theorem tobj_vec_append_nogrow_nonnull_at
     ∃ s', ExS Gen.prog s Gen.tobj_vec_append.body
       (.ret (some (.int IntTy.u8 1))) s' ∧
       s'.mem vv = some (Obj.C.splice vvblk (vo + 8) (encodeLE 8 want)) ∧
+      s'.mem 1204 = some (splice blk1204 0 (encodeLE 8 want)) ∧
+      s'.mem 1207 = some (splice blk1207 0 (encodeLE 8 (n * vm.elem))) ∧
       ∀ x, x ≠ vv → x ≠ 1204 → x ≠ 1207 → x ≠ db → x ≠ sb → s'.mem x = s.mem x := by
   dsimp only
   let want := vm.count + n
@@ -349,7 +351,11 @@ theorem tobj_vec_append_nogrow_nonnull_at
         · exact ExS.seq hstore hret
   · constructor
     · simp [hsFinal, want]
-    · intro x hxvv hx1204 hx1207 hxdb hxsb
-      simp [hsFinal, hs4, hCframe x hxdb, hmem3, hmemA, hx1204, hx1207, hxvv]
+    · constructor
+      · simp [hsFinal, hs4, hvv1204, Ne.symm hvv1204, hCframe 1204 (Ne.symm hdb1204), hmem3, hmemA, hMmem, want]
+      · constructor
+        · simp [hsFinal, hs4, hvv1207, Ne.symm hvv1207, hCframe 1207 (Ne.symm hdb1207), hmem3, hmemA, hMmem]
+        · intro x hxvv hx1204 hx1207 hxdb hxsb
+          simp [hsFinal, hs4, hCframe x hxdb, hmem3, hmemA, hx1204, hx1207, hxvv]
 
 end Obj.C.Proofs

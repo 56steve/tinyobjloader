@@ -11,8 +11,8 @@ namespace Obj.C.Proofs
 open Obj.C Obj
 
 theorem emit_meta_append
-    (st : State) (b a vd : Nat) (vo : Nat) (vm : VecModel) (bblk vblk sblk : Block)
-    (srcE : Expr) (srcV : Val) (sb soff : Nat) (dlocal : Nat)
+    (st : State) (b a vd : Nat) (vo : Nat) (vm : VecModel) (bblk vblk sblk blk1204 blk1207 : Block)
+    (srcE : Expr) (srcV : Val) (sb soff : Nat) (dlocal : Nat) (hdlocal : dlocal ≠ 0)
     (ha : a < 4294967295) (hvd : vd < 4294967295)
     (l0 : st.locals 0 = some (.ptr b 0))
     (hstb : st.mem b = some bblk)
@@ -37,14 +37,17 @@ theorem emit_meta_append
     (hb1204 : b ≠ 1204) (hvd1204 : vd ≠ 1204) (hsb1204 : sb ≠ 1204)
     (hb1207 : b ≠ 1207) (hvd1207 : vd ≠ 1207) (hsb1207 : sb ≠ 1207)
     (hvd_sb : vd ≠ sb) (hb_vd : b ≠ vd)
-    (h1204 : st.mem 1204 = some (encodeLE 8 0 ++ List.replicate 8 0))
-    (h1207 : st.mem 1207 = some (encodeLE 8 0 ++ List.replicate 8 0))
+    (h1204 : st.mem 1204 = some blk1204) (hl1204 : 8 ≤ blk1204.length)
+    (h1207 : st.mem 1207 = some blk1207) (hl1207 : 8 ≤ blk1207.length)
     (hro : st.ro = false) :
     ∃ st', ExS Gen.prog st
       (.call (some dlocal) Gen.fid_tobj_vec_append
         [.field (.var 0) vo, srcE, .cast IntTy.u64 (.const (.int IntTy.i32 1)),
          .load .ptr (.field (.var 0) 0)]) .normal st' ∧
       st'.mem b = some (Obj.C.splice bblk (vo + 8) (encodeLE 8 (vm.count + 1))) ∧
+      st'.mem 1204 = some (Obj.C.splice blk1204 0 (encodeLE 8 (vm.count + 1))) ∧
+      st'.mem 1207 = some (Obj.C.splice blk1207 0 (encodeLE 8 vm.elem)) ∧
+      st'.locals 0 = st.locals 0 ∧
       ∀ x, x ≠ b → x ≠ 1204 → x ≠ 1207 → x ≠ vd → x ≠ sb → st'.mem x = st.mem x := by
   have hfvo : EvE Gen.prog st (.field (.var 0) vo) (.ptr b vo) :=
     EvE.field (p := Gen.prog) (s := st) (off := vo) (r := .ptr b vo)
@@ -61,25 +64,25 @@ theorem emit_meta_append
   have helem_le : vm.elem ≤ SIZE_MAX := by
     rw [SIZE_MAX]; omega
   have hmulM : 1 * vm.elem ≤ SIZE_MAX := by simpa using helem_le
-  obtain ⟨st', hBody, hHeader, hFrame⟩ := tobj_vec_append_nogrow_nonnull_at
+  obtain ⟨st', hBody, hHeader, h1204post, h1207post, hFrame⟩ := tobj_vec_append_nogrow_nonnull_at
     (s := ⟨frameLocals Gen.tobj_vec_append.params
       [.ptr b vo, srcV, .int IntTy.u64 1, .ptr a 0], st.mem, st.ro⟩)
     (sb := sb) (soff := soff) (sblk := sblk)
-    (blk1207 := encodeLE 8 0 ++ List.replicate 8 0)
-    b vo a vd 0 1 vm bblk vblk (encodeLE 8 0 ++ List.replicate 8 0)
+    (blk1207 := blk1207)
+    b vo a vd 0 1 vm bblk vblk blk1204
     (by simp [frameLocals, Gen.tobj_vec_append, List.idxOf?, List.findIdx?, List.findIdx?.go])
     (by simp [frameLocals, Gen.tobj_vec_append, List.idxOf?, List.findIdx?, List.findIdx?.go, hsrcV])
     (by simp [frameLocals, Gen.tobj_vec_append, List.idxOf?, List.findIdx?, List.findIdx?.go])
     (by simp [frameLocals, Gen.tobj_vec_append, List.idxOf?, List.findIdx?, List.findIdx?.go])
     hstb hcapCell hcountCell helemCell hdataCell hvvlen hdataPtr
     hvd (by omega) hvmem hsrcmem hsoff
-    h1204 (by simp [h1204])
+    h1204 hl1204
     hsumM hfit (by omega) hcnt32 hcap32
-    h1207 (by simp [h1207])
+    h1207 hl1207
     hmulM helem64 hvblen (by simpa using hcaplen) (by simpa using hsrclen)
     hb1204 hvd1204 hb1207 hvd1207 hsb1204 hsb1207 (Ne.symm hvd_sb) hb_vd hro
   let stF : State := { st with mem := st'.mem, locals := st.locals.upd dlocal (.int IntTy.u8 1) }
-  refine ⟨stF, ?_, ?_, ?_⟩
+  refine ⟨stF, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · change ExS Gen.prog st
       (.call (some dlocal) Gen.fid_tobj_vec_append
         [.field (.var 0) vo, srcE, .cast IntTy.u64 (.const (.int IntTy.i32 1)),
@@ -101,6 +104,9 @@ theorem emit_meta_append
     · simp [Gen.tobj_vec_append]
     · simpa [hro, IntTy.u64] using hBody
   · simpa [stF] using hHeader
+  · simpa [stF] using h1204post
+  · simpa [stF] using h1207post
+  · simp [stF, hdlocal, Ne.symm hdlocal]
   · intro x hxb hx1204 hx1207 hxvd hxsb
     simpa [stF] using hFrame x hxb hx1204 hx1207 hxvd hxsb
 
