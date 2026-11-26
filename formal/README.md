@@ -68,6 +68,7 @@ translator input; keep it a valid single translation unit.
 | **MTL C-core bridge** | `mtl_lineIndex_materials`, `mtl_buffer_bridge` — the material grouping produced by the C line loop (`tobj_build_line_index_core` ↦ `lineIndexAux`) is exactly the pure CR/LF-aware `parseMtlBytesCR`; composes `tobj_build_line_index_core_count` with `lineIndexAux_fold_cr` | `Obj/Core/MtlBridge.lean` |
 | **MTL typed-field model** | `MtlFields`, `ScalarVal`, `TextureSpec`, `parseTexopt`, `fieldKind`/`applyField`, `readReals`, `applyKdDefault`, `typedStep`, `decodeMtlTyped`, `decodeMtlTyped_grouping` — models `read_reals` for `Ka/Kd/Ks/Ke/Kt/Tf/Ns/Ni/d/Pr/Pm/Ps/Pc/Pcr/aniso/anisor`, `Tr` complement, `illum`, texture option scanning, and the `Kd` fallback; float parsing is a pluggable edge decoder | `Obj/MtlTyped.lean` |
 | **No-grow reserve refinement** | `tobj_vec_reserve_nogrow` — when `want ≤ cap` the generated `tobj_vec_reserve` returns true without touching memory or locals | `Obj/C/Proofs/ObjVecReserveNoGrow.lean` |
+| **Fan-fallback address lemma** | `emit_face_f_fan_addr` — the generated array-index expression of `emit_face_f_loop2` evaluates to `ptr tri (12*k + 4*q)` for `q < 3`, with the `fanBlock` length bound | `Obj/C/Proofs/ObjEmitFaceFanInst.lean` |
 | **Fan-fallback loop rule** | `emit_face_f_loop2_refines` + `loop_decreasing_or_brk_post` — a decreasing-loop rule with early break and postcondition for the generated fan-fallback loop `emit_face_f_loop2`, ready to be instantiated with a `fanBlock` invariant | `Obj/C/Proofs/ObjEmitFaceFanLoop.lean` |
 | **Triangulated-path guard** | `emit_face_f_tri_guard` — the `triangulate && arity > 3` condition of `emit_face_f` evaluates to true for a builder byte `1` and `arity > 3` | `Obj/C/Proofs/ObjEmitFaceTriGuard.lean` |
 | **Triangulated-path loop building block** | `emit_face_f_loop0_invalid_first` — the vertex-validation loop of `emit_face_f` breaks in one iteration with `pos_ok = false` when the first corner has an out-of-range non-negative vertex index | `Obj/C/Proofs/ObjEmitFaceTriLoop.lean` |
@@ -120,7 +121,7 @@ outside the translated subset.  The old allocator-backed
 allocation-free `tobj_core_load_flat_{f,d}` entries declared in
 `tiny_obj_c.h` are the public API.
 
-Checking: `lake build` (6848 jobs), `python3 tools/c2lean.py --check` = 0, no
+Checking: `lake build` (6850 jobs), `python3 tools/c2lean.py --check` = 0, no
 `sorry`/`admit`, C suites green, `#print axioms` on the capstones and
 `parseM_topo_eq_parseObj` gives the standard three axioms.
 
