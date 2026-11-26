@@ -133,6 +133,18 @@ def indExprProg : Prog := fun f =>
 example : isOkInt (callFunc indExprProg 60 201 [.int IntTy.i8 50] memDigit) 1 = true := by
   decide +kernel
 
+/-! Translated full `tobj_tess_polygon_f`: invalid descriptor returns
+    `TOBJ_TESS_INVALID` (2) and touches only the result block. -/
+
+def memPolyDesc : Mem := fun b =>
+  if b = 20 then some (List.replicate 64 0)
+  else if b = 21 then some (List.replicate 64 0)
+  else none
+
+example : isOkInt (callFunc Gen.prog 5000 Gen.fid_tobj_tess_polygon_f
+    [.ptr 20 0, .ptr 21 0] memPolyDesc) 2 = true := by
+  decide +kernel
+
 example : isOkInt (callFuncVal Gen.prog 50
     (.int IntTy.u64 Gen.fid_tobj_is_digit) [.int IntTy.i8 50] memDigit) 1 = true := by
   decide +kernel
@@ -8290,5 +8302,6 @@ example : runIsFinite 0x7FF0000000000000 = some 0 := by decide +kernel
 example : runIsFinite 0xFFF0000000000000 = some 0 := by decide +kernel
 -- 1e308 is finite in IEEE but fails tobj_is_finite's < 1e308 test
 example : runIsFinite 9214871658872686752 = some 0 := by decide +kernel
+
 
 end Obj.Tests.ObjIsFinite
