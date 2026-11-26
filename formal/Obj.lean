@@ -110,6 +110,7 @@ import Obj.C.Proofs.ObjLineIndexStep
 import Obj.C.Proofs.ObjLineIndexCore
 import Obj.C.Proofs.ObjLineIndexPrealloc
 import Obj.C.Proofs.ObjVecReserve
+import Obj.C.Proofs.ObjVecReserveNoGrow
 import Obj.C.Proofs.ObjAlloc
 import Obj.C.Proofs.ObjHandleVTop
 import Obj.C.Proofs.ObjHandleVnVt
