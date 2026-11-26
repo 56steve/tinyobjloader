@@ -368,11 +368,14 @@ static void *tobj_vec_push(tobj_vec *v, const tobj_allocator *a) {
 static bool tobj_vec_append(tobj_vec *v, const void *src, size_t n,
                             const tobj_allocator *a) {
   size_t need;
-  if (!tobj_size_add(v->count, n, &need)) return false;
-  if (!tobj_vec_reserve(v, need, a)) return false;
+  bool add_ok = tobj_size_add(v->count, n, &need);
+  if (!add_ok) return false;
+  bool reserve_ok = tobj_vec_reserve(v, need, a);
+  if (!reserve_ok) return false;
   if (src) {
-    size_t bytes;
-    if (!tobj_size_mul(n, v->elem, &bytes)) return false;
+    size_t bytes = 0;
+    bool mul_ok = tobj_size_mul(n, v->elem, &bytes);
+    if (!mul_ok) return false;
     tobj_memcpy((unsigned char *)v->data + v->count * v->elem, src, bytes);
   }
   v->count += n;
