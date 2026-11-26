@@ -43,3 +43,11 @@ theorem emit_face_f_fan_addr
     simp [ptrAddN, hm, harith]
     simpa [harith, Nat.mul_add, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc,
       Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hbound'
+
+theorem emit_face_f_fan_store_bound {blk : Block} {ntri k q : Nat}
+    (hlen : 12 * ntri ≤ blk.length) (hk : k < ntri) (hq : q < 3) :
+    12 * k + 4 * q + 4 ≤ blk.length := by
+  have hkmul : 12 * k ≤ 12 * ntri := Nat.mul_le_mul_left 12 (Nat.le_of_lt hk)
+  omega
+
+end Obj.C.Proofs
