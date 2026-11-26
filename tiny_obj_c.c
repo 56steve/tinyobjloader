@@ -373,7 +373,7 @@ static bool tobj_vec_append(tobj_vec *v, const void *src, size_t n,
   bool reserve_ok = tobj_vec_reserve(v, need, a);
   if (!reserve_ok) return false;
   if (src) {
-    size_t bytes = 0;
+    size_t bytes;
     bool mul_ok = tobj_size_mul(n, v->elem, &bytes);
     if (!mul_ok) return false;
     tobj_memcpy((unsigned char *)v->data + v->count * v->elem, src, bytes);
