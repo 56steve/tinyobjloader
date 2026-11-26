@@ -226,22 +226,22 @@ tobj_tess_status TOBJ_TESS_T(tobj_tess_polygon)(
   uint32_t n = desc->n;
   if (n < 3) return TOBJ_TESS_INVALID;
 
-  /* reject non-finite coordinates */
-  for (uint32_t i = 0; i < 3u * n; i++) {
-    if (!tobj_is_finite((double)desc->points[i])) return TOBJ_TESS_INVALID;
-  }
-
   uint32_t tri = n - 2u;
   uint32_t need_out = tri * 3u;
   size_t need_scratch = tobj_tess_scratch_size(n);
 
-  /* Verified path: caller supplies both output and scratch buffers, so the
-   * already-proved allocation-free core computes the whole result. */
+  /* Verified path: caller supplies both output and scratch buffers. The
+   * allocation-free core validates the coordinates itself. */
   if (desc->out_indices && desc->out_cap >= need_out &&
       desc->scratch && desc->scratch_size >= need_scratch) {
     tobj_tess_status core_status =
         TOBJ_TESS_T(tobj_tess_polygon_core)(desc, result);
     return core_status;
+  }
+
+  /* reject non-finite coordinates */
+  for (uint32_t i = 0; i < 3u * n; i++) {
+    if (!tobj_is_finite((double)desc->points[i])) return TOBJ_TESS_INVALID;
   }
 
   /* resolve output buffer */
