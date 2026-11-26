@@ -31,16 +31,14 @@ theorem tobj_tess_polygon_f_caller_refines
     (hdb32 : db < 4294967295) (hrb32 : rb < 4294967295)
     (hne : db ≠ rb) (hpbrb : pb ≠ rb) (hsbrb : sb ≠ rb)
     (hobsb : ob ≠ sb) (hdbsb : db ≠ sb) (hpbsb : pb ≠ sb)
-    (hcore : ∃ sc', ExS Gen.prog
+    (sc' : State)
+    (hcore : ExS Gen.prog
       ⟨frameLocals Gen.tobj_tess_polygon_core_f.params [.ptr db 0, .ptr rb 0],
         m.upd rb (splice rblk 0
           (encodeLE 8 0 ++ encodeLE 4 0 ++ encodeLE 4 0 ++ encodeLE 4 2)), false⟩
       Gen.tobj_tess_polygon_core_f.body (.ret (some (.int IntTy.u32 st))) sc') :
-    let L := frameLocals Gen.tobj_tess_polygon_f.params [.ptr db 0, .ptr rb 0]
-    let s : State := ⟨L, m, false⟩
-    ∃ s', ExS Gen.prog s Gen.tobj_tess_polygon_f.body
-      (.ret (some (.int IntTy.u32 st))) s' := by
-  dsimp only
+    ∃ s', ExS Gen.prog ⟨frameLocals Gen.tobj_tess_polygon_f.params [.ptr db 0, .ptr rb 0], m, false⟩
+      Gen.tobj_tess_polygon_f.body (.ret (some (.int IntTy.u32 st))) s' ∧ s'.mem = sc'.mem := by
   have hnnot : ¬ n < 3 := by omega
   have hn2 : 2 ≤ n := by omega
   let L := frameLocals Gen.tobj_tess_polygon_f.params [.ptr db 0, .ptr rb 0]
@@ -233,7 +231,6 @@ theorem tobj_tess_polygon_f_caller_refines
     unfold evalBin evalBinInt binInt
     simp (disch := omega) [evalBin, evalBinInt, binInt, isPtr, intOf, hcs, IntTy.u64]
     try omega
-  rcases hcore with ⟨sc', hcoreEx⟩
   have hguard : ExS Gen.prog s6
       (.ite (.land (.land (.land (.load Ty.ptr (Expr.field (.var 0) 32))
               (Expr.bin .ge (some IntTy.u32) (Expr.load (Ty.int IntTy.u32) (Expr.field (.var 0) 40)) (Expr.var 4)))
@@ -264,16 +261,16 @@ theorem tobj_tess_polygon_f_caller_refines
         exact EvArgs.nil
       · rfl
       · simp [Gen.tobj_tess_polygon_core_f]
-      · simpa [s6, s5, s4, s3, s2, bytes] using hcoreEx
+      · simpa [s6, s5, s4, s3, s2, bytes] using hcore
     have hretv : ExS Gen.prog (⟨s6.locals.upd 6 (.int IntTy.u32 st), sc'.mem, false⟩ : State)
         (.ret (some (.var 6))) (.ret (some (.int IntTy.u32 st)))
         (⟨s6.locals.upd 6 (.int IntTy.u32 st), sc'.mem, false⟩ : State) := by
       apply ExS.ret
       exact EvE.var (by simp [Locals.upd])
     exact ExS.seq hcoreCall hretv
-  refine ⟨⟨s6.locals.upd 6 (.int IntTy.u32 st), sc'.mem, false⟩, ?_⟩
+  refine ⟨⟨s6.locals.upd 6 (.int IntTy.u32 st), sc'.mem, false⟩, ?_, rfl⟩
   unfold Gen.tobj_tess_polygon_f
-  dsimp only
+  dsimp
   exact ExS.seq hinit (ExS.seq hguard0 (ExS.seq hset2 (ExS.seq hguard1
     (ExS.seq hset3 (ExS.seq hset4 (ExS.seq hscr (ExS.seq_ret hguard)))))))
 

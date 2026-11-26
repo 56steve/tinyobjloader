@@ -148,7 +148,8 @@ theorem tobj_tess_polygon_f_refines
     ∃ stF s', ExS Gen.prog
         ⟨frameLocals Gen.tobj_tess_polygon_f.params [.ptr db 0, .ptr rb 0], s.mem, false⟩
         Gen.tobj_tess_polygon_f.body (.ret (some (.int IntTy.u32 stF))) s' ∧
-      stF < 4294967296 := by
+      stF < 4294967296 ∧
+      (4 ≤ n → ∃ ts out, s'.mem ob = some out ∧ OutCells out 0 ts ∧ TessValid n ts) := by
   dsimp only
   let bytes := encodeLE 8 0 ++ encodeLE 4 0 ++ encodeLE 4 0 ++ encodeLE 4 2
   let sCore : State := ⟨frameLocals Gen.tobj_tess_polygon_core_f.params
@@ -164,9 +165,9 @@ theorem tobj_tess_polygon_f_refines
   let stF := if (!B && decide (st = 0)) then 1 else st
   have hstFlt : stF < 4294967296 := by
     dsimp [stF]; split <;> omega
-  have hcore : ∃ sc', ExS Gen.prog sCore Gen.tobj_tess_polygon_core_f.body
-      (.ret (some (.int IntTy.u32 stF))) sc' := ⟨sc', by simpa [stF, IntTy.u32] using hcoreEx⟩
-  obtain ⟨sF, Kfull, hfullproof⟩ := tobj_tess_polygon_f_caller_refines
+  have hcore : ExS Gen.prog sCore Gen.tobj_tess_polygon_core_f.body
+      (.ret (some (.int IntTy.u32 stF))) sc' := by simpa [stF, IntTy.u32] using hcoreEx
+  let res := tobj_tess_polygon_f_caller_refines
     (m := s.mem) (db := db) (rb := rb) (pb := pb) (ob := ob) (oo := oo) (sb := sb)
     (dblk := dblk) (rblk := rblk) (pblk := pblk) (sblk := sblk) (oblk := oblk)
     (n := n) (c := c) (cs := cs) (st := stF)
@@ -179,8 +180,16 @@ theorem tobj_tess_polygon_f_refines
     (hpbb := hpbb) (hob := hob) (hoo := hoo) (hsb := hsb)
     (hdb32 := hdb32) (hrb32 := hrb32) (hne := hne)
     (hpbrb := hpbrb) (hsbrb := hsbrb) (hobsb := hobsb)
-    (hdbsb := hdbsb) (hpbsb := hpbsb) (hcore := hcore)
-  refine ⟨stF, sF, ⟨Kfull, hfullproof⟩, hstFlt⟩
+    (hdbsb := hdbsb) (hpbsb := hpbsb) (sc' := sc') (hcore := hcore)
+  let sF : State := Classical.choose res
+  have hspec := Classical.choose_spec res
+  have hfullproof : ExS Gen.prog ⟨frameLocals Gen.tobj_tess_polygon_f.params [.ptr db 0, .ptr rb 0], s.mem, false⟩
+      Gen.tobj_tess_polygon_f.body (.ret (some (.int IntTy.u32 stF))) sF := hspec.1
+  have hMemF : sF.mem = sc'.mem := hspec.2
+  refine ⟨stF, sF, hfullproof, hstFlt, ?_⟩
+  intro h4n
+  obtain ⟨ts, out, hOb, hCells, hValid⟩ := hts.1 h4n
+  exact ⟨ts, out, by rw [hMemF]; exact hOb, hCells, hValid⟩
 
 
 end Obj.Core
