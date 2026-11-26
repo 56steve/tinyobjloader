@@ -67,6 +67,8 @@ translator input; keep it a valid single translation unit.
 | MTL pure loader core | `MtlMaterial`, `mtlStmt`, `mtlStep`, `decodeMtl`, `parseMtlBytes`, `parseMtlBytesCR` — `newmtl` grouping, parameter append, ignored comments/blank/prelude lines, and latest-value lookup (`get?_append`); payloads stay abstract | `Obj/Mtl.lean` |
 | **MTL C-core bridge** | `mtl_lineIndex_materials`, `mtl_buffer_bridge` — the material grouping produced by the C line loop (`tobj_build_line_index_core` ↦ `lineIndexAux`) is exactly the pure CR/LF-aware `parseMtlBytesCR`; composes `tobj_build_line_index_core_count` with `lineIndexAux_fold_cr` | `Obj/Core/MtlBridge.lean` |
 | **MTL typed-field model** | `MtlFields`, `ScalarVal`, `TextureSpec`, `parseTexopt`, `fieldKind`/`applyField`, `readReals`, `applyKdDefault`, `typedStep`, `decodeMtlTyped`, `decodeMtlTyped_grouping` — models `read_reals` for `Ka/Kd/Ks/Ke/Kt/Tf/Ns/Ni/d/Pr/Pm/Ps/Pc/Pcr/aniso/anisor`, `Tr` complement, `illum`, texture option scanning, and the `Kd` fallback; float parsing is a pluggable edge decoder | `Obj/MtlTyped.lean` |
+| **Full polygon result-init refinement** | `tobj_tess_result_init_f_refines` — the generated `tobj_tess_result_init_f` body is four growing-prefix stores into a caller block; proven equal to one `splice rblk 0 (encodeLE 8 0 ++ encodeLE 4 0 ++ encodeLE 4 0 ++ encodeLE 4 2)`, with frame and locals postconditions | `Obj/Core/TessInitRefine.lean` |
+| **Full polygon invalid-branch refinements** | `tobj_tess_polygon_f_invalid_refines` (null `points`) and `tobj_tess_polygon_f_invalid_n_refines` (`n < 3`) — compose the init-helper call with the generated early-return guards; scope is the invalid branches only, not the caller-buffer/allocator/tessellation paths | `Obj/Core/PolygonFullRefine.lean` |
 | **MTL typed C-core bridge** | `mtl_lineIndex_typed_grouping`, `mtl_lineIndex_typed_refines` — the typed fold over the C line index equals the typed fold over `splitLinesCR` and the pure `decodeMtl` grouping | `Obj/Core/MtlBridge.lean` |
 | Legacy raw topology projection | `FullScene.toShape` + `splitCorners` (raw `fv`/`idx`/`mid`/`sg` projection; no group/material resolution) | `Obj/Core/FullSceneTopology.lean` |
 | Token bridge foundation | `bytesOf`, `tokens_dropWhile_space`, `tokens_cons_nonspace` — first layer relating C byte spans to the pure `tokens` model | `Obj/Core/TokenBridge.lean` |
@@ -107,7 +109,7 @@ outside the translated subset.  The old allocator-backed
 allocation-free `tobj_core_load_flat_{f,d}` entries declared in
 `tiny_obj_c.h` are the public API.
 
-Checking: `lake build` (6820 jobs), `python3 tools/c2lean.py --check` = 0, no
+Checking: `lake build` (6824 jobs), `python3 tools/c2lean.py --check` = 0, no
 `sorry`/`admit`, C suites green, `#print axioms` on the capstones and
 `parseM_topo_eq_parseObj` gives the standard three axioms.
 
