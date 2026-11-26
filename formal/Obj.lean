@@ -111,7 +111,9 @@ import Obj.C.Proofs.ObjLineIndexCore
 import Obj.C.Proofs.ObjLineIndexPrealloc
 import Obj.C.Proofs.ObjVecReserve
 import Obj.C.Proofs.ObjVecReserveNoGrow
+import Obj.C.Proofs.ObjVecReserveNoGrowAt
 import Obj.C.Proofs.ObjVecAppendNoGrowNull
+import Obj.C.Proofs.ObjVecAppendNoGrowNonnullAt
 import Obj.C.Proofs.ObjVecAppendNoGrowNonnull
 import Obj.C.Proofs.ObjAlloc
 import Obj.C.Proofs.ObjHandleVTop
