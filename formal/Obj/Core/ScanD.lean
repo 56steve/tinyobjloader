@@ -2,6 +2,7 @@ import Obj.Core.Float2
 /-!
 # Verified core: `tobj_core_scan_double`
 -/
+set_option maxRecDepth 100000
 namespace Obj.Core
 open Obj.C
 
@@ -78,7 +79,7 @@ def infEndM (p e : Nat) : Nat :=
   if matchCiM blk Gen.literals p e 4 8 ≠ 0 then matchCiM blk Gen.literals p e 4 8
   else matchCiM blk Gen.literals p e 13 3
 
-theorem literals_len : Gen.literals.length = 58 := by decide
+theorem literals_len : Gen.literals.length = 169 := by decide
 
 include hm in
 theorem nan_end_run (hL : m 4096 = some Gen.literals) (p e : Nat) (ro : Bool) (hp : p ≤ e)

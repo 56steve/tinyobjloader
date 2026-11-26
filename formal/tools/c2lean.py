@@ -209,6 +209,7 @@ FUNCTIONS = [
     "tobj_core_load_flat_f",
     "tobj_core_load_flat_d",
     "tobj_tess_polygon_f",
+    "emit_face_f",
     "tobj_vec_append",
     "tobj_vec_reserve",
     "b_warn_f",

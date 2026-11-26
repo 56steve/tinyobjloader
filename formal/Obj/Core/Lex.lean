@@ -225,6 +225,7 @@ end
 /-- Every byte of the literal block is ASCII. -/
 def AsciiBlk (L : Block) : Prop := ∀ j, bAt L j < 128
 
+set_option maxRecDepth 100000 in
 theorem literals_ascii : AsciiBlk Gen.literals := by
   intro j
   unfold bAt
