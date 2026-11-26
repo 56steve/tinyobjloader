@@ -129,11 +129,22 @@ theorem EvE.call {f args vs fn v s'} (hargs : EvArgs p s args vs) (hf : p f = so
     simp only [evalExpr, h1 n (by omega), Res.bind_eq, Res.bind_ok, hf, hlen, ite_true]
     simp only [h2 n (by omega), Res.bind_ok]⟩
 
+/-- Expression call that may write memory; the callee inherits `s.ro`. -/
+theorem EvE.callW {f args vs fn v s'} (hargs : EvArgs p s args vs) (hf : p f = some fn)
+    (hlen : fn.params.length = vs.length)
+    (hbody : ExS p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body (.ret (some v)) s') :
+    EvE p s (.callW f args) v := by
+  obtain ⟨K1, h1⟩ := hargs
+  obtain ⟨K2, h2⟩ := hbody
+  exact ⟨max K1 K2 + 1, shift fun n hn => by
+    simp only [evalExpr, h1 n (by omega), Res.bind_eq, Res.bind_ok, hf, hlen, ite_true]
+    simp only [h2 n (by omega), Res.bind_ok]⟩
+
 /-- Indirect expression call through a function id. -/
 theorem EvE.callInd {f args vf vs t fid fn v s'} (hf : EvE p s f vf)
     (hargs : EvArgs p s args vs) (hvf : vf = .int t fid) (hfid : p fid = some fn)
     (hlen : fn.params.length = vs.length)
-    (hbody : ExS p ⟨frameLocals fn.params vs, s.mem, true⟩ fn.body (.ret (some v)) s') :
+    (hbody : ExS p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body (.ret (some v)) s') :
     EvE p s (.callInd f args) v := by
   subst vf
   obtain ⟨K1, h1⟩ := hf

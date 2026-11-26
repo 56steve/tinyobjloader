@@ -208,6 +208,17 @@ FUNCTIONS = [
     "tobj_core_faces_flat",
     "tobj_core_load_flat_f",
     "tobj_core_load_flat_d",
+    "tobj_tess_polygon_f",
+    "tobj_vec_append",
+    "tobj_vec_reserve",
+    "b_warn_f",
+    "tobj_realloc",
+    "tobj_calloc",
+    "tobj_diag_append",
+    "tobj_alloc_request_valid",
+    "tobj_alloc",
+    "tobj_free",
+    "tobj_allocator_valid",
 ]
 
 # Functions that may write memory.  A declaration initialised from one of
@@ -222,6 +233,15 @@ WRITING = {
     "tobj_core_load_flat",
     "tobj_core_parse",
     "tobj_core_face_input",
+}
+
+# Helpers whose writes go through caller-provided output pointers; they may
+# appear in expression calls, which use the new `.callW`/`.callInd` forms.
+WRITE_OK_EXPR = {
+    "b_fail_f", "b_fail_d",
+    "tobj_size_mul", "tobj_size_add", "tobj_size_to_int",
+    "tobj_vec_append", "tobj_vec_reserve", "tobj_realloc", "tobj_calloc",
+    "tobj_diag_append", "tobj_alloc", "tobj_free",
 }
 
 # String literals live in one read-only block at this index.
@@ -755,7 +775,8 @@ class FnTranslator:
         name = self.call_name(n)
         if name is not None and name in self.fids:
             fid, args = self.call_parts(n)
-            return f"(.call {fid} [{', '.join(args)}])"
+            form = ".callW" if name in WRITE_OK_EXPR else ".call"
+            return f"({form} {fid} [{', '.join(args)}])"
         fexpr = self.rvalue(n["inner"][0])
         args = [self.rvalue(x) for x in n["inner"][1:]]
         return f"(.callInd {fexpr} [{', '.join(args)}])"

@@ -190,6 +190,8 @@ inductive Expr where
   | lor (a b : Expr)
   | cond (c a b : Expr)
   | call (f : Nat) (args : List Expr)
+  /-- Expression call that may write memory (inherits the caller's `ro`). -/
+  | callW (f : Nat) (args : List Expr)
   /-- Indirect call through a `u64` function id; expression position. -/
   | callInd (f : Expr) (args : List Expr)
   /-- C `memcmp(p, q, n)`: first differing byte pair, or 0. -/
@@ -904,6 +906,17 @@ def evalExpr (p : Prog) : Nat → State → Expr → Res Val
           | .ret (some v) => .ok v
           | _ => .ub
         else .ub
+    | .callW f args => do
+      let vs ← evalArgs p fuel s args
+      match p f with
+      | none => .ub
+      | some fn =>
+        if fn.params.length = vs.length then do
+          let (o, _) ← execStmt p fuel ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body
+          match o with
+          | .ret (some v) => .ok v
+          | _ => .ub
+        else .ub
     | .callInd f args => do
       let vf ← evalExpr p fuel s f
       let vs ← evalArgs p fuel s args
@@ -913,7 +926,7 @@ def evalExpr (p : Prog) : Nat → State → Expr → Res Val
         | none => .ub
         | some fn =>
           if fn.params.length = vs.length then do
-            let (o, _) ← execStmt p fuel ⟨frameLocals fn.params vs, s.mem, true⟩ fn.body
+            let (o, _) ← execStmt p fuel ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body
             match o with
             | .ret (some v) => .ok v
             | _ => .ub

@@ -1257,6 +1257,25 @@ theorem fuel_mono (p : Prog) : ∀ k,
             | cont => simp at h3
           · simp only [hlen, ite_false] at h2
             simp at h2
+      | callW f args =>
+        simp only [evalExpr] at h ⊢
+        obtain ⟨vs, hvs, h2⟩ := bind_ok_inv h
+        rw [ihA s args vs hvs m hm]
+        cases hpf : p f with
+        | none => simp [hpf] at h2
+        | some fn =>
+          simp only [hpf] at h2 ⊢
+          by_cases hlen : fn.params.length = vs.length
+          · simp only [hlen, ite_true, Res.bind_ok, Res.bind_eq] at h2 ⊢
+            obtain ⟨⟨o1, s1⟩, he, h3⟩ := bind_ok_inv h2
+            rw [ihS ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body o1 s1 he m hm]
+            cases o1 with
+            | ret vo => cases vo <;> simpa [Res.pure_eq] using h3
+            | normal => simp at h3
+            | brk => simp at h3
+            | cont => simp at h3
+          · simp only [hlen, ite_false] at h2
+            simp at h2
       | callInd f args =>
         simp only [evalExpr, Res.bind_eq, bind_ok_iff] at h ⊢
         obtain ⟨vf, hvf, h2⟩ := h
@@ -1273,7 +1292,7 @@ theorem fuel_mono (p : Prog) : ∀ k,
             by_cases hlen : fn.params.length = vs.length
             · simp only [hlen, ite_true, Res.bind_ok, Res.bind_eq] at h3 ⊢
               obtain ⟨⟨o1, s1⟩, he, h4⟩ := bind_ok_inv h3
-              rw [ihS ⟨frameLocals fn.params vs, s.mem, true⟩ fn.body o1 s1 he m hm]
+              rw [ihS ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn.body o1 s1 he m hm]
               cases o1 with
               | ret vo => cases vo <;> simpa [Res.pure_eq] using h4
               | normal => simp at h4
