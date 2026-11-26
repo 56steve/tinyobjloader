@@ -47,7 +47,8 @@ theorem emit_meta_append
       st'.mem b = some (Obj.C.splice bblk (vo + 8) (encodeLE 8 (vm.count + 1))) ∧
       st'.mem 1204 = some (Obj.C.splice blk1204 0 (encodeLE 8 (vm.count + 1))) ∧
       st'.mem 1207 = some (Obj.C.splice blk1207 0 (encodeLE 8 vm.elem)) ∧
-      st'.locals 0 = st.locals 0 ∧
+      st'.ro = st.ro ∧ st'.locals 0 = st.locals 0 ∧
+      st'.locals dlocal = some (.int IntTy.u8 1) ∧
       ∀ x, x ≠ b → x ≠ 1204 → x ≠ 1207 → x ≠ vd → x ≠ sb → st'.mem x = st.mem x := by
   have hfvo : EvE Gen.prog st (.field (.var 0) vo) (.ptr b vo) :=
     EvE.field (p := Gen.prog) (s := st) (off := vo) (r := .ptr b vo)
@@ -82,7 +83,7 @@ theorem emit_meta_append
     hmulM helem64 hvblen (by simpa using hcaplen) (by simpa using hsrclen)
     hb1204 hvd1204 hb1207 hvd1207 hsb1204 hsb1207 (Ne.symm hvd_sb) hb_vd hro
   let stF : State := { st with mem := st'.mem, locals := st.locals.upd dlocal (.int IntTy.u8 1) }
-  refine ⟨stF, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨stF, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · change ExS Gen.prog st
       (.call (some dlocal) Gen.fid_tobj_vec_append
         [.field (.var 0) vo, srcE, .cast IntTy.u64 (.const (.int IntTy.i32 1)),
@@ -106,7 +107,9 @@ theorem emit_meta_append
   · simpa [stF] using hHeader
   · simpa [stF] using h1204post
   · simpa [stF] using h1207post
+  · rfl
   · simp [stF, hdlocal, Ne.symm hdlocal]
+  · simp [stF]
   · intro x hxb hx1204 hx1207 hxvd hxsb
     simpa [stF] using hFrame x hxb hx1204 hx1207 hxvd hxsb
 
