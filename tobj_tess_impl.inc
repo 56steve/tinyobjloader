@@ -100,6 +100,15 @@ static int TOBJ_TESS_T(tobj_tess_project)(const TOBJ_TESS_REAL *pts, uint32_t n,
   return 0;
 }
 
+/* Verified-friendly result initialisation: a single zeroing call plus one
+ * typed status store, so its MiniC body refines as one simple sequence. */
+static void TOBJ_TESS_T(tobj_tess_result_init)(tobj_tess_result * r) {
+  r->indices = NULL;
+  r->num_triangles = 0;
+  r->indices_allocated = 0;
+  r->status = TOBJ_TESS_INVALID;
+}
+
 /* Verified-friendly core: caller provides output and scratch buffers. */
 static tobj_tess_status TOBJ_TESS_T(tobj_tess_polygon_core)(
     const TOBJ_TESS_T(tobj_tess_desc) * desc, tobj_tess_result *result) {
@@ -211,10 +220,7 @@ static tobj_tess_status TOBJ_TESS_T(tobj_tess_polygon_core)(
 
 tobj_tess_status TOBJ_TESS_T(tobj_tess_polygon)(
     const TOBJ_TESS_T(tobj_tess_desc) * desc, tobj_tess_result *result) {
-  result->indices = NULL;
-  result->num_triangles = 0;
-  result->indices_allocated = 0;
-  result->status = TOBJ_TESS_INVALID;
+  TOBJ_TESS_T(tobj_tess_result_init)(result);
 
   if (!desc || !desc->points) return TOBJ_TESS_INVALID;
   uint32_t n = desc->n;
