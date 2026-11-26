@@ -233,6 +233,16 @@ tobj_tess_status TOBJ_TESS_T(tobj_tess_polygon)(
 
   uint32_t tri = n - 2u;
   uint32_t need_out = tri * 3u;
+  size_t need_scratch = tobj_tess_scratch_size(n);
+
+  /* Verified path: caller supplies both output and scratch buffers, so the
+   * already-proved allocation-free core computes the whole result. */
+  if (desc->out_indices && desc->out_cap >= need_out &&
+      desc->scratch && desc->scratch_size >= need_scratch) {
+    tobj_tess_status core_status =
+        TOBJ_TESS_T(tobj_tess_polygon_core)(desc, result);
+    return core_status;
+  }
 
   /* resolve output buffer */
   uint32_t *out = NULL;
@@ -253,7 +263,6 @@ tobj_tess_status TOBJ_TESS_T(tobj_tess_polygon)(
   }
 
   /* resolve scratch */
-  size_t need_scratch = tobj_tess_scratch_size(n);
   void *scratch = NULL;
   int scratch_alloc = 0;
   unsigned char stackbuf[TOBJ_TESS_STACK_BYTES];

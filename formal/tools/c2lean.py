@@ -236,6 +236,10 @@ WRITING = {
     "tobj_core_load_flat",
     "tobj_core_parse",
     "tobj_core_face_input",
+    "tobj_tess_polygon_core_f",
+    "tobj_tess_polygon_core_d",
+    "tobj_tess_result_init_f",
+    "tobj_tess_result_init_d",
 }
 
 # Helpers whose writes go through caller-provided output pointers; they may
