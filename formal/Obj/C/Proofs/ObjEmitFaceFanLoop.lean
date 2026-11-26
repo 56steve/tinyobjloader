@@ -1,4 +1,6 @@
 import Obj.C.Proofs.ObjTessFan
+import Obj.C.Proofs.ObjEmitFace
+import Obj.Core.Mem
 open Obj.C Obj
 namespace Obj.C.Proofs
 
