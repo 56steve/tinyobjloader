@@ -5,13 +5,13 @@ open Obj.C Obj
 namespace Obj.C.Proofs
 
 theorem emit_face_f_fan_addr
-    (s : State) (tri ntri k q : Nat) (triBlk : Block)
+    (s : State) (tri ntri k q : Nat) (blk : Block)
     (h15 : s.locals 15 = some (.ptr tri 0))
     (h25 : s.locals 25 = some (.int IntTy.u32 k))
-    (hm : s.mem tri = some (fanBlock triBlk 0 k))
+    (hm : s.mem tri = some blk)
     (hk : k ≤ ntri) (hklt : k < ntri) (hq : q < 3)
     (hntri : ntri < 4294967296) (h3ntri : 3 * ntri < 4294967296)
-    (hlen : 12 * ntri ≤ triBlk.length) :
+    (hlen : 12 * ntri ≤ blk.length) :
     EvE Gen.prog s (.index (.var 15) (.bin .add (some IntTy.u32)
       (.bin .mul (some IntTy.u32) (.cast IntTy.u32 (.const (.int IntTy.i32 3))) (.var 25))
       (.cast IntTy.u32 (.const (.int IntTy.i32 q)))) 4)
@@ -38,9 +38,8 @@ theorem emit_face_f_fan_addr
     · simpa [evalBin, u32, IntTy.u32, Nat.mul_add, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc, Nat.mod_eq_of_lt haddbound]
         using (u32_add_val (3 * k) q haddbound)
   · have harith : (q + k * 3) * 4 = q * 4 + k * 12 := by omega
-    have hbound : 12 * k + 4 * q + 4 ≤ triBlk.length := by omega
-    have hbound' : q * 4 + k * 12 ≤ triBlk.length := by omega
+    have hbound : 12 * k + 4 * q + 4 ≤ blk.length := by omega
+    have hbound' : q * 4 + k * 12 ≤ blk.length := by omega
     simp [ptrAddN, hm, harith]
-    rw [fanBlock_length triBlk 0 k (by omega)]
     simpa [harith, Nat.mul_add, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc,
       Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hbound'
