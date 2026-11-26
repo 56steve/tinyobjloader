@@ -122,6 +122,7 @@ import Obj.C.Proofs.ObjEmitFaceFanLoop
 import Obj.C.Proofs.ObjEmitFaceFanInst
 import Obj.C.Proofs.ObjEmitFaceFanFull
 import Obj.C.Proofs.ObjEmitFaceMetaIter
+import Obj.C.Proofs.ObjPolyAllocFail
 import Obj.C.Proofs.ObjVecAppendNoGrowNonnull
 import Obj.C.Proofs.ObjAlloc
 import Obj.C.Proofs.ObjHandleVTop
