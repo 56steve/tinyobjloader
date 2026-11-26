@@ -118,6 +118,7 @@ import Obj.C.Proofs.ObjEmitMetaAppend
 import Obj.C.Proofs.ObjEmitFaceFull
 import Obj.C.Proofs.ObjEmitFaceTriLoop
 import Obj.C.Proofs.ObjEmitFaceTriGuard
+import Obj.C.Proofs.ObjEmitFaceFanLoop
 import Obj.C.Proofs.ObjVecAppendNoGrowNonnull
 import Obj.C.Proofs.ObjAlloc
 import Obj.C.Proofs.ObjHandleVTop
