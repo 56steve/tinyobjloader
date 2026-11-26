@@ -68,6 +68,7 @@ translator input; keep it a valid single translation unit.
 | **MTL C-core bridge** | `mtl_lineIndex_materials`, `mtl_buffer_bridge` — the material grouping produced by the C line loop (`tobj_build_line_index_core` ↦ `lineIndexAux`) is exactly the pure CR/LF-aware `parseMtlBytesCR`; composes `tobj_build_line_index_core_count` with `lineIndexAux_fold_cr` | `Obj/Core/MtlBridge.lean` |
 | **MTL typed-field model** | `MtlFields`, `ScalarVal`, `TextureSpec`, `parseTexopt`, `fieldKind`/`applyField`, `readReals`, `applyKdDefault`, `typedStep`, `decodeMtlTyped`, `decodeMtlTyped_grouping` — models `read_reals` for `Ka/Kd/Ks/Ke/Kt/Tf/Ns/Ni/d/Pr/Pm/Ps/Pc/Pcr/aniso/anisor`, `Tr` complement, `illum`, texture option scanning, and the `Kd` fallback; float parsing is a pluggable edge decoder | `Obj/MtlTyped.lean` |
 | **Full polygon result-init refinement** | `tobj_tess_result_init_f_refines` — the generated `tobj_tess_result_init_f` body is four growing-prefix stores into a caller block; proven equal to one `splice rblk 0 (encodeLE 8 0 ++ encodeLE 4 0 ++ encodeLE 4 0 ++ encodeLE 4 2)`, with frame and locals postconditions | `Obj/Core/TessInitRefine.lean` |
+| **Self-contained full polygon refinement** | `tobj_tess_polygon_f_refines` — applies `core_f_polygon_refines` to discharge the core execution of `tobj_tess_polygon_f_caller_refines`; yields the full-body status and `st < 2^32` for the caller-provided out/scratch path | `Obj/Core/PolygonCallerFull.lean` |
 | **Full polygon caller-buffer refinement** | `tobj_tess_polygon_f_caller_refines` — composes the generated prefix (init helper, descriptor guards, field loads, scratch-size call, caller-buffer guard) with a supplied core execution proof; the `hcore` hypothesis is discharged by `core_f_polygon_refines` for each n branch | `Obj/Core/PolygonCallerRefine.lean` |
 | **Full polygon invalid-branch refinements** | `tobj_tess_polygon_f_invalid_refines` (null `points`) and `tobj_tess_polygon_f_invalid_n_refines` (`n < 3`) — compose the init-helper call with the generated early-return guards; scope is the invalid branches only, not the caller-buffer/allocator/tessellation paths | `Obj/Core/PolygonFullRefine.lean` |
 | **MTL typed C-core bridge** | `mtl_lineIndex_typed_grouping`, `mtl_lineIndex_typed_refines` — the typed fold over the C line index equals the typed fold over `splitLinesCR` and the pure `decodeMtl` grouping | `Obj/Core/MtlBridge.lean` |
@@ -110,7 +111,7 @@ outside the translated subset.  The old allocator-backed
 allocation-free `tobj_core_load_flat_{f,d}` entries declared in
 `tiny_obj_c.h` are the public API.
 
-Checking: `lake build` (6826 jobs), `python3 tools/c2lean.py --check` = 0, no
+Checking: `lake build` (6828 jobs), `python3 tools/c2lean.py --check` = 0, no
 `sorry`/`admit`, C suites green, `#print axioms` on the capstones and
 `parseM_topo_eq_parseObj` gives the standard three axioms.
 
