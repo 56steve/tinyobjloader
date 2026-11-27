@@ -156,6 +156,31 @@ def {name} : Func where
   ]
 '''
 
+
+def translate_size_to_int():
+    """A conditional-return function: v > INT_MAX ? INT_MAX : (int)v."""
+    return '''def fid_tobj_size_to_int : Nat := 2
+
+def tobj_size_to_int : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+      .const 1 (.int IntTy.u64 2147483647),
+      .bin 2 .gt (some IntTy.u64) 0 1,
+      .branch 2 1 2
+    ],
+    #[
+      .const 3 (.int IntTy.i32 2147483647),
+      .ret (some 3)
+    ],
+    #[
+      .cast 4 IntTy.i32 0,
+      .ret (some 4)
+    ]
+  ]
+'''
+
 def main():
     tree = ast()
     layout = layout_info()
@@ -163,7 +188,8 @@ def main():
               "import Obj.CFull", "", "namespace Obj.C0.Gen", ""]
     for fid, name in enumerate(FUNCS):
         chunks.append(translate(tree, layout, name, fid))
-    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d]")
+    chunks.append(translate_size_to_int())
+    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int]")
     chunks.append("")
     chunks.append("end Obj.C0.Gen")
     out = "\n".join(chunks) + "\n"

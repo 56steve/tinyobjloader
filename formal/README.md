@@ -25,7 +25,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/Polygon.lean` | `tobj_tess_polygon_f` status/result model: invalid, OOM, success, `TessValid` |
 | `Obj/Alloc.lean` | pure polygon buffer resolution, allocator/free calls, OOM and cleanup model |
 | `Obj/Extras.lean` | pure `l`/`p` topology extraction with BOM/CRLF and corner forms |
-| `Obj/C0/Generated.lean` | generated FlatC for `tobj_tess_result_init_f/d` |
+| `Obj/C0/Generated.lean` | generated FlatC for `tobj_tess_result_init_f/d` and conditional-return `tobj_size_to_int` |
 | `Obj/C0/ResultInit.lean` | raw `tobj_tess_result_init_f_refines` over the generated C0 body |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |

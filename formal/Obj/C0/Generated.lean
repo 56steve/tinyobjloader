@@ -47,6 +47,27 @@ def tobj_tess_result_init_d : Func where
     ]
   ]
 
-def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d]
+def fid_tobj_size_to_int : Nat := 2
+
+def tobj_size_to_int : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+      .const 1 (.int IntTy.u64 2147483647),
+      .bin 2 .gt (some IntTy.u64) 0 1,
+      .branch 2 1 2
+    ],
+    #[
+      .const 3 (.int IntTy.i32 2147483647),
+      .ret (some 3)
+    ],
+    #[
+      .cast 4 IntTy.i32 0,
+      .ret (some 4)
+    ]
+  ]
+
+def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int]
 
 end Obj.C0.Gen
