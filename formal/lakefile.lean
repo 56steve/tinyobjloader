@@ -1,9 +1,6 @@
 import Lake
 open Lake DSL
 
-require Mathlib from git
-  "https://github.com/leanprover-community/mathlib4" @ "master"
-
 package «obj» where
   leanOptions := #[]
 
@@ -11,11 +8,6 @@ package «obj» where
 lean_lib «Obj» where
   srcDir := "."
 
--- The inherited glTF three-way driver `CDiff.lean` (tools/cdiff*.{py,c}) refers
--- to `tg3_*` functions that no longer exist in `Obj.C.Gen`; it is kept for
--- reference but is not a build target.  The OBJ differential check is
--- `objdiff` below (tools/objdiff.sh).
-
-/-- Differential driver: pure Lean parse model vs the C loader (tests/obj_dump.c). -/
+/-- Differential driver: pure Lean parse model vs the C loader. -/
 lean_exe «objdiff» where
   root := `ObjDiff

@@ -81,14 +81,14 @@ theorem quadTris_valid (split02 : Bool) : TessValid 4 (quadTris split02) := by
   cases split02
   · refine ⟨rfl, ?_⟩
     intro t ht
-    simp only [quadTris, Bool.false_eq_true, if_false, List.mem_cons,
+    simp only [quadTris, Bool.false_eq_true, ite_false, List.mem_cons,
       List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl
     · simp
     · simp
   · refine ⟨rfl, ?_⟩
     intro t ht
-    simp only [quadTris, if_true, List.mem_cons, List.not_mem_nil,
+    simp only [quadTris, ite_true, List.mem_cons, List.not_mem_nil,
       or_false] at ht
     rcases ht with rfl | rfl
     · simp
@@ -172,7 +172,7 @@ theorem emitTris_quad02 {α : Type} (cs : List α) (d : α) (a b c e : α)
     (h0 : cs[0]? = some a) (h1 : cs[1]? = some b) (h2 : cs[2]? = some c)
     (h3 : cs[3]? = some e) :
     emitTris cs d (quadTris true) = [a, b, c, a, c, e] := by
-  simp only [quadTris, if_true, emitTris, List.flatMap_cons, List.flatMap_nil,
+  simp only [quadTris, ite_true, emitTris, List.flatMap_cons, List.flatMap_nil,
     List.append_nil]
   rw [show cs.getD 0 d = a from by simp [List.getD_eq_getElem?_getD, h0],
       show cs.getD 1 d = b from by simp [List.getD_eq_getElem?_getD, h1],
@@ -185,7 +185,7 @@ theorem emitTris_quad13 {α : Type} (cs : List α) (d : α) (a b c e : α)
     (h0 : cs[0]? = some a) (h1 : cs[1]? = some b) (h2 : cs[2]? = some c)
     (h3 : cs[3]? = some e) :
     emitTris cs d (quadTris false) = [a, b, e, b, c, e] := by
-  simp only [quadTris, Bool.false_eq_true, if_false, emitTris,
+  simp only [quadTris, Bool.false_eq_true, ite_false, emitTris,
     List.flatMap_cons, List.flatMap_nil, List.append_nil]
   rw [show cs.getD 0 d = a from by simp [List.getD_eq_getElem?_getD, h0],
       show cs.getD 1 d = b from by simp [List.getD_eq_getElem?_getD, h1],

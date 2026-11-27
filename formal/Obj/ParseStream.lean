@@ -44,12 +44,12 @@ theorem splitByGo_spec (p : Nat → Bool) (bs cur : List Nat) (acc : List (List 
   | cons c rest ih =>
     simp only [splitByGo]
     by_cases hc : p c = true
-    · simp only [if_pos hc]
+    · simp only [ite_eq_left hc]
       rw [ih [] (cur.reverse :: acc) (by simp)]
       rw [splitBy_append_sep p cur.reverse rest c (by simpa using hcur) hc]
       simp [List.reverse_cons, List.append_assoc]
     · have hcf : p c = false := by simpa using hc
-      simp only [hcf, if_false]
+      simp only [hcf]
       rw [ih (c :: cur) acc (by
         intro x hx
         simp at hx
@@ -159,7 +159,7 @@ def parseObjF (tess : List Idx → List Tri) (mats : List RawBytes) (triangulate
 /-! ### Equivalence with the specification -/
 
 def Sim (fb : FB) (b : Builder) : Prop :=
-  fb.nv = b.vs.length ∧ fb.nt = b.vts.length ∧ fb.nn = b.vns.length ∧
+  fb.nv = b.vs ∧ fb.nt = b.vts ∧ fb.nn = b.vns ∧
   b.cur.idx = fb.idxR.reverse ∧ b.cur.fv = fb.fvR.reverse ∧
   b.cur.mid = fb.midR.reverse ∧ b.cur.sg = fb.sgR.reverse ∧
   b.cur.name = fb.name ∧ fb.shapes = b.shapes ∧
@@ -191,9 +191,9 @@ theorem Sim.emitFace_sim (tess : List Idx → List Tri) (fb : FB) (b : Builder) 
   unfold fbEmitFace emitFace
   rw [h1, h13]
   by_cases hc : b.triangulate && decide (3 < cs.length)
-  · simp only [hc, if_true]
+  · simp only [hc]
     exact Sim.foldl_addFace_sim _ _ _ ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
-  · simp only [hc, if_false]
+  · simp only [hc]
     exact Sim.addFace_sim _ _ _ ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
 
 theorem Sim.handleF_sim (tess : List Idx → List Tri) (fb : FB) (b : Builder) (ts : List RawBytes)
@@ -203,9 +203,9 @@ theorem Sim.handleF_sim (tess : List Idx → List Tri) (fb : FB) (b : Builder) (
   rw [← h1, ← h2, ← h3]
   dsimp only
   by_cases hc : (ts.map fun tok => (parseCornerN tok fb.nv fb.nt fb.nn).1).length < 3
-  · simp only [hc, if_true]
+  · simp only [hc, ite_true]
     exact ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
-  · simp only [hc, if_false]
+  · simp only [hc, ite_false]
     exact Sim.emitFace_sim tess fb b _ ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
 
 theorem Sim.finalize_sim (fb : FB) (b : Builder) (h : Sim fb b) :
@@ -219,9 +219,9 @@ theorem Sim.finalize_sim (fb : FB) (b : Builder) (h : Sim fb b) :
     rw [h5, List.isEmpty_reverse]
   rw [hce]
   by_cases he : fb.fvR.isEmpty = true
-  · rw [if_pos he, if_pos he]
+  · rw [ite_eq_left he, ite_eq_left he]
     exact ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
-  · rw [if_neg he, if_neg he]
+  · rw [ite_eq_right he, ite_eq_right he]
     repeat' constructor <;>
       simp [FB.shapeOf, Shape.empty, h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13]
 
@@ -240,20 +240,20 @@ theorem Sim.setMat (fb : FB) (b : Builder) (n : Int) (h : Sim fb b) :
   rcases h with ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
   repeat' constructor <;> simp_all
 
-theorem Sim.addV (fb : FB) (b : Builder) (rest : List RawBytes) (h : Sim fb b) :
-    Sim { fb with nv := fb.nv + 1 } { b with vs := b.vs ++ [rest] } := by
+theorem Sim.addV (fb : FB) (b : Builder) (_rest : List RawBytes) (h : Sim fb b) :
+    Sim { fb with nv := fb.nv + 1 } { b with vs := b.vs + 1 } := by
   rcases h with ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
-  repeat' constructor <;> simp_all [List.length_append]
+  repeat' constructor <;> simp_all
 
-theorem Sim.addVn (fb : FB) (b : Builder) (rest : List RawBytes) (h : Sim fb b) :
-    Sim { fb with nn := fb.nn + 1 } { b with vns := b.vns ++ [rest] } := by
+theorem Sim.addVn (fb : FB) (b : Builder) (_rest : List RawBytes) (h : Sim fb b) :
+    Sim { fb with nn := fb.nn + 1 } { b with vns := b.vns + 1 } := by
   rcases h with ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
-  repeat' constructor <;> simp_all [List.length_append]
+  repeat' constructor <;> simp_all
 
-theorem Sim.addVt (fb : FB) (b : Builder) (rest : List RawBytes) (h : Sim fb b) :
-    Sim { fb with nt := fb.nt + 1 } { b with vts := b.vts ++ [rest] } := by
+theorem Sim.addVt (fb : FB) (b : Builder) (_rest : List RawBytes) (h : Sim fb b) :
+    Sim { fb with nt := fb.nt + 1 } { b with vts := b.vts + 1 } := by
   rcases h with ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
-  repeat' constructor <;> simp_all [List.length_append]
+  repeat' constructor <;> simp_all
 
 theorem Sim.parseTokens_sim (tess : List Idx → List Tri) (fb : FB) (b : Builder) (ts : List RawBytes)
     (h : Sim fb b) : Sim (fbParseTokens tess fb ts) (parseTokens tess b ts) := by
@@ -262,38 +262,36 @@ theorem Sim.parseTokens_sim (tess : List Idx → List Tri) (fb : FB) (b : Builde
   | k :: rest =>
     simp only [fbParseTokens, parseTokens]
     by_cases hv : k = kw "v"
-    · simp only [hv, if_true]
+    · simp only [hv, ite_true]
       exact Sim.addV fb b rest h
-    · simp only [hv, if_false]
+    · simp only [hv, ite_false]
       by_cases hn : k = kw "vn"
-      · simp only [hn, if_true]
+      · simp only [hn, ite_true]
         exact Sim.addVn fb b rest h
-      · simp only [hn, if_false]
+      · simp only [hn, ite_false]
         by_cases ht : k = kw "vt"
-        · simp only [ht, if_true]
+        · simp only [ht, ite_true]
           exact Sim.addVt fb b rest h
-        · simp only [ht, if_false]
+        · simp only [ht, ite_false]
           by_cases hf : k = kw "f"
-          · simp only [hf, if_true]
+          · simp only [hf, ite_true]
             exact Sim.handleF_sim tess fb b rest h
-          · simp only [hf, if_false]
+          · simp only [hf, ite_false]
             by_cases hg : k = kw "g" || k = kw "o"
-            · simp only [hg, if_true]
+            · simp only [hg, ite_true]
               exact Sim.setName _ _ _ (Sim.finalize_sim _ _ h)
-            · simp only [hg, if_false]
+            · simp only [hg]
               by_cases hs : k = kw "s"
-              · simp only [hs, if_true]
-                by_cases hrs : rest = []
-                · subst rest
-                  simpa [fbParseTokens_s_nil, parseTokens_s_nil] using h
-                · simp only [hrs, if_false]
-                  exact Sim.setSg _ _ _ h
-              · simp only [hs, if_false]
+              · simp only [hs, ite_true]
+                cases rest with
+                | nil => simpa [fbParseTokens_s_nil, parseTokens_s_nil] using h
+                | cons _ _ => exact Sim.setSg _ _ _ h
+              · simp only [hs, ite_false]
                 by_cases hm : k = kw "usemtl"
-                · simp only [hm, if_true]
+                · simp only [hm, ite_true]
                   have h12 := h.2.2.2.2.2.2.2.2.2.2.2.1
                   exact h12 ▸ Sim.setMat _ _ _ h
-                · simp only [hm, if_false]
+                · simp only [hm, ite_false]
                   exact h
 
 theorem Sim.foldl_parseTokens_sim (tess : List Idx → List Tri) (lines : List (List RawBytes))

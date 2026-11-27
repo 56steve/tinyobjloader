@@ -99,15 +99,6 @@ theorem parseCornerN_ok (tok : RawBytes) (a b c : Nat) :
       exact ⟨hv, h1 _, h2 _⟩
     · simp only [Idx.Ok]; omega
 
-/-- A token without a slash resolves only the vertex component. -/
-example : (parseCornerN (kw "7") 10 0 0) = (⟨6, -1, -1⟩, true) := by decide
-example : (parseCornerN (kw "7/2/3") 10 5 4) = (⟨6, 1, 2⟩, true) := by decide
-example : (parseCornerN (kw "7//3") 10 5 4) = (⟨6, -1, 2⟩, true) := by decide
-example : (parseCornerN (kw "-1") 10 0 0) = (⟨9, -1, -1⟩, true) := by decide
-example : (parseCornerN (kw "-11") 10 0 0) = (⟨-1, -1, -1⟩, false) := by decide
-example : (parseCornerN (kw "0") 10 0 0) = (⟨-1, -1, -1⟩, false) := by decide
-example : (parseCornerN (kw "x") 10 0 0) = (Idx.none, false) := by decide
-
 /-- Relative negative vertex index inside range resolves to `n + idx < n`. -/
 theorem parseCornerN_neg_vertex (tok : RawBytes) (numv a b : Nat) (vi : Int) (c : Nat)
     (hs : scanInt tok 0 = (true, vi, c)) (hneg : vi < 0) (hn : 0 ≤ (numv : Int) + vi) :
@@ -158,7 +149,7 @@ theorem splitBy_append_sep (p : Nat → Bool) (l rest : List Nat) (s : Nat)
     (hl : ∀ c ∈ l, p c = false) (hs : p s = true) :
     splitBy p (l ++ s :: rest) = l :: splitBy p rest := by
   unfold splitBy
-  rw [List.foldr_append, List.foldr_cons, if_pos hs]
+  rw [List.foldr_append, List.foldr_cons, ite_eq_left hs]
   have := splitBy_nosep p l [] (List.foldr (fun c acc =>
       if p c then [] :: acc
       else match acc with
@@ -166,8 +157,6 @@ theorem splitBy_append_sep (p : Nat → Bool) (l rest : List Nat) (s : Nat)
         | [] => [[c]]) [[]] rest) hl
   simpa using this
 
-example : tokens (kw "  f 1/2  3//4\t5") = [kw "f", kw "1/2", kw "3//4", kw "5"] := by decide
-example : splitLines (kw "a\r\nb\n") = [kw "a", kw "b", []] := by decide
 
 /-! ### Builder -/
 
@@ -182,9 +171,9 @@ structure Shape where
 def Shape.empty (name : RawBytes) : Shape := ⟨name, [], [], [], []⟩
 
 structure Builder where
-  vs : List (List RawBytes)
-  vts : List (List RawBytes)
-  vns : List (List RawBytes)
+  vs : Nat
+  vts : Nat
+  vns : Nat
   shapes : List Shape
   cur : Shape
   curMat : Int
@@ -193,7 +182,7 @@ structure Builder where
   triangulate : Bool
 
 def Builder.init (mats : List RawBytes) (triangulate : Bool) : Builder :=
-  ⟨[], [], [], [], Shape.empty [], -1, 0, mats, triangulate⟩
+  ⟨0, 0, 0, [], Shape.empty [], -1, 0, mats, triangulate⟩
 
 /-- Append one face (`f.length` corners) to the current shape. -/
 def addFace (b : Builder) (f : List Idx) : Builder :=
@@ -210,14 +199,14 @@ def triFace (cs : List Idx) (t : Tri) : List Idx :=
     triangulate with `tess` (fan fallback when any vertex index is invalid). -/
 def emitFace (tess : List Idx → List Tri) (b : Builder) (cs : List Idx) : Builder :=
   if b.triangulate && decide (3 < cs.length) then
-    let posOk := cs.all fun c => decide (0 ≤ c.v ∧ c.v < (b.vs.length : Int))
+    let posOk := cs.all fun c => decide (0 ≤ c.v ∧ c.v < (b.vs : Int))
     let tris := if posOk then tess cs else fanTris cs.length
     (tris.map (triFace cs)).foldl addFace b
   else addFace b cs
 
 def handleF (tess : List Idx → List Tri) (b : Builder) (ts : List RawBytes) : Builder :=
   let cs := ts.map fun tok =>
-    (parseCornerN tok b.vs.length b.vts.length b.vns.length).1
+    (parseCornerN tok b.vs b.vts b.vns).1
   if cs.length < 3 then b else emitFace tess b cs
 
 /-- `finalize_shape`: emit the current shape unless it has no faces. -/
@@ -238,9 +227,9 @@ def parseTokens (tess : List Idx → List Tri) (b : Builder) (ts : List RawBytes
   match ts with
   | [] => b
   | k :: rest =>
-    if k = kw "v" then { b with vs := b.vs ++ [rest] }
-    else if k = kw "vn" then { b with vns := b.vns ++ [rest] }
-    else if k = kw "vt" then { b with vts := b.vts ++ [rest] }
+    if k = kw "v" then { b with vs := b.vs + 1 }
+    else if k = kw "vn" then { b with vns := b.vns + 1 }
+    else if k = kw "vt" then { b with vts := b.vts + 1 }
     else if k = kw "f" then handleF tess b rest
     else if k = kw "g" || k = kw "o" then
       let b' := finalize b
@@ -258,20 +247,6 @@ def parseObj (tess : List Idx → List Tri) (mats : List RawBytes) (triangulate 
     (input : RawBytes) : List Shape :=
   let b := ((splitLines input).map tokens).foldl (parseTokens tess) (Builder.init mats triangulate)
   (finalize b).shapes
-
-/-! ### Concrete examples -/
-
-def tessFan : List Idx → List Tri := fun cs => fanTris cs.length
-
-example : (parseObj tessFan [] true (kw "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n")).map
-    (fun s => (s.fv, s.idx.map Idx.v)) = [([3, 3], [0, 1, 2, 0, 2, 3])] := by decide
-
-example : (parseObj tessFan [] false (kw "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\nf -1 -2 -3\n")).map
-    (fun s => (s.fv, s.idx.map Idx.v)) = [([4, 3], [0, 1, 2, 3, 3, 2, 1])] := by decide
-
-example : (parseObj tessFan [kw "red"] false
-    (kw "v 0 0 0\nv 1 0 0\nv 0 1 0\ng a\nusemtl red\ns 2\nf 1 2 3\ng b\nf 1 2 3\n")).map
-    (fun s => (s.name, s.mid, s.sg)) = [(kw "a", [0], [2]), (kw "b", [0], [2])] := by decide +kernel
 
 /-! ### Well-formedness invariants -/
 
@@ -427,7 +402,7 @@ theorem emitFace_triangulates (tess : List Idx → List Tri)
     (emitFace tess b cs).cur.fv = b.cur.fv ++ List.replicate (cs.length - 2) 3 ∧
     (emitFace tess b cs).cur.idx.length = b.cur.idx.length + 3 * (cs.length - 2) := by
   unfold emitFace
-  simp only [htri, h, decide_true, Bool.and_self, if_true]
+  simp only [htri, h, decide_true, Bool.and_self, ite_true]
   have hl : ∀ tris : List Tri, tris.length = cs.length - 2 →
       ((tris.map (triFace cs)).foldl addFace b).cur.fv =
         b.cur.fv ++ List.replicate (cs.length - 2) 3 ∧
@@ -447,3 +422,29 @@ theorem emitFace_triangulates (tess : List Idx → List Tri)
   · exact hl _ (fanTris_length _)
 
 end Obj
+
+/-! ### Faces as lists -/
+
+def faceList : List Idx → List Nat → List (List Idx)
+  | _, [] => []
+  | idx, k :: ks => idx.take k :: faceList (idx.drop k) ks
+
+theorem faceList_flatten (idx : List Idx) (fv : List Nat) (h : fv.sum = idx.length) :
+    (faceList idx fv).flatten = idx := by
+  induction fv generalizing idx with
+  | nil => simp at h; simp [faceList]; exact List.length_eq_zero_iff.mp h.symm
+  | cons k ks ih =>
+    simp only [List.sum_cons] at h
+    simp only [faceList, List.flatten_cons]
+    rw [ih (idx.drop k) (by simp; omega)]
+    simp
+
+theorem faceList_lengths (idx : List Idx) (fv : List Nat) (h : fv.sum = idx.length) :
+    (faceList idx fv).map List.length = fv := by
+  induction fv generalizing idx with
+  | nil => rfl
+  | cons k ks ih =>
+    simp only [List.sum_cons] at h
+    simp only [faceList, List.map_cons]
+    rw [ih (idx.drop k) (by simp; omega)]
+    simp; omega

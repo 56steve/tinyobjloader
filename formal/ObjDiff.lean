@@ -13,7 +13,7 @@ open Obj
 def showIdx (i : Idx) : String :=
   s!"{i.v}/{i.t}/{i.n}"
 
-def bytesToString (bs : List Nat) : String := String.mk (bs.map Char.ofNat)
+def bytesToString (bs : List Nat) : String := String.ofList (bs.map Char.ofNat)
 
 def dumpShape (s : Shape) : String :=
   let faces := faceList s.idx s.fv
