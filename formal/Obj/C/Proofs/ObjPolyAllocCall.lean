@@ -20,7 +20,7 @@ theorem poly_alloc_call_refines
     (harg1 : EvE Gen.prog s aexpr1 a1) (harg2 : EvE Gen.prog s aexpr2 a2)
     (halloc : AllocOK Gen.prog s fid [a1, a2] v) :
     ∃ sf : State, ExS Gen.prog s (.set 8 (.callInd fexpr [aexpr1, aexpr2])) .normal sf ∧
-      sf.locals 8 = some v ∧ sf.mem = s.mem := by
+      sf.locals 8 = some v ∧ sf.locals = s.locals.upd 8 v ∧ sf.mem = s.mem ∧ sf.ro = s.ro := by
   obtain ⟨fn, hfn, hlen, sf0, hbody⟩ := halloc
   let sf : State := ⟨s.locals.upd 8 v, s.mem, s.ro⟩
   have hcall : EvE Gen.prog s (.callInd fexpr [aexpr1, aexpr2]) v := by
@@ -33,6 +33,6 @@ theorem poly_alloc_call_refines
     · exact hfn
     · exact hlen
     · simpa [sf, hfn] using hbody
-  refine ⟨sf, ExS.set hcall, by simp [sf], by simp [sf]⟩
+  refine ⟨sf, ExS.set hcall, by simp [sf], by simp [sf], by simp [sf], by simp [sf]⟩
 
 end Obj.C.Proofs
