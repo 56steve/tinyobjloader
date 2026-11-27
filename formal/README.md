@@ -74,6 +74,7 @@ translator input; keep it a valid single translation unit.
 | **Polygon allocator-failure suffix** | `poly_alloc_fail_tail_refines` — the status store and `return 3` suffix used by the allocator/OOM branches of `tobj_tess_polygon_f` | `Obj/C/Proofs/ObjPolyAllocFail.lean` |
 | **Metadata-loop iteration** | `emit_face_f_meta_iter_refines` — one guarded iteration of `emit_face_f_loop3`: scratch store and the three result-appending calls, composed into `emitFaceMetaBody` | `Obj/C/Proofs/ObjEmitFaceMetaInstant.lean` |
 | **Metadata scratch store** | `emit_face_f_meta_scratch_store` — the `fv = 3` store into scratch block 1029 at each metadata-loop iteration, with exact `encodeLE 4 3` postcondition | `Obj/C/Proofs/ObjEmitFaceMetaIter.lean` |
+| **Fan phase** | `emit_face_f_fan_phase_refines` — composes result-count set, triangle-pointer load, fan counter init and the fan loop | `Obj/C/Proofs/ObjEmitFaceFanPhase.lean` |
 | **Success suffix** | `emit_face_f_success_suffix_refines` — composes the `cur_has_prims` store with the final `return 1` | `Obj/C/Proofs/ObjEmitFaceSuffix.lean` |
 | **Final return** | `emit_face_f_final_ret_refines` — the `return 1` expression used by both success branches | `Obj/C/Proofs/ObjEmitFaceFinalRet.lean` |
 | **Fan-loop init** | `emit_face_f_set25_refines` — initializes the fan-fallback loop counter (local 25) to zero | `Obj/C/Proofs/ObjEmitFaceSet25.lean` |

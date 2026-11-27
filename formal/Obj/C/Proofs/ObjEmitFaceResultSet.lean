@@ -9,9 +9,12 @@ theorem emit_face_f_result_ntri_set_refines
     (hntri : ntri < 4294967296) :
     ∃ s', ExS Gen.prog s
       (.set 13 (.load (Ty.int IntTy.u32) (.field (.const (.ptr 1024 0)) 8)))
-      .normal s' ∧ s'.locals 13 = some (.int IntTy.u32 ntri) := by
+      .normal s' ∧ s'.locals 13 = some (.int IntTy.u32 ntri) ∧
+      s'.locals = s.locals.upd 13 (.int IntTy.u32 ntri) ∧ s'.mem = s.mem ∧ s'.ro = s.ro := by
   have hload := emit_face_f_result_ntri_load s blk ntri hm hlen hcell hntri
-  exact ⟨{ s with locals := s.locals.upd 13 (.int IntTy.u32 ntri) },
-    ExS.set hload, by simp [Locals.upd]⟩
+  refine ⟨{ s with locals := s.locals.upd 13 (.int IntTy.u32 ntri) },
+    ExS.set hload, ?_, ?_, rfl, rfl⟩
+  · simp [Locals.upd]
+  · rfl
 
 end Obj.C.Proofs
