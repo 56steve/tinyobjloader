@@ -85,7 +85,8 @@ theorem emit_face_f_tri_prefix6_refines
              .cast ⟨64, false⟩ (.const (.int ⟨32, true⟩ 1)), .load .ptr (.field (.var 0) 0)])
           (.ite (.un .lnot ⟨32, true⟩ (.var 8))
             (.ret (some (.callW 21 [(.var 0), (.cast ⟨32, false⟩ (.const (.int ⟨32, true⟩ 2)))]))) .skip))))
-      .normal sF := by
+      .normal sF ∧ sF.locals 0 = some (.ptr b 0) ∧
+      sF.locals 1 = some (.int ⟨64, false⟩ arity) ∧ sF.ro = s.ro := by
   let p5res := emit_face_f_tri_prefix5_refines
     s b cb vi a arity count cap bblk l0 l1 hm hblen htri hcorners halloc hdata
     hcountCell hcapCell hlim h1005 harity haritylt harity31 hcountlt hcaplt
@@ -139,6 +140,12 @@ theorem emit_face_f_tri_prefix6_refines
         (.ite (.un .lnot ⟨32, true⟩ (.var 8))
           (.ret (some (.callW 21 [(.var 0), (.cast ⟨32, false⟩ (.const (.int ⟨32, true⟩ 2)))]))) .skip))
       .normal s8 := ExS.seq hcall8 (ExS.ite hnot8 (bc := false) (by simp [truthy, boolVal]) ExS.skip)
-  exact ⟨s8, ExS.seq hp5.1 (ExS.seq hmidEx hsgEx)⟩
+  refine ⟨s8, ExS.seq hp5.1 (ExS.seq hmidEx hsgEx), ?_, ?_, ?_⟩
+  · rw [hp8.2.2.1, hp7.2.2.1]
+    simpa using hl0_5
+  · rw [hp8.2.2.1, hp7.2.2.1]
+    simpa using hl1_5
+  · rw [hp8.2.2.2, hp7.2.2.2]
+    exact hro5
 
 end Obj.C.Proofs
