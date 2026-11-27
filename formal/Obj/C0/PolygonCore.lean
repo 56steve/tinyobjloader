@@ -1,5 +1,6 @@
 import Obj.C0.WorkBind
 import Obj.C0.FiniteScanLoop
+import Obj.C0.FiniteScanFail
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -1176,5 +1177,28 @@ theorem polygon_core_scan_dispatch_failure
     · simp [Memory.truthy]
   simp [polygonCoreScanDispatch]
   exact RunsCall.step hcall (RunsCall.stop hbr (by simp))
+
+
+theorem polygon_core_scan_failure_dispatch_refines
+    (s : State) (pb po n : Nat) (P : Block) (j : Nat)
+    (h3 : s.locals 3 = some (.ptr pb po))
+    (h5 : s.locals 5 = some (.int IntTy.u32 n))
+    (hn32 : n < 2 ^ 32)
+    (hP : s.mem pb = some P)
+    (hlen : po + 4 * scanLimit n ≤ P.length)
+    (hj : j < scanLimit n)
+    (hfinj : pointFinite P po j = false)
+    (hall : ∀ i, i < j → pointFinite P po i = true)
+    (hro : s.ro = false) :
+    let sCall := { s with locals := s.locals.upd 37 (.int IntTy.i32 0) }
+    RunsCall prog s polygonCoreScanDispatch.toList (.jump 7) sCall := by
+  dsimp only
+  let sCall : State := { s with locals := s.locals.upd 37 (.int IntTy.i32 0) }
+  have hcall : StepCall prog s (.call (some 37) 11 #[3, 5]) .normal sCall := by
+    simpa [sCall] using
+      tobj_tess_finite_scan_fail_call_summary s 37 3 5 pb po n P j
+        (readArgs_pair h3 h5) hn32 hP hlen hj hfinj hall hro
+  exact polygon_core_scan_dispatch_failure s sCall hcall
+    (by simp [sCall, Locals.upd])
 
 end Obj.C0

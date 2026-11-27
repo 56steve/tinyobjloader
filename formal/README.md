@@ -37,7 +37,8 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/Dabs.lean` | raw `tobj_dabs_refines` over the new f64 compare/neg semantics |
 | `Obj/C0/IsFinite.lean` | raw `tobj_is_finite_refines` with a dabs call and f64 compare |
 | `Obj/C0/FiniteScan.lean` | generated `3*n` finite scan plus raw per-iteration block refinements |
-| `Obj/C0/FiniteScanLoop.lean` | `ScanLoop` runner, loop soundness, full finite-scan completion, and call summary |
+| `Obj/C0/FiniteScanLoop.lean` | `ScanLoop` runner and full finite-scan success completion |
+| `Obj/C0/FiniteScanFail.lean` | `ScanFail` relation, first-non-finite witness, and failure call summary |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
 | `Obj/C0/PolygonCore.lean` | core-prefix early returns, scratch/bind setup, projection arguments, plus a scan-inserted core variant and success/failure dispatch |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
@@ -60,7 +61,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 107 build jobs including the `objdiff` executable;
+- 110 build jobs including the `objdiff` executable;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS under the 4 GiB cap;
 - no swap.
@@ -122,6 +123,8 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.polygon_core_finite_scan_call
 #print axioms Obj.C0.polygon_core_scan_dispatch_success
 #print axioms Obj.C0.polygon_core_scan_dispatch_failure
+#print axioms Obj.C0.tobj_tess_finite_scan_fail_refines
+#print axioms Obj.C0.polygon_core_scan_failure_dispatch_refines
 #print axioms Obj.C0.tobj_tess_work_bind_call_summary
 ```
 
