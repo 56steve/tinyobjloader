@@ -39,7 +39,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/FiniteScan.lean` | generated `3*n` finite scan plus raw per-iteration block refinements |
 | `Obj/C0/FiniteScanLoop.lean` | `ScanLoop` runner, loop soundness, full finite-scan completion, and call summary |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
-| `Obj/C0/PolygonCore.lean` | raw core-prefix early returns, scratch setup, `tobj_tess_work_bind` call, and projection argument marshalling |
+| `Obj/C0/PolygonCore.lean` | core-prefix early returns, scratch/bind setup, projection arguments, plus a scan-inserted core variant and success/failure dispatch |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
@@ -120,6 +120,8 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.scan_loop_sound
 #print axioms Obj.C0.tobj_tess_finite_scan_refines
 #print axioms Obj.C0.polygon_core_finite_scan_call
+#print axioms Obj.C0.polygon_core_scan_dispatch_success
+#print axioms Obj.C0.polygon_core_scan_dispatch_failure
 #print axioms Obj.C0.tobj_tess_work_bind_call_summary
 ```
 

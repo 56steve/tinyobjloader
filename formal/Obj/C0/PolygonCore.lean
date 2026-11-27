@@ -1132,4 +1132,49 @@ theorem polygon_core_finite_scan_call
   exact tobj_tess_finite_scan_call_summary s dst 3 5 pb po n P
     (readArgs_pair h3 h5) hn32 hP hlen hall hro
 
+
+def polygonCoreStepBlock2 : Array Instr :=
+  #[.field 4 0 8,
+    .load 5 (.int IntTy.u32) 4,
+    .const 6 (.int IntTy.u32 3),
+    .bin 7 .lt (some IntTy.u32) 5 6,
+    .branch 7 7 11]
+
+def polygonCoreScanDispatch : Array Instr :=
+  #[.call (some 37) 11 #[3, 5],
+    .branch 37 3 7]
+
+/-- A core variant with the finite scan inserted between the `n < 3` test and
+    the output/scratch checks. -/
+def polygonCoreScanPrefix : Func :=
+  { polygonCorePrefix with
+    blocks := (polygonCorePrefix.blocks.set! 2 polygonCoreStepBlock2).push
+      polygonCoreScanDispatch }
+
+theorem polygon_core_scan_dispatch_success
+    (s sCall : State)
+    (hcall : StepCall prog s (.call (some 37) 11 #[3, 5]) .normal sCall)
+    (h37 : sCall.locals 37 = some (.int IntTy.i32 1)) :
+    RunsCall prog s polygonCoreScanDispatch.toList (.jump 3) sCall := by
+  have hbr : StepCall prog sCall (.branch 37 3 7) (.jump 3) sCall := by
+    apply StepCall.lift
+    apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+    · exact h37
+    · simp [Memory.truthy]
+  simp [polygonCoreScanDispatch]
+  exact RunsCall.step hcall (RunsCall.stop hbr (by simp))
+
+theorem polygon_core_scan_dispatch_failure
+    (s sCall : State)
+    (hcall : StepCall prog s (.call (some 37) 11 #[3, 5]) .normal sCall)
+    (h37 : sCall.locals 37 = some (.int IntTy.i32 0)) :
+    RunsCall prog s polygonCoreScanDispatch.toList (.jump 7) sCall := by
+  have hbr : StepCall prog sCall (.branch 37 3 7) (.jump 7) sCall := by
+    apply StepCall.lift
+    apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+    · exact h37
+    · simp [Memory.truthy]
+  simp [polygonCoreScanDispatch]
+  exact RunsCall.step hcall (RunsCall.stop hbr (by simp))
+
 end Obj.C0
