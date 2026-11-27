@@ -152,7 +152,7 @@ def fbParseTokens (tess : List Idx → List Tri) (fb : FB) (ts : List RawBytes) 
 
 def parseObjF (tess : List Idx → List Tri) (mats : List RawBytes) (triangulate : Bool)
     (input : RawBytes) : List Shape :=
-  let fb := ((splitLinesTR input).map tokens).foldl (fbParseTokens tess)
+  let fb := ((splitLinesTR (stripBOM input)).map tokens).foldl (fbParseTokens tess)
     (FB.init mats triangulate)
   (fbFinalize fb).shapes
 
@@ -308,7 +308,7 @@ theorem parseObjF_eq (tess : List Idx → List Tri) (mats : List RawBytes) (tria
     parseObjF tess mats triangulate input = parseObj tess mats triangulate input := by
   unfold parseObjF parseObj
   rw [splitLinesTR_eq]
-  have h := Sim.foldl_parseTokens_sim tess ((splitLines input).map tokens) _ _ (Sim.init mats triangulate)
+  have h := Sim.foldl_parseTokens_sim tess ((splitLines (stripBOM input)).map tokens) _ _ (Sim.init mats triangulate)
   have hf := Sim.finalize_sim _ _ h
   rcases hf with ⟨-, -, -, -, -, -, -, -, hshapes, -⟩
   exact hshapes

@@ -126,6 +126,9 @@ def tokens (bs : RawBytes) : List RawBytes :=
 
 def stripCR (l : RawBytes) : RawBytes := if l.getLast? == some 13 then l.dropLast else l
 
+def stripBOM (bs : RawBytes) : RawBytes :=
+  if bs.take 3 = [239, 187, 191] then bs.drop 3 else bs
+
 def splitLines (bs : RawBytes) : List RawBytes :=
   (splitBy (fun c => c == 10) bs).map stripCR
 
@@ -245,7 +248,8 @@ def parseTokens (tess : List Idx → List Tri) (b : Builder) (ts : List RawBytes
 
 def parseObj (tess : List Idx → List Tri) (mats : List RawBytes) (triangulate : Bool)
     (input : RawBytes) : List Shape :=
-  let b := ((splitLines input).map tokens).foldl (parseTokens tess) (Builder.init mats triangulate)
+  let b := ((splitLines (stripBOM input)).map tokens).foldl (parseTokens tess)
+    (Builder.init mats triangulate)
   (finalize b).shapes
 
 /-! ### Well-formedness invariants -/

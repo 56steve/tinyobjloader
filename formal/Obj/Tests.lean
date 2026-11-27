@@ -36,6 +36,13 @@ example :
       (fun s => (s.fv, s.idx.map Idx.v)) = [([3], [0, 1, 2])] := by
   decide
 
+/-- A UTF-8 BOM is stripped before line/token parsing. -/
+example :
+    (parseObj tessFan [] false
+      ([239, 187, 191] ++ kw "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")).map
+        (fun s => (s.fv, s.idx.map Idx.v)) = [([3], [0, 1, 2])] := by
+  decide
+
 /-- Non-triangulated face emission copies the corners and writes one metadata row. -/
 example :
     (emitFaceF [⟨0, -1, -1⟩, ⟨1, -1, -1⟩, ⟨2, -1, -1⟩] 3 false [] (-1) 0).m_idx.map
