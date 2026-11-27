@@ -223,4 +223,59 @@ theorem coordmax_block5_jump1
   exact RunsCall.step hc (RunsCall.step hadd
     (RunsCall.stop (StepCall.lift (StepF.jump (target := 1))) (by simp)))
 
+
+/-- Explicit floating-point order assumptions used by the coordinate-max
+    specification.  The core Lean `Float` API does not expose these lemmas, so
+    they are parameters of the maximum theorem. -/
+structure FloatOrder where
+  le_refl : ∀ x : Float, Float.le x x = true
+  le_trans : ∀ x y z : Float,
+    Float.le x y = true → Float.le y z = true → Float.le x z = true
+  lt_imp_le : ∀ x y : Float, Float.lt x y = true → Float.le x y = true
+  not_lt_le : ∀ x y : Float, Float.lt x y = false → Float.le y x = true
+
+def fmax (a b : Nat) : Nat :=
+  if Float.lt (Memory.f64Of a) (Memory.f64Of b) then b else a
+
+theorem fmax_ge_left (FO : FloatOrder) (a b : Nat) :
+    Float.le (Memory.f64Of a) (Memory.f64Of (fmax a b)) = true := by
+  unfold fmax
+  by_cases h : Float.lt (Memory.f64Of a) (Memory.f64Of b) = true
+  · simp [h]; exact FO.lt_imp_le _ _ h
+  · simp [h]; exact FO.le_refl _
+
+theorem fmax_ge_right (FO : FloatOrder) (a b : Nat) :
+    Float.le (Memory.f64Of b) (Memory.f64Of (fmax a b)) = true := by
+  unfold fmax
+  by_cases h : Float.lt (Memory.f64Of a) (Memory.f64Of b) = true
+  · simp [h]; exact FO.le_refl _
+  · have hf : Float.lt (Memory.f64Of a) (Memory.f64Of b) = false := by
+      cases hv : Float.lt (Memory.f64Of a) (Memory.f64Of b) <;> simp_all
+    simp [hf]; exact FO.not_lt_le _ _ hf
+
+def cmMax (P : Block) (po : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => fmax (cmMax P po k) (dabsM (pf64 P po (k * 4)))
+
+theorem cmMax_ge (FO : FloatOrder) (P : Block) (po : Nat) :
+    ∀ {i k : Nat}, i < k →
+      Float.le (Memory.f64Of (dabsM (pf64 P po (i * 4))))
+        (Memory.f64Of (cmMax P po k)) = true
+  | 0, 0, h => by omega
+  | 0, k + 1, h => by
+      by_cases hk : 0 < k
+      · exact FO.le_trans _ _ _ (cmMax_ge FO P po hk)
+          (fmax_ge_left FO _ _)
+      · have hk0 : 0 = k := by omega
+        subst hk0
+        simpa [cmMax] using fmax_ge_right FO (cmMax P po 0) (dabsM (pf64 P po (0 * 4)))
+  | i + 1, 0, h => by omega
+  | i + 1, k + 1, h => by
+      by_cases hk : i + 1 < k
+      · exact FO.le_trans _ _ _ (cmMax_ge FO P po hk) (fmax_ge_left FO _ _)
+      · have hik : i + 1 = k := by omega
+        rw [← hik]
+        simpa [cmMax] using fmax_ge_right FO (cmMax P po (i + 1))
+          (dabsM (pf64 P po ((i + 1) * 4)))
+
 end Obj.C0

@@ -40,7 +40,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/FiniteScanLoop.lean` | `ScanLoop` runner and full finite-scan success completion |
 | `Obj/C0/FiniteScanFail.lean` | `ScanFail` relation, first-non-finite witness, and failure call summary |
 | `Obj/C0/ProjectPrefix.lean` | first projection fragment: load/cast `pts[0..2]`, initialise `coordmax` |
-| `Obj/C0/CoordMax.lean` | coordinate-max loop translation and both comparison branches |
+| `Obj/C0/CoordMax.lean` | coordinate-max loop translation, both branches, and parameterized `fmax`/`cmMax` maximum lemmas |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
 | `Obj/C0/PolygonCore.lean` | core-prefix early returns, scratch/bind setup, projection arguments, plus a scan-inserted core variant and success/failure dispatch |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
@@ -133,6 +133,7 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.coordmax_block4_jump5
 #print axioms Obj.C0.coordmax_block5_jump1
 #print axioms Obj.C0.coordmax_block2_jump5
+#print axioms Obj.C0.cmMax_ge
 #print axioms Obj.C0.tobj_tess_work_bind_call_summary
 ```
 
