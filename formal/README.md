@@ -29,6 +29,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/ResultInit.lean` | raw `tobj_tess_result_init_f_refines` over the generated C0 body |
 | `Obj/C0/SizeToInt.lean` | raw `tobj_size_to_int_refines` over generated branch/jump blocks |
 | `Obj/C0/Strlen.lean` | raw `tobj_strlen_refines` over the generated NUL-scan loop |
+| `Obj/C0/Align.lean` | raw `tobj_tess_align_refines` over generated bitwise alignment |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
@@ -85,6 +86,7 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.tobj_tess_result_init_f_refines
 #print axioms Obj.C0.tobj_size_to_int_refines
 #print axioms Obj.C0.tobj_strlen_refines
+#print axioms Obj.C0.tobj_tess_align_refines
 ```
 
 Observed: standard Lean axioms only (`propext`, `Classical.choice`,

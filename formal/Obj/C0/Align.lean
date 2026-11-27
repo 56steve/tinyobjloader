@@ -1,0 +1,69 @@
+import Obj.C0.Generated
+
+/-!
+# Raw FlatC refinement of `tobj_tess_align`
+-/
+namespace Obj.C0
+
+open Obj.C0.Gen
+
+def alignM (x a : Nat) : Nat :=
+  let y := IntTy.wrap IntTy.u64 ((a : Int) - 1)
+  let z := IntTy.wrap IntTy.u64 ((x : Int) + (y : Int))
+  z &&& (IntTy.modulus IntTy.u64 - 1 - y)
+
+def alignB : List Instr :=
+  [.const 2 (.int IntTy.u64 1),
+   .bin 3 .sub (some IntTy.u64) 1 2,
+   .bin 4 .add (some IntTy.u64) 0 3,
+   .un 5 .bnot IntTy.u64 3,
+   .bin 6 .band (some IntTy.u64) 4 5,
+   .ret (some 6)]
+
+theorem alignB_eq : tobj_tess_align.block 0 = alignB := rfl
+
+theorem tobj_tess_align_refines
+    (s : State) (x a : Nat)
+    (h0 : s.locals 0 = some (.int IntTy.u64 x))
+    (h1 : s.locals 1 = some (.int IntTy.u64 a)) :
+    ∃ sF, BlockRuns prog s tobj_tess_align 0
+      (.ret (some (.int IntTy.u64 (alignM x a)))) sF := by
+  let y := IntTy.wrap IntTy.u64 ((a : Int) - 1)
+  let z := IntTy.wrap IntTy.u64 ((x : Int) + (y : Int))
+  let w := IntTy.modulus IntTy.u64 - 1 - y
+  let s1 : State := { s with locals := s.locals.upd 2 (.int IntTy.u64 1) }
+  let s2 : State := { s1 with locals := s1.locals.upd 3 (.int IntTy.u64 y) }
+  let s3 : State := { s2 with locals := s2.locals.upd 4 (.int IntTy.u64 z) }
+  let s4 : State := { s3 with locals := s3.locals.upd 5 (.int IntTy.u64 w) }
+  let s5 : State := { s4 with locals := s4.locals.upd 6 (.int IntTy.u64 (z &&& w)) }
+  have hc : StepF prog s (.const 2 (.int IntTy.u64 1)) .normal s1 := StepF.const
+  have hsub : StepF prog s1 (.bin 3 .sub (some IntTy.u64) 1 2) .normal s2 := by
+    apply StepF.bin (va := .int IntTy.u64 a) (vb := .int IntTy.u64 1) (v := .int IntTy.u64 y)
+    · simp [s1, Locals.upd, h1]
+    · simp [s1, Locals.upd]
+    · simp [Memory.evalBin, Memory.arith, IntTy.toInt, IntTy.u64, IntTy.wrap, IntTy.modulus, y]
+  have hadd : StepF prog s2 (.bin 4 .add (some IntTy.u64) 0 3) .normal s3 := by
+    apply StepF.bin (va := .int IntTy.u64 x) (vb := .int IntTy.u64 y) (v := .int IntTy.u64 z)
+    · simp [s2, s1, Locals.upd, h0]
+    · simp [s2, s1, Locals.upd]
+    · simp [Memory.evalBin, Memory.arith, IntTy.toInt, IntTy.u64, IntTy.wrap, IntTy.modulus, z]
+  have hbnot : StepF prog s3 (.un 5 .bnot IntTy.u64 3) .normal s4 := by
+    apply StepF.un (va := .int IntTy.u64 y) (v := .int IntTy.u64 w)
+    · simp [s3, s2, s1, Locals.upd]
+    · simp [Memory.evalUn, IntTy.modulus, IntTy.u64, w]
+  have hband : StepF prog s4 (.bin 6 .band (some IntTy.u64) 4 5) .normal s5 := by
+    apply StepF.bin (va := .int IntTy.u64 z) (vb := .int IntTy.u64 w) (v := .int IntTy.u64 (z &&& w))
+    · simp [s4, s3, s2, s1, Locals.upd]
+    · simp [s4, s3, s2, s1, Locals.upd]
+    · simp [Memory.evalBin, IntTy.u64]
+  have hret : StepF prog s5 (.ret (some 6)) (.ret (some (.int IntTy.u64 (z &&& w)))) s5 := by
+    apply StepF.retSome
+    simp [s5, s4, s3, s2, s1, Locals.upd]
+  have hrun : RunsF prog s alignB (.ret (some (.int IntTy.u64 (z &&& w)))) s5 := by
+    unfold alignB
+    exact RunsF.step hc (RunsF.step hsub (RunsF.step hadd
+      (RunsF.step hbnot (RunsF.step hband (RunsF.stop hret (by simp))))))
+  refine ⟨s5, BlockRuns.ret ?_⟩
+  simpa [alignB_eq, alignM, y, z, w] using hrun
+
+end Obj.C0
