@@ -74,6 +74,7 @@ translator input; keep it a valid single translation unit.
 | **Polygon allocator-failure suffix** | `poly_alloc_fail_tail_refines` — the status store and `return 3` suffix used by the allocator/OOM branches of `tobj_tess_polygon_f` | `Obj/C/Proofs/ObjPolyAllocFail.lean` |
 | **Metadata-loop iteration** | `emit_face_f_meta_iter_refines` — one guarded iteration of `emit_face_f_loop3`: scratch store and the three result-appending calls, composed into `emitFaceMetaBody` | `Obj/C/Proofs/ObjEmitFaceMetaInstant.lean` |
 | **Metadata scratch store** | `emit_face_f_meta_scratch_store` — the `fv = 3` store into scratch block 1029 at each metadata-loop iteration, with exact `encodeLE 4 3` postcondition | `Obj/C/Proofs/ObjEmitFaceMetaIter.lean` |
+| **Prefix + all metadata appends** | `emit_face_f_tri_prefix6_refines` — extends the prefix through `m_mid` and `m_sg` appends and their success checks | `Obj/C/Proofs/ObjEmitFacePrefix6.lean` |
 | **Prefix + m_fv append** | `emit_face_f_tri_prefix5_refines` — extends the prefix through the `m_fv` append and its success check | `Obj/C/Proofs/ObjEmitFacePrefix5.lean` |
 | **Prefix + append check** | `emit_face_f_tri_prefix4_refines` — extends the composed prefix through the append-success guard | `Obj/C/Proofs/ObjEmitFacePrefix4.lean` |
 | **Triangulated prefix + append** | `emit_face_f_tri_prefix3_refines` — extends the composed prefix through the index-vector append call | `Obj/C/Proofs/ObjEmitFacePrefix3.lean` |

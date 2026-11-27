@@ -35,19 +35,20 @@ theorem emit_face_f_mid_append_refines
       (.call (some 7) Gen.fid_tobj_vec_append
         [.field (.var 0) vo, .field (.var 0) 1256,
          .cast IntTy.u64 (.const (.int IntTy.i32 1)), .load .ptr (.field (.var 0) 0)])
-      .normal st' ∧ st'.locals 7 = some (.int IntTy.u8 1) := by
+      .normal st' ∧ st'.locals 7 = some (.int IntTy.u8 1) ∧
+      st'.locals = st.locals.upd 7 (.int IntTy.u8 1) ∧ st'.ro = st.ro := by
   have hsrcE : EvE Gen.prog st (.field (.var 0) 1256) (.ptr b 1256) := by
     apply EvE.field (p := Gen.prog) (s := st) (off := 1256) (r := .ptr b 1256) (EvE.var l0)
     simp [ptrAddN, hstb]
     omega
-  obtain ⟨st', hcall, _, _, _, _, _, hloc, _⟩ := emit_meta_append
+  obtain ⟨st', hcall, _, _, _, hro', hlocFull, _, hloc, _⟩ := emit_meta_append
     st b a mi vo vm bblk vblk bblk blk1204 blk1207
     (.field (.var 0) 1256) (.ptr b 1256) b 1256 7 (by omega)
     ha hvd l0 hstb halloc hdataPtr hdataCell hcountCell hcapCell helemCell hvvlen hvmem
     hsrcE rfl hstb hcnt32 hcap32 hfit helem64 hvblen hcaplen
     (by omega) hsrclenB hb1204 hmi1204 hb1204 hb1207 hmi1207 hb1207
     (Ne.symm hb_mi) hb_mi h1204 hl1204 h1207 hl1207 hro
-  exact ⟨st', hcall, hloc⟩
+  refine ⟨st', hcall, hloc, hlocFull, hro'⟩
 
 theorem emit_face_f_sg_append_refines
     (st : State) (b a sg : Nat) (vo : Nat) (vm : VecModel)
@@ -79,18 +80,19 @@ theorem emit_face_f_sg_append_refines
       (.call (some 8) Gen.fid_tobj_vec_append
         [.field (.var 0) vo, .field (.var 0) 1260,
          .cast IntTy.u64 (.const (.int IntTy.i32 1)), .load .ptr (.field (.var 0) 0)])
-      .normal st' ∧ st'.locals 8 = some (.int IntTy.u8 1) := by
+      .normal st' ∧ st'.locals 8 = some (.int IntTy.u8 1) ∧
+      st'.locals = st.locals.upd 8 (.int IntTy.u8 1) ∧ st'.ro = st.ro := by
   have hsrcE : EvE Gen.prog st (.field (.var 0) 1260) (.ptr b 1260) := by
     apply EvE.field (p := Gen.prog) (s := st) (off := 1260) (r := .ptr b 1260) (EvE.var l0)
     simp [ptrAddN, hstb]
     omega
-  obtain ⟨st', hcall, _, _, _, _, _, hloc, _⟩ := emit_meta_append
+  obtain ⟨st', hcall, _, _, _, hro', hlocFull, _, hloc, _⟩ := emit_meta_append
     st b a sg vo vm bblk vblk bblk blk1204 blk1207
     (.field (.var 0) 1260) (.ptr b 1260) b 1260 8 (by omega)
     ha hvd l0 hstb halloc hdataPtr hdataCell hcountCell hcapCell helemCell hvvlen hvmem
     hsrcE rfl hstb hcnt32 hcap32 hfit helem64 hvblen hcaplen
     (by omega) hsrclenB hb1204 hsg1204 hb1204 hb1207 hsg1207 hb1207
     (Ne.symm hb_sg) hb_sg h1204 hl1204 h1207 hl1207 hro
-  exact ⟨st', hcall, hloc⟩
+  refine ⟨st', hcall, hloc, hlocFull, hro'⟩
 
 end Obj.C.Proofs
