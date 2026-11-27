@@ -26,6 +26,7 @@ import Obj.C0.PolygonValidate
 import Obj.C0.PolygonCore
 import Obj.C0.Dabs
 import Obj.C0.IsFinite
+import Obj.C0.FiniteScan
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests

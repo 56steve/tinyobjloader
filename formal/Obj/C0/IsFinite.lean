@@ -35,7 +35,8 @@ theorem tobj_is_finite_refines
     (s : State) (x : Nat)
     (h0 : s.locals 0 = some (.f64 x))
     (hro : s.ro = false) :
-    ∃ sF, BlockRunsCall prog s tobj_is_finite 0 (.ret (some (finVal x))) sF := by
+    ∃ sF, BlockRunsCall prog s tobj_is_finite 0 (.ret (some (finVal x))) sF ∧
+      sF.mem = s.mem := by
   by_cases heq : (Memory.f64Of x == Memory.f64Of x)
   · by_cases hlt : Float.lt (Memory.f64Of (dabsM x)) (Memory.f64Of finBits)
     · let s1 : State := { s with locals := s.locals.upd 1 (.int IntTy.i32 1) }
@@ -88,9 +89,10 @@ theorem tobj_is_finite_refines
         exact RunsCall.step hc5 (RunsCall.stop hret (by simp))
       refine ⟨s5, BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s1) ?_
         (BlockRunsCall.jump (s := s1) (l := 1) (l' := 2) (s' := s4) ?_
-          (BlockRunsCall.ret (s := s4) (l := 2) hrun2))⟩
+          (BlockRunsCall.ret (s := s4) (l := 2) hrun2)), ?_⟩
       · simpa [finB0_eq] using RunsF.toRunsCall hrun0
       · simpa [finB1_eq] using hrun1
+      · simp [s5, s4, s3, s2, s1]
     · let s1 : State := { s with locals := s.locals.upd 1 (.int IntTy.i32 1) }
       let s2 : State := { s1 with locals := s1.locals.upd 2 (.f64 (dabsM x)) }
       let s3 : State := { s2 with locals := s2.locals.upd 3 (.f64 finBits) }
@@ -141,9 +143,10 @@ theorem tobj_is_finite_refines
         exact RunsCall.step hc6 (RunsCall.stop hret (by simp))
       refine ⟨s5, BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s1) ?_
         (BlockRunsCall.jump (s := s1) (l := 1) (l' := 3) (s' := s4) ?_
-          (BlockRunsCall.ret (s := s4) (l := 3) hrun3))⟩
+          (BlockRunsCall.ret (s := s4) (l := 3) hrun3)), ?_⟩
       · simpa [finB0_eq] using RunsF.toRunsCall hrun0
       · simpa [finB1_eq] using hrun1
+      · simp [s5, s4, s3, s2, s1]
   · let s1 : State := { s with locals := s.locals.upd 1 (.int IntTy.i32 0) }
     let s2 : State := { s1 with locals := s1.locals.upd 6 (.int IntTy.i32 0) }
     have heqstep : StepF prog s (.fbin 1 .eq .f64 0 0) .normal s1 := by
@@ -169,7 +172,26 @@ theorem tobj_is_finite_refines
       simp [tobj_is_finite, Func.block]
       exact RunsCall.step hc6 (RunsCall.stop hret (by simp))
     refine ⟨s2, BlockRunsCall.jump (s := s) (l := 0) (l' := 3) (s' := s1) ?_
-      (BlockRunsCall.ret (s := s1) (l := 3) hrun3)⟩
-    simpa [finB0_eq] using RunsF.toRunsCall hrun0
+      (BlockRunsCall.ret (s := s1) (l := 3) hrun3), ?_⟩
+    · simpa [finB0_eq] using RunsF.toRunsCall hrun0
+    · simp [s2, s1]
+
+
+theorem tobj_is_finite_call_summary
+    (s : State) (dst src : Reg) (x : Nat)
+    (hx : s.locals src = some (.f64 x))
+    (hro : s.ro = false) :
+    StepCall prog s (.call (some dst) 10 #[src]) .normal
+      { s with locals := s.locals.upd dst (finVal x) } := by
+  let vs : Array Val := #[.f64 x]
+  let frame : State := ⟨frameLocals tobj_is_finite.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.f64 x) := by
+    simp [frame, vs, frameLocals, tobj_is_finite, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  obtain ⟨sF, hF, hmem⟩ := tobj_is_finite_refines frame x h0 (by simp [frame, hro])
+  have hstep := StepCall.callSome (dst := dst) (f := 10) (args := #[src])
+    (vs := vs) (fn := tobj_is_finite) (v := finVal x)
+    (s' := sF) (readArgs_one hx) rfl rfl hF
+  simpa [frame, hmem] using hstep
 
 end Obj.C0
