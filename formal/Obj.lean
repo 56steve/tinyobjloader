@@ -8,6 +8,7 @@ import Obj.Mtl
 import Obj.FlatC
 import Obj.CMem
 import Obj.CFull
+import Obj.CCall
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
