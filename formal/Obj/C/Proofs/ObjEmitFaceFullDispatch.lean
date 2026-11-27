@@ -19,7 +19,9 @@ theorem emit_face_f_full_dispatch_refines
     (htri : (bblk.drop 112).take 1 = encodeLE 1 1)
     (hcorners : (bblk.drop 720).take 8 = encodeLE 8 (ptrPack (.ptr cb 0)))
     (harity : 3 < arity) (haritylt : arity < 4294967296) (hcb : cb < 4294967295)
-    (hTri : ∀ s3 : State, s3.locals 2 = some (.ptr cb 0) →
+    (hro : s.ro = false)
+    (hTri : ∀ s3 : State, s3.locals 0 = some (.ptr b 0) → s3.ro = false →
+      s3.locals 2 = some (.ptr cb 0) →
       s3.locals 3 = some (.int (⟨8, false⟩ : IntTy) 1) →
       ∃ sF, ExS Gen.prog s3 emitFaceTriBranchFull
         (.ret (some (.int (⟨8, false⟩ : IntTy) 1))) sF) :
@@ -35,7 +37,9 @@ theorem emit_face_f_full_dispatch_refines
   have hnot3 : EvE Gen.prog s3 (.un .lnot ⟨32, true⟩ (.var 3)) (boolVal false) :=
     EvE.un (EvE.var (p := Gen.prog) (s := s3) (i := 3)
       (v := .int (⟨8, false⟩ : IntTy) 1) hl3) (by simp [evalUn, truthy])
-  obtain ⟨sF, ht⟩ := hTri s3 (by simpa [hloc3] using hl2) hl3
+  have hl0_3 : s3.locals 0 = some (.ptr b 0) := by
+    simpa [hloc3, hloc2] using l0
+  obtain ⟨sF, ht⟩ := hTri s3 hl0_3 (hro3.trans (hro2.trans hro)) (by simpa [hloc3] using hl2) hl3
   refine ⟨sF, ?_⟩
   unfold Gen.emit_face_f
   exact ExS.seq hset2 (ExS.seq hset3 (ExS.seq
