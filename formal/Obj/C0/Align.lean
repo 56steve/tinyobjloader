@@ -1,4 +1,5 @@
 import Obj.C0.Generated
+import Obj.CCall
 
 /-!
 # Raw FlatC refinement of `tobj_tess_align`
@@ -65,5 +66,33 @@ theorem tobj_tess_align_refines
       (RunsF.step hbnot (RunsF.step hband (RunsF.stop hret (by simp))))))
   refine ⟨s5, BlockRuns.ret ?_⟩
   simpa [alignB_eq, alignM, y, z, w] using hrun
+
+
+/-- A call-site summary for `tobj_tess_align`. -/
+theorem tobj_tess_align_call_summary
+    (s : State) (dst xreg areg : Reg) (x a : Nat)
+    (hx : s.locals xreg = some (.int IntTy.u64 x))
+    (ha : s.locals areg = some (.int IntTy.u64 a))
+    (hargs : readArgs s.locals #[xreg, areg] =
+      some #[.int IntTy.u64 x, .int IntTy.u64 a])
+    (hro : s.ro = false) :
+    ∃ s' : State, StepCall prog s (.call (some dst) 4 #[xreg, areg]) .normal
+      { s with mem := s'.mem,
+               locals := s.locals.upd dst (.int IntTy.u64 (alignM x a)) } := by
+  let vs : Array Val := #[.int IntTy.u64 x, .int IntTy.u64 a]
+  let frame : State := ⟨frameLocals tobj_tess_align.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.int IntTy.u64 x) := by
+    simp [frame, vs, frameLocals, tobj_tess_align, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  have h1 : frame.locals 1 = some (.int IntTy.u64 a) := by
+    simp [frame, vs, frameLocals, tobj_tess_align, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  obtain ⟨sF, hF⟩ := tobj_tess_align_refines frame x a h0 h1
+  refine ⟨sF, StepCall.callSome (f := 4) (args := #[xreg, areg])
+    (vs := vs) (fn := tobj_tess_align) (v := .int IntTy.u64 (alignM x a))
+    (s' := sF) hargs ?_ ?_ ?_⟩
+  · rfl
+  · rfl
+  · exact BlockRuns.toCall hF
 
 end Obj.C0
