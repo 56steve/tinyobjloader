@@ -79,7 +79,7 @@ def c_type_to_lean(qt):
     if "uint32_t" in qt or "unsigned int" in qt:
         return ".int IntTy.u32"
     if "int" in qt or "tobj_tess_status" in qt:
-        return ".int IntTy.i32" if "tobj_tess_status" not in qt else ".int IntTy.u32"
+        return ".int IntTy.i32"
     die(f"unsupported RHS/lvalue type {qt}")
 
 def enum_value(name, tree):
@@ -134,9 +134,9 @@ def translate(tree, layout, name, fid):
         if ty == ".ptr":
             ins.append(f"    .const {val} .null,")
         elif kind == ".enum":
-            ins.append(f"    .const {val} (.int IntTy.u32 {layout[f'(size_t){value}']}),")
+            ins.append(f"    .const {val} (.int IntTy.i32 {layout[f'(size_t){value}']}),")
         elif kind == ".int":
-            ins.append(f"    .const {val} (.int IntTy.u32 {value}),")
+            ins.append(f"    .const {val} (.int {ty[5:]} {value}),")
         else:
             die(f"{name}: internal RHS error")
         ins.append(f"    .store ({ty}) {addr} {val},")

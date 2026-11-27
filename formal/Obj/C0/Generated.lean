@@ -17,11 +17,11 @@ def tobj_tess_result_init_f : Func where
     .const 4 (.int IntTy.u32 0),
     .store (.int IntTy.u32) 3 4,
     .field 5 0 12,
-    .const 6 (.int IntTy.u32 0),
+    .const 6 (.int IntTy.i32 0),
     .store (.int IntTy.i32) 5 6,
     .field 7 0 16,
-    .const 8 (.int IntTy.u32 2),
-    .store (.int IntTy.u32) 7 8
+    .const 8 (.int IntTy.i32 2),
+    .store (.int IntTy.i32) 7 8
     ]
   ]
 
@@ -39,11 +39,11 @@ def tobj_tess_result_init_d : Func where
     .const 4 (.int IntTy.u32 0),
     .store (.int IntTy.u32) 3 4,
     .field 5 0 12,
-    .const 6 (.int IntTy.u32 0),
+    .const 6 (.int IntTy.i32 0),
     .store (.int IntTy.i32) 5 6,
     .field 7 0 16,
-    .const 8 (.int IntTy.u32 2),
-    .store (.int IntTy.u32) 7 8
+    .const 8 (.int IntTy.i32 2),
+    .store (.int IntTy.i32) 7 8
     ]
   ]
 
