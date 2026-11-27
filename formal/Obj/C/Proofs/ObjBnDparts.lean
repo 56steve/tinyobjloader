@@ -161,7 +161,7 @@ theorem tobj_dparts_of_bits_refines (mm : Mem) (pb : Nat) (blk : Block) (bits : 
   have hng1 : ng < 2 := by omega
   have hex1 : ex < 2048 := by omega
   have hfr1 : fr < 2 ^ 52 := Nat.mod_lt _ (by positivity)
-  have hw : IntTy.wrap ⟨32, true⟩ (-1074) = 4294966222 := by decide
+  have hw : IntTy.wrap ⟨32, true⟩ (-1074) = 4294966222 := by native_decide
   -- the six initial stores
   have e1 : EvE Gen.prog s0 (.cast ⟨32, true⟩ (.bin .shr (some ⟨64, false⟩) (.var 0)
       (.const (.int ⟨32, true⟩ 63)))) (.int ⟨32, true⟩ ng) :=

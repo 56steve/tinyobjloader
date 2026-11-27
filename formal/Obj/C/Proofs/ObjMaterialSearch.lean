@@ -109,7 +109,7 @@ theorem evalBin_lt_i32_val (a b : Nat) :
       = .ok (boolVal (decide (IntTy.toInt ⟨32, true⟩ a < IntTy.toInt ⟨32, true⟩ b))) := by
   simp only [evalBin]; rw [if_neg (by simp [isPtr])]
   show evalBinInt .lt (some ⟨32, true⟩) _ _ = _
-  exact binInt_lt_i32 a b
+  simpa [Obj.C.evalBinInt] using binInt_lt_i32 a b
 
 theorem i32_wrap_toInt {z : Int} (h : -2147483648 ≤ z ∧ z ≤ 2147483647) :
     IntTy.toInt ⟨32, true⟩ (IntTy.wrap ⟨32, true⟩ z) = z := toInt_i32_wrap z h
@@ -121,11 +121,11 @@ theorem i32_wrap_zero {z : Int} (h : -2147483648 ≤ z ∧ z ≤ 2147483647) :
     have hz2 : IntTy.i32.wrap z = 0 := hz
     have hw := toInt_i32_wrap z h
     rw [hz2] at hw
-    have h0 : IntTy.i32.toInt 0 = (0 : Int) := rfl
+    have h0 : IntTy.i32.toInt 0 = (0 : Int) := by simp [IntTy.toInt]
     rw [h0] at hw
     exact hw.symm
   · intro hz
     subst hz
-    rfl
+    simp [IntTy.wrap, IntTy.modulus]
 
 end Obj.C.Proofs

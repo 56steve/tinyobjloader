@@ -75,12 +75,12 @@ theorem binInt_ne_i32_wide (a b : Nat) (ha : a < 4294967296) (hb : b < 429496729
 theorem evalBin_eq_i32_wide (a b : Nat) (ha : a < 4294967296) (hb : b < 4294967296) :
     evalBin .eq (some ⟨32, true⟩) (.int ⟨32, true⟩ a) (.int ⟨32, true⟩ b)
       = .ok (boolVal (decide (a = b))) := by
-  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; exact binInt_eq_i32_wide a b ha hb
+  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; simpa [Obj.C.evalBinInt] using binInt_eq_i32_wide a b ha hb
 
 theorem evalBin_ne_i32_wide (a b : Nat) (ha : a < 4294967296) (hb : b < 4294967296) :
     evalBin .ne (some ⟨32, true⟩) (.int ⟨32, true⟩ a) (.int ⟨32, true⟩ b)
       = .ok (boolVal (decide (a ≠ b))) := by
-  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; exact binInt_ne_i32_wide a b ha hb
+  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; simpa [Obj.C.evalBinInt] using binInt_ne_i32_wide a b ha hb
 
 theorem lor_boolA {p : Prog} {s : State} {a b : Expr} {ba bb : Bool}
     (ha : EvE p s a (boolVal ba)) (hb : EvE p s b (boolVal bb)) :

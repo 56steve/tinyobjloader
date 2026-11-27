@@ -26,7 +26,7 @@ theorem ne_i32 (a b : Nat) (ha : a < 2147483648) (hb : b < 2147483648) :
       = .ok (boolVal (decide (a ≠ b))) := by
   simp only [evalBin]
   rw [if_neg (by simp [isPtr])]
-  exact binInt_ne_i32 a b ha hb
+  simpa [Obj.C.evalBinInt] using binInt_ne_i32 a b ha hb
 
 def nEolByte : Expr :=
   .cast ⟨32, true⟩ (.load (.int ⟨8, false⟩) (.index (.var 0) (.var 1) 1))

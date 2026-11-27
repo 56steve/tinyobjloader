@@ -21,8 +21,14 @@ theorem cond_u8 (s : State) (b : Bool) :
 
 theorem size_max_eval (s : State) :
     EvE Gen.prog s (.cast ⟨64, false⟩ (.un .neg ⟨32, true⟩ (.const (.int ⟨32, true⟩ 1))))
-      (.int ⟨64, false⟩ SIZE_MAX) :=
-  EvE.cast (EvE.un (EvE.const _) rfl) rfl
+      (.int ⟨64, false⟩ SIZE_MAX) := by
+  have hneg : evalUn .neg ⟨32, true⟩ (.int ⟨32, true⟩ 1) = .ok (.int ⟨32, true⟩ 4294967295) := by
+    simp [evalUn, intOf, IntTy.toInt, IntTy.wrap, IntTy.modulus, IntTy.inRange,
+      IntTy.minVal, IntTy.maxVal, arith]
+  have hcast : evalCast ⟨64, false⟩ (.int ⟨32, true⟩ 4294967295) =
+      .ok (.int ⟨64, false⟩ SIZE_MAX) := by
+    simp [evalCast, IntTy.toInt, IntTy.wrap, IntTy.modulus, SIZE_MAX]
+  exact EvE.cast (EvE.un (EvE.const _) hneg) hcast
 
 /-- **`tobj_size_to_int` saturates at `INT_MAX`.** -/
 theorem tobj_size_to_int_refines (m : Mem) (v : Nat) (hv : v < 18446744073709551616) :
@@ -32,7 +38,7 @@ theorem tobj_size_to_int_refines (m : Mem) (v : Nat) (hv : v < 18446744073709551
   let s0 : State := ⟨frameLocals Gen.tobj_size_to_int.params [.int ⟨64, false⟩ v], m, false⟩
   have l0 : s0.locals 0 = some (.int ⟨64, false⟩ v) := by
     simp [s0, frameLocals, Gen.tobj_size_to_int, List.idxOf?, List.findIdx?, List.findIdx?.go]
-  have hgt := EvE.bin (p := Gen.prog) (EvE.var l0) (EvE.cast (EvE.const (.int ⟨32, true⟩ 2147483647)) (show evalCast ⟨64, false⟩ _ = .ok (.int ⟨64, false⟩ 2147483647) from rfl))
+  have hgt := EvE.bin (p := Gen.prog) (EvE.var l0) (EvE.cast (EvE.const (.int ⟨32, true⟩ 2147483647)) (cast_u64_i32_const 2147483647 (by omega)))
     (u64_gt_val v 2147483647)
   refine ExS.ret (EvE.cond hgt (truthy_boolVal _) ?_)
   by_cases h : v > 2147483647
@@ -95,7 +101,7 @@ theorem tobj_size_mul_refines (m : Mem) (a b ob oo : Nat) (oblk : Block) (hm : m
   have l2 : s0.locals 2 = some (.ptr ob oo) := by
     simp [s0, frameLocals, Gen.tobj_size_mul, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hne := EvE.bin (p := Gen.prog) (EvE.var l0)
-    (EvE.cast (EvE.const (.int ⟨32, true⟩ 0)) (show evalCast ⟨64, false⟩ _ = .ok (.int ⟨64, false⟩ 0) from rfl))
+    (EvE.cast (EvE.const (.int ⟨32, true⟩ 0)) (cast_u64_i32_const 0 (by omega)))
     (u64_ne_val a 0)
   have hstore : ∀ t : State, t.mem = m → t.locals = s0.locals → t.ro = false → a * b ≤ SIZE_MAX →
       ExS Gen.prog t (.seq (.store (.int ⟨64, false⟩) (.var 2) (.bin .mul (some ⟨64, false⟩) (.var 0) (.var 1)))
@@ -308,7 +314,7 @@ theorem tobj_memset_refines (m : Mem) (db dof : Nat) (blk : Block) (c n : Nat) (
   rw [hbody]
   have hS3 := ExS.set (p := Gen.prog) (s := s0) (i := 3) (EvE.var l0)
   have hS4 := ExS.set (p := Gen.prog) (s := { s0 with locals := s0.locals.upd 3 (.ptr db dof) }) (i := 4)
-    (EvE.cast (EvE.const (.int ⟨32, true⟩ 0)) (show evalCast ⟨64, false⟩ _ = .ok (.int ⟨64, false⟩ 0) from rfl))
+    (EvE.cast (EvE.const (.int ⟨32, true⟩ 0)) (cast_u64_i32_const 0 (by omega)))
   exact ⟨sf, ExS.seq hS3 (ExS.seq (ExS.seq hS4 hl) (ExS.ret (EvE.var hf0))), hfm, hfr⟩
 
 /-! #### `tobj_memcmp` -/
@@ -387,7 +393,7 @@ theorem tobj_memcmp_refines (m : Mem) (ab ao bb bo n : Nat) (blkA blkB : Block)
       rw [show decide (n - 0 < n) = false from by simp] at hlt
       have hb : ExS Gen.prog t mcmpBody .brk t := by
         unfold mcmpBody; exact ExS.ite hlt (bc := false) (truthy_boolVal false) ExS.brk
-      exact ⟨t, ExS.seq (ExS.loop_brk hb) (by simp only [mcmpI]; exact ExS.ret (EvE.const _))⟩
+      exact ⟨t, ExS.seq (ExS.loop_brk hb) (by simp only [mcmpI]; exact ExS.ret (const_w32 t 0 (by norm_num)))⟩
     | succ k ih =>
       intro t htm t2 t3 t4 hk t5
       set i := n - (k + 1) with hi
@@ -443,7 +449,7 @@ theorem tobj_memcmp_refines (m : Mem) (ab ao bb bo n : Nat) (blkA blkB : Block)
   let s2 : State := { s1 with locals := s1.locals.upd 4 (.ptr bb bo) }
   let s3 : State := { s2 with locals := s2.locals.upd 5 (.int ⟨64, false⟩ 0) }
   have hS3 : ExS Gen.prog s2 (.set 5 (.cast ⟨64, false⟩ (.const (.int ⟨32, true⟩ 0)))) .normal s3 :=
-    ExS.set (EvE.cast (EvE.const _) (show evalCast ⟨64, false⟩ _ = .ok (.int ⟨64, false⟩ 0) from rfl))
+    ExS.set (EvE.cast (EvE.const _) (cast_u64_i32_const 0 (by omega)))
   obtain ⟨t', h⟩ := hloop n s3 rfl (by simpa [s3, s2, s1, Locals.upd] using l2) (by simp [s3, s2, s1, Locals.upd])
     (by simp [s3, s2, s1, Locals.upd]) le_rfl (by simp [s3, Locals.upd])
   rw [Nat.sub_self] at h
@@ -558,7 +564,7 @@ theorem tobj_strcmp_refines (m : Mem) (ab ao bb bo L : Nat) (blkA blkB : Block)
         unfold scmpBody
         exact ExS.ite (EvE.const _) (bc := true) (by simp [truthy])
           (ExS.seq hr (ExS.seq (ExS.ite hne (bc := false) (truthy_boolVal false) ExS.skip)
-            (ExS.ite hnot (bc := true) (truthy_boolVal true) (ExS.ret (EvE.const _)))))
+            (ExS.ite hnot (bc := true) (truthy_boolVal true) (ExS.ret (const_w32 tt 0 (by norm_num))))))
     | succ k ih =>
       intro t htm t0 t1 hk t2 hro
       set i := L - (k + 1) with hi
@@ -592,6 +598,6 @@ theorem tobj_strcmp_refines (m : Mem) (ab ao bb bo L : Nat) (blkA blkB : Block)
   let s1 : State := { s0 with locals := s0.locals.upd 2 (.int ⟨64, false⟩ 0) }
   obtain ⟨t', h⟩ := hloop L s1 rfl (by simpa [s1, Locals.upd] using l0) (by simpa [s1, Locals.upd] using l1)
     le_rfl (by simp [s1, Locals.upd]) rfl
-  exact ⟨t', ExS.seq (ExS.set (EvE.cast (EvE.const _) (show evalCast ⟨64, false⟩ _ = .ok (.int ⟨64, false⟩ 0) from rfl))) h⟩
+  exact ⟨t', ExS.seq (ExS.set (EvE.cast (EvE.const _) (cast_u64_i32_const 0 (by omega)))) h⟩
 
 end Obj.C.Proofs

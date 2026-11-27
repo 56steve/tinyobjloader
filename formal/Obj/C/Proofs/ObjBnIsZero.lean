@@ -26,8 +26,7 @@ theorem field_index0_at (s : State) (b : Nat) (blk : Block) (v : Nat)
       (.ptr b 0) := by
   refine EvE.index hv (EvE.const _) ?_
   have htoInt : IntTy.toInt ⟨32, true⟩ 0 = 0 := by simp [IntTy.toInt]
-  show ptrAdd s.mem (.ptr b 0) (0 * (4 : Int)) = .ok (.ptr b (0 + 0 * 4))
-  simp [ptrAdd, hm, htoInt]
+  simp [IntTy.toInt, ptrAdd, hm]
 
 /-- **`tobj_bn_is_zero` refines `bnIsZero`.**  Reading `a->n` (offset 256) and
     `a->d[0]` (offset 0) of a 260-byte `tobj_bn`, the translated body returns

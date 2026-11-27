@@ -58,6 +58,7 @@ theorem triDegenerate_eval (ar scale : Nat) :
       (.f64 (F64.mulBits (F64.mulBits scale scale) relBits)) =
     .ok (boolVal (triDegenerate ar scale)) := by
   simp [evalBin, isPtr, evalBinInt, binF64, triDegenerate, relBits]
+  rfl
 
 /-- n=3 status assignment in `tobj_tess_polygon_core_f/d`:
     `status = (tobj_tess_status)(ar <= scale*scale*TOBJ_TESS_REL ? 1 : 0)`.
@@ -871,7 +872,7 @@ theorem store_f64 (m : Mem) (b o : Nat) (blk : Block) (hm : m b = some blk)
       = .ok (m.upd b (splice blk o (encodeLE 8 v))) := by
   have h' : o + (encodeLE 8 v).length ≤ blk.length := by
     rw [encodeLE_length]; exact h
-  exact writeBytes_eq m b o blk hm (encodeLE 8 v) h'
+  simpa [Obj.C.store] using writeBytes_eq m b o blk hm (encodeLE 8 v) h'
 
 /-- `2*i` as a `u32`. -/
 theorem mul2_u32 (i : Nat) (h : 2 * i < 4294967296) :
@@ -2331,7 +2332,7 @@ theorem evalBin_eq_i32 (a b : Nat) (ha : a < 2147483648) (hb : b < 2147483648) :
       = .ok (boolVal (decide (a = b))) := by
   simp only [evalBin]
   rw [if_neg (by simp [isPtr])]
-  exact binInt_eq_i32 a b ha hb
+  simpa [Obj.C.evalBinInt] using binInt_eq_i32 a b ha hb
 
 /-- `drop == lit` as an integer equality. -/
 theorem drop_eq_eval (s : State) (d lit : Nat) (hd : d < 2147483648)

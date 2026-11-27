@@ -42,7 +42,7 @@ theorem evalBin_band_i32 (a b : Nat) :
 
 theorem cast_u32_u8 (n : Nat) :
     evalCast ⟨8, false⟩ (.int ⟨32, false⟩ n) = .ok (.int ⟨8, false⟩ (n % 256)) := by
-  rfl
+  simp [evalCast, IntTy.wrap, IntTy.modulus, IntTy.toInt]
 
 theorem cast_i32_u8 (n : Nat) (h : n < 2147483648) :
     evalCast ⟨8, false⟩ (.int ⟨32, true⟩ n) = .ok (.int ⟨8, false⟩ (n % 256)) := by

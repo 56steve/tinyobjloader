@@ -44,12 +44,12 @@ theorem binInt_le_i32_svi (c lit : Nat) (hc : c < 256) (hl : lit < 2147483648) :
 theorem evalBin_ge_i32_svi (c lit : Nat) (hc : c < 256) (hl : lit < 2147483648) :
     evalBin .ge (some ⟨32, true⟩) (.int ⟨32, true⟩ (sv c)) (.int ⟨32, true⟩ lit)
       = .ok (boolVal (decide (svi c ≥ (lit : Int)))) := by
-  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; exact binInt_ge_i32_svi c lit hc hl
+  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; simpa [Obj.C.evalBinInt] using binInt_ge_i32_svi c lit hc hl
 
 theorem evalBin_le_i32_svi (c lit : Nat) (hc : c < 256) (hl : lit < 2147483648) :
     evalBin .le (some ⟨32, true⟩) (.int ⟨32, true⟩ (sv c)) (.int ⟨32, true⟩ lit)
       = .ok (boolVal (decide (svi c ≤ (lit : Int)))) := by
-  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; exact binInt_le_i32_svi c lit hc hl
+  simp only [evalBin]; rw [if_neg (by simp [isPtr])]; simpa [Obj.C.evalBinInt] using binInt_le_i32_svi c lit hc hl
 
 theorem cast_i32_i8_narrow (r : Nat) (hr : r < 128) :
     evalCast ⟨8, true⟩ (.int ⟨32, true⟩ r) = .ok (.int ⟨8, true⟩ r) := by
@@ -152,7 +152,7 @@ theorem evalBin_sub_i32_small (a b : Nat) (hb : b ≤ a) (ha : a < 2147483648) (
   simp only [evalBin]
   rw [if_neg (by simp [isPtr])]
   show evalBinInt .sub (some ⟨32, true⟩) _ _ = _
-  exact binInt_sub_i32_small a b hb ha hb2
+  simpa [Obj.C.evalBinInt] using binInt_sub_i32_small a b hb ha hb2
 
 theorem binInt_add_i32_small (a b : Nat) (hab : a + b < 2147483648) (ha : a < 2147483648) (hb2 : b < 2147483648) :
     binInt .add ⟨32, true⟩ (.int ⟨32, true⟩ a) (.int ⟨32, true⟩ b)
@@ -179,7 +179,7 @@ theorem evalBin_add_i32_small (a b : Nat) (hab : a + b < 2147483648) (ha : a < 2
   simp only [evalBin]
   rw [if_neg (by simp [isPtr])]
   show evalBinInt .add (some ⟨32, true⟩) _ _ = _
-  exact binInt_add_i32_small a b hab ha hb2
+  simpa [Obj.C.evalBinInt] using binInt_add_i32_small a b hab ha hb2
 
 theorem evalBin_ge_ptr (b po eo : Nat) :
     evalBin .ge (some u64) (.ptr b po) (.ptr b eo) = .ok (boolVal (decide (po ≥ eo))) := by

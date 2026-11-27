@@ -105,7 +105,7 @@ theorem ms_loop (m : Mem) (sb kb ko cnt : Nat)
                 < IntTy.toInt ⟨32, true⟩ 0) = decide (cmp md < 0) := by
             congr 1
             rw [i32_wrap_toInt (hcmprange md)]
-            rfl
+            simp [IntTy.toInt]
           simpa [hdec] using hb
         by_cases hltc : cmp md < 0
         · have hltt : truthy (boolVal (decide (cmp md < 0))) = .ok true := by

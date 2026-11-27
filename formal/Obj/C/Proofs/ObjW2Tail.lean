@@ -351,7 +351,8 @@ theorem tail_sci (wb : Nat) (bufv : Val) (cap : Nat) (blk0 : Block) (g : Nat →
     obtain ⟨l0, hro, hw, hl⟩ := hW3; exact ⟨by simpa [s4, Locals.upd] using l0, hro, hw, hl⟩
   have hlt := EvE.bin (p := Gen.prog) (EvE.var l19) (EvE.const (.int ⟨32, true⟩ 0))
     (show evalBin .lt (some ⟨32, true⟩) (.int ⟨32, true⟩ (w32 e10)) (.int ⟨32, true⟩ 0) = _ from
-      (i32_cmp_w e10 0 ⟨by omega, by omega⟩ ⟨by norm_num, by norm_num⟩).1)
+      (by simpa [w32_nat_eq 0 (by norm_num)] using
+        (i32_cmp_w e10 0 ⟨by omega, by omega⟩ ⟨by norm_num, by norm_num⟩).1))
   -- sign of the exponent
   have hsgn : ∃ s5, ExS Gen.prog s4 (.ite (.bin .lt (some ⟨32, true⟩) (.var 19) (.const (.int ⟨32, true⟩ 0)))
         (.seq (.call none 77 [(.var 0), (.cast ⟨8, true⟩ (.const (.int ⟨32, true⟩ 45)))])
@@ -396,8 +397,8 @@ theorem tail_sci (wb : Nat) (bufv : Val) (cap : Nat) (blk0 : Block) (g : Nat →
     show m3 y = _; rw [hfr3 y h1 h2', hfr2 y h1 h2']; show m1 y = _; exact hfr1 y h1 h2'
 
 theorem neg4_eval : evalUn .neg ⟨32, true⟩ (.int ⟨32, true⟩ 4) = .ok (.int ⟨32, true⟩ (w32 (-4))) := by
-  have := i32_neg_wrap (-4) (by norm_num) (by norm_num)
-  rfl
+  simp [evalUn, intOf, IntTy.toInt, IntTy.wrap, IntTy.modulus, IntTy.inRange,
+    IntTy.minVal, IntTy.maxVal, w32, arith]
 
 theorem const_w32 (s : State) (n : Nat) (h : n < 2147483648) :
     EvE Gen.prog s (.const (.int ⟨32, true⟩ n)) (.int ⟨32, true⟩ (w32 (n : Int))) := by
