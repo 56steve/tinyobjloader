@@ -35,7 +35,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/WorkBind.lean` | raw `tobj_tess_work_bind_refines` over scratch-size check, call, and four struct pointer stores |
 | `Obj/C0/Emit.lean` | raw `tobj_tess_emit_refines` over three output stores and the `k` increment |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
-| `Obj/C0/PolygonCore.lean` | raw core-prefix early returns: `n < 3`, missing output, missing scratch |
+| `Obj/C0/PolygonCore.lean` | raw core-prefix early returns: `n < 3`, missing/short output, missing/short scratch |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
@@ -104,6 +104,8 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.polygon_core_prefix_n_lt_refines
 #print axioms Obj.C0.polygon_core_prefix_out_missing_refines
 #print axioms Obj.C0.polygon_core_prefix_scratch_missing_refines
+#print axioms Obj.C0.polygon_core_prefix_out_cap_refines
+#print axioms Obj.C0.polygon_core_prefix_scratch_size_refines
 ```
 
 Observed: standard Lean axioms only (`propext`, `Classical.choice`,
