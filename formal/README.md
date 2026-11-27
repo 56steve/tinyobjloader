@@ -28,6 +28,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/Generated.lean` | generated FlatC for `tobj_tess_result_init_f/d`, conditional-return `tobj_size_to_int`, and loop `tobj_strlen` |
 | `Obj/C0/ResultInit.lean` | raw `tobj_tess_result_init_f_refines` over the generated C0 body |
 | `Obj/C0/SizeToInt.lean` | raw `tobj_size_to_int_refines` over generated branch/jump blocks |
+| `Obj/C0/Strlen.lean` | raw `tobj_strlen_refines` over the generated NUL-scan loop |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
@@ -48,7 +49,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 71 build jobs including the `objdiff` executable;
+- 74 build jobs including the `objdiff` executable;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS under the 4 GiB cap;
 - no swap.
@@ -83,6 +84,7 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.Runs.step_singleton
 #print axioms Obj.C0.tobj_tess_result_init_f_refines
 #print axioms Obj.C0.tobj_size_to_int_refines
+#print axioms Obj.C0.tobj_strlen_refines
 ```
 
 Observed: standard Lean axioms only (`propext`, `Classical.choice`,

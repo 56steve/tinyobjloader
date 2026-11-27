@@ -16,6 +16,7 @@ import Obj.CExec
 import Obj.C0.Generated
 import Obj.C0.ResultInit
 import Obj.C0.SizeToInt
+import Obj.C0.Strlen
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
