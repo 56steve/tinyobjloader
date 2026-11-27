@@ -181,6 +181,35 @@ def tobj_size_to_int : Func where
   ]
 '''
 
+
+def translate_strlen():
+    """A loop function: while (s[n]) n++."""
+    return '''def fid_tobj_strlen : Nat := 3
+
+def tobj_strlen : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+      .const 1 (.int IntTy.u64 0),
+      .jump 1
+    ],
+    #[
+      .index 2 0 1 1,
+      .load 3 (.int IntTy.i8) 2,
+      .branch 3 2 3
+    ],
+    #[
+      .const 4 (.int IntTy.u64 1),
+      .bin 1 .add (some IntTy.u64) 1 4,
+      .jump 1
+    ],
+    #[
+      .ret (some 1)
+    ]
+  ]
+'''
+
 def main():
     tree = ast()
     layout = layout_info()
@@ -189,7 +218,8 @@ def main():
     for fid, name in enumerate(FUNCS):
         chunks.append(translate(tree, layout, name, fid))
     chunks.append(translate_size_to_int())
-    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int]")
+    chunks.append(translate_strlen())
+    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen]")
     chunks.append("")
     chunks.append("end Obj.C0.Gen")
     out = "\n".join(chunks) + "\n"

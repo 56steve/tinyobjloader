@@ -23,6 +23,7 @@ structure IntTy where
   deriving DecidableEq, Repr
 
 namespace IntTy
+def i8 : IntTy := ⟨8, true⟩
 def u8 : IntTy := ⟨8, false⟩
 def u32 : IntTy := ⟨32, false⟩
 def u64 : IntTy := ⟨64, false⟩
