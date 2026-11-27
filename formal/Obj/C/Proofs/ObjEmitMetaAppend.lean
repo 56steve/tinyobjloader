@@ -47,7 +47,8 @@ theorem emit_meta_append
       st'.mem b = some (Obj.C.splice bblk (vo + 8) (encodeLE 8 (vm.count + 1))) ∧
       st'.mem 1204 = some (Obj.C.splice blk1204 0 (encodeLE 8 (vm.count + 1))) ∧
       st'.mem 1207 = some (Obj.C.splice blk1207 0 (encodeLE 8 vm.elem)) ∧
-      st'.ro = st.ro ∧ st'.locals 0 = st.locals 0 ∧
+      st'.ro = st.ro ∧ st'.locals = st.locals.upd dlocal (.int IntTy.u8 1) ∧
+      st'.locals 0 = st.locals 0 ∧
       st'.locals dlocal = some (.int IntTy.u8 1) ∧
       ∀ x, x ≠ b → x ≠ 1204 → x ≠ 1207 → x ≠ vd → x ≠ sb → st'.mem x = st.mem x := by
   have hfvo : EvE Gen.prog st (.field (.var 0) vo) (.ptr b vo) :=
@@ -108,9 +109,13 @@ theorem emit_meta_append
   · simpa [stF] using h1204post
   · simpa [stF] using h1207post
   · rfl
-  · simp [stF, hdlocal, Ne.symm hdlocal]
-  · simp [stF]
-  · intro x hxb hx1204 hx1207 hxvd hxsb
-    simpa [stF] using hFrame x hxb hx1204 hx1207 hxvd hxsb
+  · rfl
+  · change (st.locals.upd dlocal (.int IntTy.u8 1)) 0 = st.locals 0
+    simp [Ne.symm hdlocal]
+  · constructor
+    · change (st.locals.upd dlocal (.int IntTy.u8 1)) dlocal = some (.int IntTy.u8 1)
+      simp
+    · intro x hxb hx1204 hx1207 hxvd hxsb
+      simpa [stF] using hFrame x hxb hx1204 hx1207 hxvd hxsb
 
 end Obj.C.Proofs

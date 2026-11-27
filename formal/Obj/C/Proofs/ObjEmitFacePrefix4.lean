@@ -44,7 +44,8 @@ theorem emit_face_f_tri_prefix4_refines
           [.field (.var 0) 496, .var 2, .var 1, .load .ptr (.field (.var 0) 0)]))
         (.ite (.un .lnot ⟨32, true⟩ (.var 4))
           (.ret (some (.callW 21 [(.var 0), (.cast ⟨32, false⟩ (.const (.int ⟨32, true⟩ 2)))]))) .skip))
-      .normal sF := by
+      .normal sF ∧ sF.locals 0 = some (.ptr b 0) ∧
+      sF.locals 1 = some (.int ⟨64, false⟩ arity) ∧ sF.ro = s.ro := by
   let p3res := emit_face_f_tri_prefix3_refines
     s b cb vi a arity count cap bblk l0 l1 hm hblen htri hcorners halloc hdata
     hcountCell hcapCell hlim h1005 harity haritylt harity31 hcountlt hcaplt
@@ -55,6 +56,7 @@ theorem emit_face_f_tri_prefix4_refines
   have hnot4 : EvE Gen.prog s3 (.un .lnot ⟨32, true⟩ (.var 4)) (boolVal false) :=
     EvE.un (EvE.var (p := Gen.prog) (s := s3) (i := 4) (v := .int IntTy.u8 1) hl4)
       (by simp [evalUn, truthy])
-  exact ⟨s3, ExS.seq hp3.1 (ExS.ite hnot4 (bc := false) (by simp [truthy, boolVal]) ExS.skip)⟩
+  refine ⟨s3, ExS.seq hp3.1 (ExS.ite hnot4 (bc := false) (by simp [truthy, boolVal]) ExS.skip),
+    hp3.2.2.2.1, hp3.2.2.2.2, hp3.2.2.1⟩
 
 end Obj.C.Proofs

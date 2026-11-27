@@ -224,7 +224,7 @@ theorem emit_face_f_refines
   have h1204_5 : s5.mem 1204 = some (splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 8 want)) := by simpa [s5, s4, Ne.symm hdisj1] using h1204A
   have h1207_5 : s5.mem 1207 = some (splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 8 (arity * vmidx.elem))) := by simpa [s5, s4, Ne.symm hdisj7] using h1207A
   have hl0_5 : s5.locals 0 = some (.ptr b 0) := by simp [s5, s4, s3, s2, l0]
-  obtain ⟨s6, hCallFv, hPostFv, h1204Fv, h1207Fv, hRoFv, hLocalsFv, hLoc6Fv, hFrameFv⟩ := emit_meta_append
+  obtain ⟨s6, hCallFv, hPostFv, h1204Fv, h1207Fv, hRoFv, hLocalsFullFv, hLocalsFv, hLoc6Fv, hFrameFv⟩ := emit_meta_append
     (st := s5) (b := b) (a := a) (vd := fv) (vo := 528) (vm := vfv) (bblk := B1) (vblk := fvblk)
     (sblk := splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 4 arity))
     (blk1204 := splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 8 want))
@@ -250,7 +250,7 @@ theorem emit_face_f_refines
   have halloc6 : (B2.drop 0).take 8 = encodeLE 8 (ptrPack (.ptr a 0)) := by
     simpa [B2] using (Obj.C.read_prefix B1 536 (encodeLE 8 (vfv.count + 1)) (by rw [hB1len]; simp [encodeLE_length]; omega) 0 8 (by omega)).trans halloc5
   have hl0_6 : s6.locals 0 = some (.ptr b 0) := by rw [hLocalsFv]; exact hl0_5
-  obtain ⟨s7, hCallMid, hPostMid, h1204Mid, h1207Mid, hRoMid, hLocalsMid, hLoc7Mid, hFrameMid⟩ := emit_meta_append
+  obtain ⟨s7, hCallMid, hPostMid, h1204Mid, h1207Mid, hRoMid, hLocalsFullMid, hLocalsMid, hLoc7Mid, hFrameMid⟩ := emit_meta_append
     (st := s6) (b := b) (a := a) (vd := mi) (vo := 560) (vm := vmiv) (bblk := B2) (vblk := miblk) (sblk := B2)
     (blk1204 := splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 8 (vfv.count + 1)))
     (blk1207 := splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 8 vfv.elem))
@@ -276,7 +276,7 @@ theorem emit_face_f_refines
   have halloc7 : (B3.drop 0).take 8 = encodeLE 8 (ptrPack (.ptr a 0)) := by
     simpa [B3] using (Obj.C.read_prefix B2 568 (encodeLE 8 (vmiv.count + 1)) (by rw [hB2len, hB1len]; simp [encodeLE_length]; omega) 0 8 (by omega)).trans halloc6
   have hl0_7 : s7.locals 0 = some (.ptr b 0) := by rw [hLocalsMid]; exact hl0_6
-  obtain ⟨s8, hCallSg, hPostSg, h1204Sg, h1207Sg, hRoSg, hLocalsSg, hLoc8Sg, hFrameSg⟩ := emit_meta_append
+  obtain ⟨s8, hCallSg, hPostSg, h1204Sg, h1207Sg, hRoSg, hLocalsFullSg, hLocalsSg, hLoc8Sg, hFrameSg⟩ := emit_meta_append
     (st := s7) (b := b) (a := a) (vd := sg) (vo := 592) (vm := vsg) (bblk := B3) (vblk := sgblk) (sblk := B3)
     (blk1204 := splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 8 (vmiv.count + 1)))
     (blk1207 := splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 8 vmiv.elem))

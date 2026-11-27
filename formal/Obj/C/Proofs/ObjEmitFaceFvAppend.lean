@@ -35,14 +35,17 @@ theorem emit_face_f_fv_append_refines
       (.call (some 6) Gen.fid_tobj_vec_append
         [.field (.var 0) vo, .const (.ptr 1005 0),
          .cast IntTy.u64 (.const (.int IntTy.i32 1)), .load .ptr (.field (.var 0) 0)])
-      .normal st' ∧ st'.locals 6 = some (.int IntTy.u8 1) := by
-  obtain ⟨st', hcall, _, _, _, _, _, hloc, _⟩ := emit_meta_append
+      .normal st' ∧ st'.locals 6 = some (.int IntTy.u8 1) ∧
+      st'.locals = st.locals.upd 6 (.int IntTy.u8 1) ∧ st'.ro = st.ro := by
+  obtain ⟨st', hcall, _, _, _, hro', hlocFull, _, hloc, _⟩ := emit_meta_append
     st b a fv vo vm bblk vblk blk1005 blk1204 blk1207
     (.const (.ptr 1005 0)) (.ptr 1005 0) 1005 0 6 (by omega)
     ha hvd l0 hstb halloc hdataPtr hdataCell hcountCell hcapCell helemCell hvvlen hvmem
     (EvE.const (.ptr 1005 0)) rfl hsrcmem hcnt32 hcap32 hfit helem64 hvblen hcaplen
     (by omega) (by simpa using hsrclen) hb1204 hfv1204 (by omega) hb1207 hfv1207 (by omega) hfv1005 hb_fv
     h1204 hl1204 h1207 hl1207 hro
-  exact ⟨st', hcall, hloc⟩
+  refine ⟨st', hcall, hloc, ?_, ?_⟩
+  · exact hlocFull
+  · exact hro' 
 
 end Obj.C.Proofs
