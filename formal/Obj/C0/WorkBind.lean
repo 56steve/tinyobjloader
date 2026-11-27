@@ -119,7 +119,8 @@ private theorem work_bind_success
     let S4 := wbS4 S3 wb wo sb so n
     ∃ sF, BlockRunsCall prog s tobj_tess_work_bind 2
       (.ret (some (.int IntTy.i32 1))) sF ∧
-      sF.mem wb = some S4 := by
+      sF.mem wb = some S4 ∧
+      (∀ b, b ≠ wb → sF.mem b = s.mem b) := by
   dsimp only
   let S1 := wbS1 W wb wo sb so
   let S2 := wbS2 S1 wb wo sb so n
@@ -407,10 +408,13 @@ private theorem work_bind_success
       (RunsCall.step h25call (RunsCall.step h26b (RunsCall.step h27f
       (RunsCall.step h28i (RunsCall.step h29s (RunsCall.step h30c
       (RunsCall.stop h31r (by simp)))))))))))))))))))))))))))))))
-  refine ⟨s30, BlockRunsCall.ret ?_, ?_⟩
+  refine ⟨s30, BlockRunsCall.ret ?_, ?_, ?_⟩
   · simpa [workBindB2_eq] using hrun
   · simp [s30, s29, s28, s27, s26, s25, s24, s23, s22, s21, s20, s19, s18, s17, s16,
       s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, S4, S3, S2, S1, wbS1, wbS2, wbS3, wbS4, Mem.upd]
+  · intro b hb
+    simp [s30, s29, s28, s27, s26, s25, s24, s23, s22, s21, s20, s19, s18, s17, s16,
+      s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, S4, Mem.upd, hb]
 
 
 def workBindB0 : List Instr :=
@@ -446,7 +450,8 @@ theorem tobj_tess_work_bind_refines
         (.ret (some (.int IntTy.i32 1))) sF ∧
         sF.mem wb = some
           (wbS4 (wbS3 (wbS2 (wbS1 W wb wo sb so) wb wo sb so n) wb wo sb so n)
-            wb wo sb so n) := by
+            wb wo sb so n) ∧
+        (∀ b, b ≠ wb → sF.mem b = s.mem b) := by
   by_cases hlt : size < scratchM n
   · rw [if_pos hlt]
     let u1 : State := { s with locals := s.locals.upd 4 (.int IntTy.u64 (scratchM n)) }
@@ -512,11 +517,12 @@ theorem tobj_tess_work_bind_refines
     have hwU : u2.mem wb = some W := by simp [u2, u1, hw]
     have hsU : u2.mem sb = some S := by simp [u2, u1, hs]
     have hroU : u2.ro = false := by simp [u2, u1, hro]
-    obtain ⟨sF, hF, hmem⟩ := work_bind_success u2 wb wo sb so n W S
+    obtain ⟨sF, hF, hmem, hother⟩ := work_bind_success u2 wb wo sb so n W S
       h0u h1u h3u hwU hlenw hsU (by omega) hb1 hb2 hb3 hroU
-    refine ⟨sF, ?_, ?_⟩
+    refine ⟨sF, ?_, ?_, ?_⟩
     · simpa [workBindB0_eq] using BlockRunsCall.jump hrun0 hF
     · simpa using hmem
+    · simpa using hother
 
 
 theorem tobj_tess_work_bind_call_summary
@@ -535,7 +541,8 @@ theorem tobj_tess_work_bind_call_summary
       { s with mem := sC.mem } ∧
       sC.mem wb = some
         (wbS4 (wbS3 (wbS2 (wbS1 W wb wo sb so) wb wo sb so n) wb wo sb so n)
-          wb wo sb so n) := by
+          wb wo sb so n) ∧
+      (∀ b, b ≠ wb → sC.mem b = s.mem b) := by
   let vs : Array Val :=
     #[.ptr wb wo, .ptr sb so, .int IntTy.u64 (scratchM n), .int IntTy.u32 n]
   let frame : State := ⟨frameLocals tobj_tess_work_bind.params vs, s.mem, s.ro⟩
@@ -554,10 +561,11 @@ theorem tobj_tess_work_bind_call_summary
   have h := tobj_tess_work_bind_refines frame wb wo sb so (scratchM n) n W S
     h0 h1 h2 h3 hn32 hw hlenw hs hb1 hb2 hb3 (by simp [frame, hro])
   rw [if_neg (by omega)] at h
-  obtain ⟨sF, hF, hmem⟩ := h
+  rcases h with ⟨sF, hF, hmem, hother⟩
   refine ⟨sF, StepCall.callNone (f := 7) (args := #[wreg, sreg, szreg, nreg])
     (vs := vs) (fn := tobj_tess_work_bind) (s' := sF) hargs rfl rfl
-    hF, ?_⟩
-  simpa [frame] using hmem
+    hF, ?_, ?_⟩
+  · simpa [frame] using hmem
+  · simpa [frame] using hother
 
 end Obj.C0

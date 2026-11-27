@@ -1012,7 +1012,7 @@ theorem polygon_core_prefix_scratch_setup_refines
     wbS4 (wbS3 (wbS2 (wbS1 S ob oo ob (oo + alignM 32 16)) ob oo ob
       (oo + alignM 32 16) n) ob oo ob (oo + alignM 32 16) n)
       ob oo ob (oo + alignM 32 16) n
-  obtain ⟨sC, hbind, hmem⟩ := tobj_tess_work_bind_call_summary x4 19 30 17 5
+  obtain ⟨sC, hbind, hmem, _⟩ := tobj_tess_work_bind_call_summary x4 19 30 17 5
     ob oo ob (oo + alignM 32 16) n S S
     (by simp [x4, x3, x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2,
       t1, s6, s5, s4, s3, s2, s1, readArgs, Locals.upd])
@@ -1042,5 +1042,78 @@ theorem polygon_core_prefix_scratch_setup_refines
       (BlockRunsCall.jump hrun6 (BlockRunsCall.ret hrun8)))))))
   · simpa [x5, S4] using hmem
 
+
+
+def coreArgsB : List Instr :=
+  [.field 31 0 0,
+   .load 32 (.ptr) 31,
+   .field 33 0 16,
+   .load 34 (.ptr) 33,
+   .field 35 0 24,
+   .load 36 (.int IntTy.u32) 35]
+
+/-- Marshalling of `desc->points`, `desc->normal`, and `desc->flags` for the
+    projection call that follows `tobj_tess_work_bind`. -/
+theorem polygon_core_project_args_refines
+    (s : State) (db dbo pb po nb no flags : Nat) (D : Block)
+    (h0 : s.locals 0 = some (.ptr db dbo))
+    (hD : s.mem db = some D) (hlen : dbo + 32 ≤ D.length)
+    (hpoints : Memory.load s.mem .ptr (.ptr db dbo) = .ok (.ptr pb po))
+    (hnormal : Memory.load s.mem .ptr (.ptr db (dbo + 16)) = .ok (.ptr nb no))
+    (hflags : Memory.load s.mem (.int IntTy.u32) (.ptr db (dbo + 24)) =
+      .ok (.int IntTy.u32 flags)) :
+    ∃ sF, RunsCall prog s coreArgsB .normal sF ∧
+      sF.locals 32 = some (.ptr pb po) ∧
+      sF.locals 34 = some (.ptr nb no) ∧
+      sF.locals 36 = some (.int IntTy.u32 flags) ∧
+      sF.mem = s.mem := by
+  let s1 : State := { s with locals := s.locals.upd 31 (.ptr db dbo) }
+  let s2 : State := { s1 with locals := s1.locals.upd 32 (.ptr pb po) }
+  let s3 : State := { s2 with locals := s2.locals.upd 33 (.ptr db (dbo + 16)) }
+  let s4 : State := { s3 with locals := s3.locals.upd 34 (.ptr nb no) }
+  let s5 : State := { s4 with locals := s4.locals.upd 35 (.ptr db (dbo + 24)) }
+  let s6 : State := { s5 with locals := s5.locals.upd 36 (.int IntTy.u32 flags) }
+  have hf1 : StepCall prog s (.field 31 0 0) .normal s1 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr db dbo) (p' := .ptr db dbo)
+    · exact h0
+    · simp [Memory.ptrAddN, hD, hlen]
+      omega
+  have hl1 : StepCall prog s1 (.load 32 .ptr 31) .normal s2 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr db dbo) (v := .ptr pb po)
+    · simp [s1, Locals.upd]
+    · simpa [s1] using hpoints
+  have hf2 : StepCall prog s2 (.field 33 0 16) .normal s3 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr db dbo) (p' := .ptr db (dbo + 16))
+    · simpa [s2, s1, Locals.upd] using h0
+    · simp [s2, s1, Memory.ptrAddN, hD, hlen]
+      omega
+  have hl2 : StepCall prog s3 (.load 34 .ptr 33) .normal s4 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr db (dbo + 16)) (v := .ptr nb no)
+    · simp [s3, s2, s1, Locals.upd]
+    · simpa [s3, s2, s1] using hnormal
+  have hf3 : StepCall prog s4 (.field 35 0 24) .normal s5 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr db dbo) (p' := .ptr db (dbo + 24))
+    · simpa [s4, s3, s2, s1, Locals.upd] using h0
+    · simp [s4, s3, s2, s1, Memory.ptrAddN, hD, hlen]
+      omega
+  have hl3 : StepCall prog s5 (.load 36 (.int IntTy.u32) 35) .normal s6 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr db (dbo + 24)) (v := .int IntTy.u32 flags)
+    · simp [s5, s4, s3, s2, s1, Locals.upd]
+    · simpa [s5, s4, s3, s2, s1] using hflags
+  have hrun : RunsCall prog s coreArgsB .normal s6 := by
+    unfold coreArgsB
+    exact RunsCall.step hf1 (RunsCall.step hl1 (RunsCall.step hf2
+      (RunsCall.step hl2 (RunsCall.step hf3 (RunsCall.step hl3 RunsCall.nil)))))
+  refine ⟨s6, hrun, ?_, ?_, ?_, ?_⟩
+  · simp [s6, s5, s4, s3, s2, s1, Locals.upd]
+  · simp [s6, s5, s4, s3, s2, s1, Locals.upd]
+  · simp [s6, s5, s4, s3, s2, s1, Locals.upd]
+  · simp [s6, s5, s4, s3, s2, s1]
 
 end Obj.C0
