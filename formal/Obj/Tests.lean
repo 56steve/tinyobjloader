@@ -9,6 +9,7 @@ import Obj.CFull
 import Obj.CCall
 import Obj.Alloc
 import Obj.Extras
+import Obj.CExec
 
 /-!
 # Kernel-checked regression examples for the efficient rewrite
@@ -78,6 +79,22 @@ example :
     e.points.map Idx.v = [0] := by
   decide
 
+/-- The executable C0 interpreter returns through a constant return. -/
+example :
+    let s : State := { locals := fun _ => none, mem := fun _ => none }
+    let s1 : State := { s with locals := s.locals.upd 0 (.int IntTy.u32 3) }
+    runList 3 #[] s [.const 0 (.int IntTy.u32 3), .ret (some 0)] =
+      .ok (.ret (some (.int IntTy.u32 3)), s1) := by
+  rfl
+
+/-- A true branch becomes an explicit jump outcome. -/
+example :
+    let s : State := { locals := fun _ => none, mem := fun _ => none }
+    let s1 : State := { s with locals := s.locals.upd 0 (.int IntTy.u32 1) }
+    runList 3 #[] s [.const 0 (.int IntTy.u32 1), .branch 0 7 8, .ret none] =
+      .ok (.jump 7, s1) := by
+  rfl
+
 /-- Allocator failure is the C `TOBJ_TESS_OOM` result, not a Lean failure. -/
 example : (tessPolygon 4 true false []).status = .oom := by
   decide
@@ -130,6 +147,22 @@ example :
     let e := parseObjExtras ([239, 187, 191] ++ kw "v 0 0 0\r\nv 1 0 0\r\np 1\r\n")
     e.points.map Idx.v = [0] := by
   decide
+
+/-- The executable C0 interpreter returns through a constant return. -/
+example :
+    let s : State := { locals := fun _ => none, mem := fun _ => none }
+    let s1 : State := { s with locals := s.locals.upd 0 (.int IntTy.u32 3) }
+    runList 3 #[] s [.const 0 (.int IntTy.u32 3), .ret (some 0)] =
+      .ok (.ret (some (.int IntTy.u32 3)), s1) := by
+  rfl
+
+/-- A true branch becomes an explicit jump outcome. -/
+example :
+    let s : State := { locals := fun _ => none, mem := fun _ => none }
+    let s1 : State := { s with locals := s.locals.upd 0 (.int IntTy.u32 1) }
+    runList 3 #[] s [.const 0 (.int IntTy.u32 1), .branch 0 7 8, .ret none] =
+      .ok (.jump 7, s1) := by
+  rfl
 
 /-- Allocator failure for an insufficient caller output buffer is C OOM. -/
 example :

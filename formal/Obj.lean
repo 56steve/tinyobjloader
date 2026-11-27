@@ -12,6 +12,7 @@ import Obj.FlatC
 import Obj.CMem
 import Obj.CFull
 import Obj.CCall
+import Obj.CExec
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
