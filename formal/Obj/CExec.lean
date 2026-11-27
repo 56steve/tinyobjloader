@@ -109,4 +109,9 @@ def runList : Nat → Prog → State → List Instr → Res (Outcome × State)
 @[simp] theorem runList_nil (fuel : Nat) (p : Prog) (s : State) :
     runList (fuel + 1) p s [] = .ok (.normal, s) := rfl
 
+/-- Every `StepF` derivation is an executable instruction result. -/
+theorem StepF.exec {p s ins o s'} (h : StepF p s ins o s') :
+    execInstr p s ins = .ok (o, s') := by
+  cases h <;> simp_all [execInstr]
+
 end Obj.C0

@@ -20,7 +20,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/CMem.lean` | little-endian cells, `readBytes`/`writeBytes`, `splice`, frame lemmas |
 | `Obj/CFull.lean` | typed loads/stores, pointer offsets, indexing, integer arithmetic, casts, branch/jump `StepF`/`RunsF` with `append_normal`, basic-block `BlockRuns` |
 | `Obj/CCall.lean` | nested direct/indirect calls, `readArgs`, `frameLocals`, `StepCall`/`RunsCall`/`BlockRunsCall`, `RunsCall.append_normal` |
-| `Obj/CExec.lean` | executable C0 `execInstr` and fuelled `runList` |
+| `Obj/CExec.lean` | executable C0 `execInstr`/`runList`, `StepF.exec` soundness |
 | `Obj/EmitFace.lean` | `emit_face_f` pure model: non-triangulated, triangulated, fan fallback |
 | `Obj/Polygon.lean` | `tobj_tess_polygon_f` status/result model: invalid, OOM, success, `TessValid` |
 | `Obj/Alloc.lean` | pure polygon buffer resolution, allocator/free calls, OOM and cleanup model |
