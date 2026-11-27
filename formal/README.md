@@ -74,6 +74,7 @@ translator input; keep it a valid single translation unit.
 | **Polygon allocator-failure suffix** | `poly_alloc_fail_tail_refines` — the status store and `return 3` suffix used by the allocator/OOM branches of `tobj_tess_polygon_f` | `Obj/C/Proofs/ObjPolyAllocFail.lean` |
 | **Metadata-loop iteration** | `emit_face_f_meta_iter_refines` — one guarded iteration of `emit_face_f_loop3`: scratch store and the three result-appending calls, composed into `emitFaceMetaBody` | `Obj/C/Proofs/ObjEmitFaceMetaInstant.lean` |
 | **Metadata scratch store** | `emit_face_f_meta_scratch_store` — the `fv = 3` store into scratch block 1029 at each metadata-loop iteration, with exact `encodeLE 4 3` postcondition | `Obj/C/Proofs/ObjEmitFaceMetaIter.lean` |
+| **Core-to-suffix phase** | `emit_face_f_core_to_suffix_refines` — composes the checked core call through the metadata loop and success suffix | `Obj/C/Proofs/ObjEmitFaceCoreToSuffix.lean` |
 | **Zero-triangle guard** | `emit_face_f_ntri_zero_guard` — the `ntri > 0` guard around reserve/core copy when `ntri = 0` | `Obj/C/Proofs/ObjEmitFaceNtriGuard.lean` |
 | **Metadata suffix** | `emit_face_f_metadata_suffix_refines` — composes the metadata loop with the success suffix | `Obj/C/Proofs/ObjEmitFaceMetadataSuffix.lean` |
 | **Core-call check** | `emit_face_f_core_call_checked_refines` — composes the core call with its success check | `Obj/C/Proofs/ObjEmitFaceCoreChecked.lean` |
