@@ -215,6 +215,19 @@ theorem step_singleton {p s s' ins}
     (h : StepF p s ins .normal s') : RunsF p s [ins] .normal s' :=
   RunsF.step h RunsF.nil
 
+theorem append_normal {p s xs s'} (hx : RunsF p s xs .normal s') :
+    ∀ {ys s'' o}, RunsF p s' ys o s'' → RunsF p s (xs ++ ys) o s'' := by
+  induction xs generalizing s with
+  | nil =>
+      intro ys s'' o hy
+      cases hx
+      exact hy
+  | cons x xs ih =>
+      intro ys s'' o hy
+      cases hx with
+      | step h t => exact RunsF.step h (ih t hy)
+      | stop h ho => exact (ho rfl).elim
+
 end RunsF
 
 

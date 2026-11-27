@@ -93,6 +93,19 @@ end
 
 namespace RunsCall
 @[simp] theorem nil_normal {p : Prog} {s : State} : RunsCall p s [] .normal s := RunsCall.nil
+
+theorem append_normal {p s xs s'} (hx : RunsCall p s xs .normal s') :
+    ∀ {ys s'' o}, RunsCall p s' ys o s'' → RunsCall p s (xs ++ ys) o s'' := by
+  induction xs generalizing s with
+  | nil =>
+      intro ys s'' o hy
+      cases hx
+      exact hy
+  | cons x xs ih =>
+      intro ys s'' o hy
+      cases hx with
+      | step h t => exact RunsCall.step h (ih t hy)
+      | stop h ho => exact (ho rfl).elim
 end RunsCall
 
 end Obj.C0
