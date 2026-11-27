@@ -20,7 +20,13 @@ theorem emit_face_f_tri_cap_guard
           (.load (Ty.int ⟨64, false⟩) (.field (.field (.var 0) 496) 8)) (.var 1))
         (.load (Ty.int ⟨64, false⟩) (.field (.field (.var 0) 32) 8)))
         (.ret (some (.callW 21 [(.var 0), (.cast ⟨32, false⟩ (.const (.int ⟨32, true⟩ 7)))]))) .skip)
-      .normal s' := by
+      .normal s' ∧
+    EvE Gen.prog s
+      (.bin .gt (some ⟨64, false⟩)
+        (.bin .add (some ⟨64, false⟩)
+          (.load (Ty.int ⟨64, false⟩) (.field (.field (.var 0) 496) 8)) (.var 1))
+        (.load (Ty.int ⟨64, false⟩) (.field (.field (.var 0) 32) 8)))
+      (boolVal false) := by
   have hf496 : EvE Gen.prog s (.field (.var 0) 496) (.ptr b 496) := by
     apply EvE.field (p := Gen.prog) (s := s) (off := 496) (r := .ptr b 496) (EvE.var l0)
     simp [ptrAddN, hm]; omega
@@ -56,6 +62,6 @@ theorem emit_face_f_tri_cap_guard
       (boolVal false) :=
     EvE.bin hsum hcap (by simpa [evalBin, hnotgt, u64, IntTy.u64] using
       (u64_gt_val (count + arity) cap))
-  exact ⟨s, ExS.ite hgt (bc := false) (by simp [truthy, boolVal]) ExS.skip⟩
+  exact ⟨s, ExS.ite hgt (bc := false) (by simp [truthy, boolVal]) ExS.skip, hgt⟩
 
 end Obj.C.Proofs

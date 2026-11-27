@@ -20,14 +20,19 @@ theorem emit_face_f_prefix_refines
             (.cast (⟨64, false⟩ : IntTy) (.const (.int (⟨32, false⟩ : IntTy) 3)))))
           (.const (.int (⟨8, false⟩ : IntTy) 1)) (.const (.int (⟨8, false⟩ : IntTy) 0)))))
       .normal s4 ∧ s4.locals 2 = some (.ptr cb 0) ∧
-      s4.locals 3 = some (.int (⟨8, false⟩ : IntTy) 1) := by
+      s4.locals 3 = some (.int (⟨8, false⟩ : IntTy) 1) ∧
+      s4.locals = (s.locals.upd 2 (.ptr cb 0)).upd 3 (.int (⟨8, false⟩ : IntTy) 1) ∧
+      s4.mem = s.mem ∧ s4.ro = s.ro := by
   obtain ⟨s2, hset2, hl2, hloc2, hmem2, hro2⟩ := emit_face_f_corners_load_refines
     s b cb bblk l0 hm (by omega : 728 ≤ bblk.length) hcorners hcb
   obtain ⟨s4, hset3, hl3, hloc3, hmem3, hro3⟩ := emit_face_f_set_do_tri_refines
     s2 b arity bblk (by simpa [hloc2] using l0) (by simpa [hloc2] using l1)
     (by simpa [hmem2] using hm) (by omega : 128 ≤ bblk.length)
     htri harity haritylt
-  refine ⟨s4, ExS.seq hset2 (by simpa using hset3), ?_, hl3⟩
-  simpa [hloc3, hloc2] using hl2
+  refine ⟨s4, ExS.seq hset2 (by simpa using hset3), ?_, hl3, ?_, ?_, ?_⟩
+  · simpa [hloc3, hloc2] using hl2
+  · simpa [hloc3, hloc2]
+  · simpa [hmem3]
+  · simpa [hro3]
 
 end Obj.C.Proofs
