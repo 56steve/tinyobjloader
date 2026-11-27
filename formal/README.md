@@ -42,6 +42,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/ProjectPrefix.lean` | first projection fragment: load/cast `pts[0..2]`, initialise `coordmax` |
 | `Obj/C0/ProjectPrefixMax.lean` | project prefix composed with the `tobj_tess_coordmax` call |
 | `Obj/C0/NormalGiven.lean` | `NORMAL_GIVEN` flag dispatch fragment |
+| `Obj/C0/Newell.lean` | Newell loop initialization, bound test, and `j=(k+1)%n` |
 | `Obj/C0/CoordMax.lean` | coordinate-max loop translation, branches, and parameterized `fmax`/`cmMax` lemmas |
 | `Obj/C0/CoordMaxLoop.lean` | `CoordMaxLoop` relation, soundness, completion returning `cmMax`, memory preservation, and generated call summary |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
@@ -66,7 +67,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 125 build jobs including the `objdiff` executable;
+- 128 build jobs including the `objdiff` executable;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS under the 4 GiB cap;
 - no swap.
@@ -133,6 +134,7 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.project_prefix_refines
 #print axioms Obj.C0.project_prefix_max_refines
 #print axioms Obj.C0.normal_given_refines
+#print axioms Obj.C0.newell_j_refines
 #print axioms Obj.C0.coordmax_block1_jump2
 #print axioms Obj.C0.coordmax_block2_jump4
 #print axioms Obj.C0.coordmax_block4_jump5
