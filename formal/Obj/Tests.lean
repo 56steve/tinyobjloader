@@ -3,6 +3,7 @@ import Obj.EmitFace
 import Obj.Polygon
 import Obj.Records
 import Obj.Mtl
+import Obj.RecordBridge
 import Obj.FlatC
 import Obj.CFull
 import Obj.CCall
@@ -91,6 +92,15 @@ example :
 example :
     (parseMtlBytes (kw "newmtl a\nKd 1 0 0\nnewmtl b\nNs 5\n")).map
       (fun m => (m.name, m.params.length)) = [(kw "a", 1), (kw "b", 1)] := by
+  decide
+
+/-- Parsed corners feed the full-scene record decoder. -/
+example :
+    let s : Shape := ⟨[], [⟨0, -1, -1⟩, ⟨1, -1, -1⟩, ⟨2, -1, -1⟩], [3], [-1], [0]⟩
+    (decodeFullScene (shapeRecords s)).corners =
+      [(0, 4294967295, 4294967295),
+       (1, 4294967295, 4294967295),
+       (2, 4294967295, 4294967295)] := by
   decide
 
 /-- Call argument registers are read positionally. -/

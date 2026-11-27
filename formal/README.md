@@ -14,6 +14,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/ParseStream.lean` | tail-recursive streaming parser and `parseObjF_eq` |
 | `Obj/LoaderSpec.lean` | pure loader entry contract and `loadObjSpec_eq_parseObj` |
 | `Obj/Records.lean` | 112-byte record stream, `decodeFullScene`, `loadObjSpecFull` |
+| `Obj/RecordBridge.lean` | parser topology → canonical corner/face record stream |
 | `Obj/Mtl.lean` | pure MTL grouping: `newmtl`, params, latest-value lookup |
 | `Obj/FlatC.lean` | flat C0 IR, atomic instructions, `Step`/`Runs`/`Runs.append_normal`, structured `SRuns` |
 | `Obj/CMem.lean` | little-endian cells, `readBytes`/`writeBytes`, `splice`, frame lemmas |
@@ -41,7 +42,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 50 build jobs including the `objdiff` executable;
+- 53 build jobs including the `objdiff` executable;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS under the 4 GiB cap;
 - no swap.

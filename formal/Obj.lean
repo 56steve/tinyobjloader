@@ -5,6 +5,7 @@ import Obj.LoaderSpec
 import Obj.ParseStream
 import Obj.Records
 import Obj.Mtl
+import Obj.RecordBridge
 import Obj.FlatC
 import Obj.CMem
 import Obj.CFull
