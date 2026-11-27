@@ -256,6 +256,32 @@ def tobj_dabs : Func where
     ]
   ]
 
-def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit, tobj_dabs]
+def fid_tobj_is_finite : Nat := 10
+
+def tobj_is_finite : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+      .fbin 1 .eq .f64 0 0,
+      .branch 1 1 3
+    ],
+    #[
+      .call (some 2) 9 #[0],
+      .const 3 (.f64 9214871658872686752),
+      .fbin 4 .lt .f64 2 3,
+      .branch 4 2 3
+    ],
+    #[
+      .const 5 (.int IntTy.i32 1),
+      .ret (some 5)
+    ],
+    #[
+      .const 6 (.int IntTy.i32 0),
+      .ret (some 6)
+    ]
+  ]
+
+def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit, tobj_dabs, tobj_is_finite]
 
 end Obj.C0.Gen
