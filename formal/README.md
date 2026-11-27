@@ -74,6 +74,7 @@ translator input; keep it a valid single translation unit.
 | **Polygon allocator-failure suffix** | `poly_alloc_fail_tail_refines` — the status store and `return 3` suffix used by the allocator/OOM branches of `tobj_tess_polygon_f` | `Obj/C/Proofs/ObjPolyAllocFail.lean` |
 | **Metadata-loop iteration** | `emit_face_f_meta_iter_refines` — one guarded iteration of `emit_face_f_loop3`: scratch store and the three result-appending calls, composed into `emitFaceMetaBody` | `Obj/C/Proofs/ObjEmitFaceMetaInstant.lean` |
 | **Metadata scratch store** | `emit_face_f_meta_scratch_store` — the `fv = 3` store into scratch block 1029 at each metadata-loop iteration, with exact `encodeLE 4 3` postcondition | `Obj/C/Proofs/ObjEmitFaceMetaIter.lean` |
+| **Failure call** | `emit_face_f_fail_call_refines` — `callW` bridge for the `b_fail_f` calls in `emit_face_f` failure branches | `Obj/C/Proofs/ObjEmitFaceFailCall.lean` |
 | **Index append call** | `emit_face_f_index_append_call_refines` — the `tobj_vec_append` call that appends corners to `m_idx` at the head of the triangulated branch | `Obj/C/Proofs/ObjEmitFaceIndexAppend.lean` |
 | **has-prims store** | `emit_face_f_cur_has_prims_store` — the `cur_has_prims = true` byte store shared by both success branches | `Obj/C/Proofs/ObjEmitFaceHasPrims.lean` |
 | **`m_mid` / `m_sg` appends** | `emit_face_f_mid_append_refines`, `emit_face_f_sg_append_refines` — `emit_meta_append` instantiated for the remaining two triangulated metadata appends | `Obj/C/Proofs/ObjEmitFaceMidSgAppend.lean` |
