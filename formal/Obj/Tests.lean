@@ -5,6 +5,7 @@ import Obj.Records
 import Obj.Mtl
 import Obj.FlatC
 import Obj.CFull
+import Obj.CCall
 
 /-!
 # Kernel-checked regression examples for the efficient rewrite
@@ -90,6 +91,18 @@ example :
 example :
     (parseMtlBytes (kw "newmtl a\nKd 1 0 0\nnewmtl b\nNs 5\n")).map
       (fun m => (m.name, m.params.length)) = [(kw "a", 1), (kw "b", 1)] := by
+  decide
+
+/-- Call argument registers are read positionally. -/
+example :
+    readArgs (fun i => if i = 0 then some (.int IntTy.u32 5) else none) #[0] =
+      some #[.int IntTy.u32 5] := by
+  decide
+
+/-- Call frames bind parameter registers to positional arguments. -/
+example :
+    frameLocals #[0, 2] #[.int IntTy.u32 5, .int IntTy.u32 7] 2 =
+      some (.int IntTy.u32 7) := by
   decide
 
 /-- A tiny FlatC block executes by two `Step`s; no generated AST is unfolded. -/

@@ -18,7 +18,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/FlatC.lean` | flat C0 IR, atomic instructions, `Step`/`Runs`/`Runs.append_normal`, structured `SRuns` |
 | `Obj/CMem.lean` | little-endian cells, `readBytes`/`writeBytes`, `splice`, frame lemmas |
 | `Obj/CFull.lean` | typed loads/stores, pointer offsets, indexing, integer arithmetic, casts, branch/jump `StepF`/`RunsF`, basic-block `BlockRuns` |
-| `Obj/CCall.lean` | leaf direct/indirect calls, `readArgs`, `frameLocals`, `StepCall`/`RunsCall` |
+| `Obj/CCall.lean` | nested direct/indirect calls, `readArgs`, `frameLocals`, `StepCall`/`RunsCall`/`BlockRunsCall` |
 | `Obj/EmitFace.lean` | `emit_face_f` pure model: non-triangulated, triangulated, fan fallback |
 | `Obj/Polygon.lean` | `tobj_tess_polygon_f` status/result model: invalid, OOM, success, `TessValid` |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |

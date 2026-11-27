@@ -1,11 +1,11 @@
 import Obj.CFull
 
 /-!
-# Leaf-call layer for C0
+# C0 calls and nested function bodies
 
-This module adds direct and indirect calls whose callee body is a basic-block
-execution without nested calls. It is a separate layer so the core `StepF`
-relation stays small. Nested calls and recursive frames remain future work.
+Calls and basic-block execution are mutually recursive, so callee bodies may
+contain further calls. The recursion is in `Prop`; no generated AST is
+unfolded and no fuel is needed in proof terms.
 -/
 namespace Obj.C0
 
@@ -22,31 +22,44 @@ def frameLocals (params : Array Reg) (args : Array Val) : Locals :=
     | some k => args.toList[k]?
     | none => none
 
-/-- Calls where the callee body contains no nested calls. -/
+mutual
+
+/-- One instruction, including direct and indirect calls. Callee bodies are
+    interpreted by `BlockRunsCall`. -/
 inductive StepCall : Prog → State → Instr → Outcome → State → Prop where
   | lift {p s ins o s'} (h : StepF p s ins o s') : StepCall p s ins o s'
-  | callNone {p s f args vs fn v s'}
+  | callNone {p : Prog} {s : State} {f : Reg} {args : Array Reg}
+      {vs : Array Val} {fn : Func} {v : Option Val} {s' : State}
       (hargs : readArgs s.locals args = some vs)
       (hf : p.getFunc f = some fn) (hlen : fn.params.size = vs.size)
-      (hbody : BlockRuns p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn fn.entry (.ret v) s') :
+      (hbody : BlockRunsCall p ⟨frameLocals fn.params vs, s.mem, s.ro⟩
+        fn fn.entry (.ret v) s') :
       StepCall p s (.call none f args) .normal { s with mem := s'.mem }
-  | callSome {p s dst f args vs fn v s'}
+  | callSome {p : Prog} {s : State} {dst : Reg} {f : Reg} {args : Array Reg}
+      {vs : Array Val} {fn : Func} {v : Val} {s' : State}
       (hargs : readArgs s.locals args = some vs)
       (hf : p.getFunc f = some fn) (hlen : fn.params.size = vs.size)
-      (hbody : BlockRuns p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn fn.entry (.ret (some v)) s') :
+      (hbody : BlockRunsCall p ⟨frameLocals fn.params vs, s.mem, s.ro⟩
+        fn fn.entry (.ret (some v)) s') :
       StepCall p s (.call (some dst) f args) .normal
         { s with mem := s'.mem, locals := s.locals.upd dst v }
-  | callIndNone {p : Prog} {s : State} {f : Reg} {args : Array Reg} {t : IntTy} {fid : Nat} {vs : Array Val} {fn : Func} {v : Option Val} {s' : State}
+  | callIndNone {p : Prog} {s : State} {f : Reg} {args : Array Reg}
+      {t : IntTy} {fid : Nat} {vs : Array Val} {fn : Func}
+      {v : Option Val} {s' : State}
       (hf : s.locals f = some (.int t fid))
       (hargs : readArgs s.locals args = some vs)
       (hfn : p.getFunc fid = some fn) (hlen : fn.params.size = vs.size)
-      (hbody : BlockRuns p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn fn.entry (.ret v) s') :
+      (hbody : BlockRunsCall p ⟨frameLocals fn.params vs, s.mem, s.ro⟩
+        fn fn.entry (.ret v) s') :
       StepCall p s (.callInd none f args) .normal { s with mem := s'.mem }
-  | callIndSome {p : Prog} {s : State} {dst : Reg} {f : Reg} {args : Array Reg} {t : IntTy} {fid : Nat} {vs : Array Val} {fn : Func} {v : Val} {s' : State}
+  | callIndSome {p : Prog} {s : State} {dst : Reg} {f : Reg} {args : Array Reg}
+      {t : IntTy} {fid : Nat} {vs : Array Val} {fn : Func}
+      {v : Val} {s' : State}
       (hf : s.locals f = some (.int t fid))
       (hargs : readArgs s.locals args = some vs)
       (hfn : p.getFunc fid = some fn) (hlen : fn.params.size = vs.size)
-      (hbody : BlockRuns p ⟨frameLocals fn.params vs, s.mem, s.ro⟩ fn fn.entry (.ret (some v)) s') :
+      (hbody : BlockRunsCall p ⟨frameLocals fn.params vs, s.mem, s.ro⟩
+        fn fn.entry (.ret (some v)) s') :
       StepCall p s (.callInd (some dst) f args) .normal
         { s with mem := s'.mem, locals := s.locals.upd dst v }
 
@@ -59,6 +72,24 @@ inductive RunsCall : Prog → State → List Instr → Outcome → State → Pro
   | stop {p s s' ins rest o}
       (h : StepCall p s ins o s') (ho : o ≠ .normal) :
       RunsCall p s (ins :: rest) o s'
+
+inductive BlockRunsCall : Prog → State → Func → Label → Outcome → State → Prop where
+  | normal {p s fn l s' o s''}
+      (h : RunsCall p s (fn.block l) .normal s')
+      (rest : BlockRunsCall p s' fn (l + 1) o s'') :
+      BlockRunsCall p s fn l o s''
+  | jump {p s fn l l' s' o s''}
+      (h : RunsCall p s (fn.block l) (.jump l') s')
+      (rest : BlockRunsCall p s' fn l' o s'') :
+      BlockRunsCall p s fn l o s''
+  | ret {p s fn l v s'} (h : RunsCall p s (fn.block l) (.ret v) s') :
+      BlockRunsCall p s fn l (.ret v) s'
+  | brk {p s fn l s'} (h : RunsCall p s (fn.block l) .brk s') :
+      BlockRunsCall p s fn l .brk s'
+  | cont {p s fn l s'} (h : RunsCall p s (fn.block l) .cont s') :
+      BlockRunsCall p s fn l .cont s'
+
+end
 
 namespace RunsCall
 @[simp] theorem nil_normal {p : Prog} {s : State} : RunsCall p s [] .normal s := RunsCall.nil
