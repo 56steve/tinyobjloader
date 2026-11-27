@@ -39,6 +39,7 @@ def coordMaxFunc : Func where
   blocks := #[cmB0.toArray, cmB1.toArray, cmB2.toArray,
     cmB3.toArray, cmB4.toArray, cmB5.toArray]
 
+theorem cmB0_eq : coordMaxFunc.block 0 = cmB0 := rfl
 theorem cmB1_eq : coordMaxFunc.block 1 = cmB1 := rfl
 theorem cmB2_eq : coordMaxFunc.block 2 = cmB2 := rfl
 theorem cmB3_eq : coordMaxFunc.block 3 = cmB3 := rfl
