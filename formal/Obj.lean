@@ -24,6 +24,7 @@ import Obj.C0.WorkBind
 import Obj.C0.Emit
 import Obj.C0.PolygonValidate
 import Obj.C0.PolygonCore
+import Obj.C0.Dabs
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests

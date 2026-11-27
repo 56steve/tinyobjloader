@@ -34,6 +34,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/Pt.lean` | raw `tobj_tess_pt_refines` over member load, index arithmetic, and pointer add |
 | `Obj/C0/WorkBind.lean` | raw `tobj_tess_work_bind_refines` over scratch-size check, call, and four struct pointer stores |
 | `Obj/C0/Emit.lean` | raw `tobj_tess_emit_refines` over three output stores and the `k` increment |
+| `Obj/C0/Dabs.lean` | raw `tobj_dabs_refines` over the new f64 compare/neg semantics |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
 | `Obj/C0/PolygonCore.lean` | raw core-prefix early returns, scratch setup, `tobj_tess_work_bind` call, and projection argument marshalling |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
@@ -56,7 +57,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 95 build jobs including the `objdiff` executable;
+- 98 build jobs including the `objdiff` executable;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS under the 4 GiB cap;
 - no swap.
@@ -108,6 +109,7 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.polygon_core_prefix_scratch_size_refines
 #print axioms Obj.C0.polygon_core_prefix_scratch_setup_refines
 #print axioms Obj.C0.polygon_core_project_args_refines
+#print axioms Obj.C0.tobj_dabs_refines
 #print axioms Obj.C0.tobj_tess_work_bind_call_summary
 ```
 

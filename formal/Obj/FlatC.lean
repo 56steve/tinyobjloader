@@ -31,6 +31,11 @@ def i32 : IntTy := ⟨32, true⟩
 def bytes (t : IntTy) : Nat := t.width / 8
 end IntTy
 
+inductive FloatTy where
+  | f32
+  | f64
+  deriving DecidableEq, Repr
+
 inductive Ty where
   | int (t : IntTy)
   | ptr
@@ -114,6 +119,9 @@ inductive Instr where
   | bin (dst : Reg) (op : BinOp) (t : Option IntTy) (a b : Reg)
   | un (dst : Reg) (op : UnOp) (t : IntTy) (src : Reg)
   | cast (dst : Reg) (t : IntTy) (src : Reg)
+  | fbin (dst : Reg) (op : BinOp) (t : FloatTy) (a b : Reg)
+  | fun (dst : Reg) (op : UnOp) (t : FloatTy) (src : Reg)
+  | fcast (dst : Reg) (t : FloatTy) (src : Reg)
   | call (dst : Option Reg) (f : FunId) (args : Array Reg)
   | callInd (dst : Option Reg) (f : Reg) (args : Array Reg)
   | jump (target : Label)

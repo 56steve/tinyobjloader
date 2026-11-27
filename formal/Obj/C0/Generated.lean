@@ -236,6 +236,26 @@ def tobj_tess_emit : Func where
     ]
   ]
 
-def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit]
+def fid_tobj_dabs : Nat := 9
+
+def tobj_dabs : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+      .const 1 (.f64 0),
+      .fbin 2 .lt .f64 0 1,
+      .branch 2 1 2
+    ],
+    #[
+      .fun 3 .neg .f64 0,
+      .ret (some 3)
+    ],
+    #[
+      .ret (some 0)
+    ]
+  ]
+
+def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit, tobj_dabs]
 
 end Obj.C0.Gen

@@ -73,6 +73,30 @@ def execInstr (_p : Prog) (s : State) : Instr → Res (Outcome × State)
           | .ub => .ub
           | .timeout => .timeout
       | none => .ub
+  | .fbin dst op t a b =>
+      match s.locals a, s.locals b with
+      | some va, some vb =>
+          match Memory.evalFBin t op va vb with
+          | .ok v => .ok (.normal, { s with locals := s.locals.upd dst v })
+          | .ub => .ub
+          | .timeout => .timeout
+      | _, _ => .ub
+  | .fun dst op t src =>
+      match s.locals src with
+      | some va =>
+          match Memory.evalFUn t op va with
+          | .ok v => .ok (.normal, { s with locals := s.locals.upd dst v })
+          | .ub => .ub
+          | .timeout => .timeout
+      | none => .ub
+  | .fcast dst t src =>
+      match s.locals src with
+      | some va =>
+          match Memory.evalFCast t va with
+          | .ok v => .ok (.normal, { s with locals := s.locals.upd dst v })
+          | .ub => .ub
+          | .timeout => .timeout
+      | none => .ub
   | .jump target => .ok (.jump target, s)
   | .branch cond ifTrue ifFalse =>
       match s.locals cond with

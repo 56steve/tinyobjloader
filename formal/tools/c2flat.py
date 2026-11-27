@@ -377,6 +377,29 @@ def tobj_tess_emit : Func where
   ]
 '''
 
+def translate_dabs():
+    """tobj_dabs: x < 0.0 ? -x : x."""
+    return '''def fid_tobj_dabs : Nat := 9
+
+def tobj_dabs : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+      .const 1 (.f64 0),
+      .fbin 2 .lt .f64 0 1,
+      .branch 2 1 2
+    ],
+    #[
+      .fun 3 .neg .f64 0,
+      .ret (some 3)
+    ],
+    #[
+      .ret (some 0)
+    ]
+  ]
+'''
+
 def main():
     tree = ast()
     layout = layout_info()
@@ -391,7 +414,8 @@ def main():
     chunks.append(translate_pt())
     chunks.append(translate_work_bind(layout))
     chunks.append(translate_emit())
-    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit]")
+    chunks.append(translate_dabs())
+    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit, tobj_dabs]")
     chunks.append("")
     chunks.append("end Obj.C0.Gen")
     out = "\n".join(chunks) + "\n"

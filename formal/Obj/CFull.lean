@@ -156,6 +156,79 @@ def evalCast (t : IntTy) (v : Val) : Res Val :=
   | .int _ n => .ok (.int t (t.wrap (n : Int)))
   | _ => .ub
 
+
+def f64Of (bits : Nat) : Float := Float.ofBits (UInt64.ofNat bits)
+def f64Bits (x : Float) : Nat := (Float.toBits x).toNat
+def f32Of (bits : Nat) : Float32 := Float32.ofBits (UInt32.ofNat bits)
+def f32Bits (x : Float32) : Nat := (Float32.toBits x).toNat
+
+def fcmp (op : BinOp) (x y : Float) : Val :=
+  match op with
+  | .lt => boolVal (Float.lt x y)
+  | .le => boolVal (Float.le x y)
+  | .gt => boolVal (Float.lt y x)
+  | .ge => boolVal (Float.le y x)
+  | .eq => boolVal (x == y)
+  | .ne => boolVal (x != y)
+  | _ => .unit
+
+def fcmp32 (op : BinOp) (x y : Float32) : Val :=
+  match op with
+  | .lt => boolVal (Float32.lt x y)
+  | .le => boolVal (Float32.le x y)
+  | .gt => boolVal (Float32.lt y x)
+  | .ge => boolVal (Float32.le y x)
+  | .eq => boolVal (x == y)
+  | .ne => boolVal (x != y)
+  | _ => .unit
+
+def evalFBin (t : FloatTy) (op : BinOp) : Val → Val → Res Val
+  | .f64 x, .f64 y =>
+      let x := f64Of x
+      let y := f64Of y
+      match op with
+      | .add => .ok (.f64 (f64Bits (Float.add x y)))
+      | .sub => .ok (.f64 (f64Bits (Float.sub x y)))
+      | .mul => .ok (.f64 (f64Bits (Float.mul x y)))
+      | .div => .ok (.f64 (f64Bits (Float.div x y)))
+      | .lt | .le | .gt | .ge | .eq | .ne => .ok (fcmp op x y)
+      | _ => .ub
+  | .f32 x, .f32 y =>
+      let x := f32Of x
+      let y := f32Of y
+      match op with
+      | .add => .ok (.f32 (f32Bits (Float32.add x y)))
+      | .sub => .ok (.f32 (f32Bits (Float32.sub x y)))
+      | .mul => .ok (.f32 (f32Bits (Float32.mul x y)))
+      | .div => .ok (.f32 (f32Bits (Float32.div x y)))
+      | .lt | .le | .gt | .ge | .eq | .ne => .ok (fcmp32 op x y)
+      | _ => .ub
+  | _, _ => .ub
+
+def evalFUn (t : FloatTy) (op : UnOp) : Val → Res Val
+  | .f64 x =>
+      let x := f64Of x
+      match op with
+      | .neg => .ok (.f64 (f64Bits (Float.neg x)))
+      | .lnot => .ok (boolVal (x == 0.0))
+      | .bnot => .ub
+  | .f32 x =>
+      let x := f32Of x
+      match op with
+      | .neg => .ok (.f32 (f32Bits (Float32.neg x)))
+      | .lnot => .ok (boolVal (x == 0.0))
+      | .bnot => .ub
+  | _ => .ub
+
+def evalFCast (t : FloatTy) : Val → Res Val
+  | .f64 x => if t = .f64 then .ok (.f64 x) else .ok (.f32 (f32Bits (Float.toFloat32 (f64Of x))))
+  | .f32 x => if t = .f32 then .ok (.f32 x) else .ok (.f64 (f64Bits (Float32.toFloat (f32Of x))))
+  | .int it n =>
+      let z : Float := Float.ofInt (it.toInt n)
+      if t = .f64 then .ok (.f64 (f64Bits z))
+      else .ok (.f32 (f32Bits (Float.toFloat32 z)))
+  | _ => .ub
+
 end Memory
 
 /-- Atomic instruction relation including typed memory and arithmetic. -/
@@ -187,6 +260,15 @@ inductive StepF : Prog → State → Instr → Outcome → State → Prop where
   | cast {p s dst t src va v} (ha : s.locals src = some va)
       (hv : Memory.evalCast t va = .ok v) :
       StepF p s (.cast dst t src) .normal { s with locals := s.locals.upd dst v }
+  | fbin {p s dst op t a b va vb v} (ha : s.locals a = some va)
+      (hb : s.locals b = some vb) (hv : Memory.evalFBin t op va vb = .ok v) :
+      StepF p s (.fbin dst op t a b) .normal { s with locals := s.locals.upd dst v }
+  | fun {p s dst op t src va v} (ha : s.locals src = some va)
+      (hv : Memory.evalFUn t op va = .ok v) :
+      StepF p s (.fun dst op t src) .normal { s with locals := s.locals.upd dst v }
+  | fcast {p s dst t src va v} (ha : s.locals src = some va)
+      (hv : Memory.evalFCast t va = .ok v) :
+      StepF p s (.fcast dst t src) .normal { s with locals := s.locals.upd dst v }
   | jump {p s target} : StepF p s (.jump target) (.jump target) s
   | branch {p s cond ifTrue ifFalse v b}
       (hv : s.locals cond = some v) (hb : Memory.truthy v = .ok b) :
