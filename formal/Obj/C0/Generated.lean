@@ -143,6 +143,22 @@ def tobj_tess_scratch_size : Func where
     ]
   ]
 
-def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size]
+def fid_tobj_tess_pt : Nat := 6
+
+def tobj_tess_pt : Func where
+  params := #[0, 1]
+  entry := 0
+  blocks := #[
+    #[
+      .field 2 0 0,
+      .load 3 (.ptr) 2,
+      .const 4 (.int IntTy.u32 2),
+      .bin 5 .mul (some IntTy.u32) 1 4,
+      .index 6 3 5 8,
+      .ret (some 6)
+    ]
+  ]
+
+def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt]
 
 end Obj.C0.Gen

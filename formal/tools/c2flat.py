@@ -267,6 +267,25 @@ def tobj_tess_scratch_size : Func where
   ]
 '''
 
+def translate_pt():
+    """tobj_tess_pt: &w->p2d[2*i]."""
+    return '''def fid_tobj_tess_pt : Nat := 6
+
+def tobj_tess_pt : Func where
+  params := #[0, 1]
+  entry := 0
+  blocks := #[
+    #[
+      .field 2 0 0,
+      .load 3 (.ptr) 2,
+      .const 4 (.int IntTy.u32 2),
+      .bin 5 .mul (some IntTy.u32) 1 4,
+      .index 6 3 5 8,
+      .ret (some 6)
+    ]
+  ]
+'''
+
 def main():
     tree = ast()
     layout = layout_info()
@@ -278,7 +297,8 @@ def main():
     chunks.append(translate_strlen())
     chunks.append(translate_align())
     chunks.append(translate_scratch_size())
-    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size]")
+    chunks.append(translate_pt())
+    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt]")
     chunks.append("")
     chunks.append("end Obj.C0.Gen")
     out = "\n".join(chunks) + "\n"

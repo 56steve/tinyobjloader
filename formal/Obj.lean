@@ -19,6 +19,7 @@ import Obj.C0.SizeToInt
 import Obj.C0.Strlen
 import Obj.C0.Align
 import Obj.C0.Scratch
+import Obj.C0.Pt
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
