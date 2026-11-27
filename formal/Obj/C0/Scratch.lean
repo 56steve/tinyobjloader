@@ -65,10 +65,11 @@ theorem scratchB_eq : tobj_tess_scratch_size.block 0 = scratchB := rfl
 
 theorem tobj_tess_scratch_size_refines
     (s : State) (n : Nat)
-    (h0 : s.locals 0 = some (.int IntTy.u64 n))
+    (h0 : s.locals 0 = some (.int IntTy.u32 n))
+    (hn32 : n < 2 ^ 32)
     (hro : s.ro = false) :
     ∃ sF, BlockRunsCall prog s tobj_tess_scratch_size 0
-      (.ret (some (.int IntTy.u64 (scratchM n)))) sF := by
+      (.ret (some (.int IntTy.u64 (scratchM n)))) sF ∧ sF.mem = s.mem := by
   let sn := IntTy.wrap IntTy.u64 (n : Int)
   let base := alignM 32 16
   let a := alignM (IntTy.wrap IntTy.u64 ((sn : Int) * 16)) 16
@@ -108,7 +109,7 @@ theorem tobj_tess_scratch_size_refines
   have hro1 : s1.ro = false := by simp [s1, hro]
   have hcast : StepCall prog s (.cast 1 IntTy.u64 0) .normal s1 := by
     apply StepCall.lift
-    apply StepF.cast (va := .int IntTy.u64 n) (v := .int IntTy.u64 sn)
+    apply StepF.cast (va := .int IntTy.u32 n) (v := .int IntTy.u64 sn)
     · exact h0
     · rfl
   have h2 : StepCall prog s1 (.const 2 (.int IntTy.u64 32)) .normal s2 :=
@@ -233,8 +234,29 @@ theorem tobj_tess_scratch_size_refines
       (RunsCall.step hcall19 (RunsCall.step hadd20 (RunsCall.step hadd21
       (RunsCall.step hadd22 (RunsCall.step hadd23
       (RunsCall.stop hret (by simp))))))))))))))))))))))))
-  refine ⟨s23, BlockRunsCall.ret ?_⟩
-  simpa [scratchB_eq, scratchM, sn, base, a, b0, b, c, e, q, d, t1, t2, t3, res]
-    using hrun
+  refine ⟨s23, BlockRunsCall.ret ?_, ?_⟩
+  · simpa [scratchB_eq, scratchM, sn, base, a, b0, b, c, e, q, d, t1, t2, t3, res]
+      using hrun
+  · simp [s23, s22, s21, s20, s19, s18, s17, s16, s15, s14, s13, s12, s11, s10, s9,
+      s8, s7, s6, s5, s4, s3, s2, s1]
+
+/-- A call-site summary for `tobj_tess_scratch_size`. -/
+theorem tobj_tess_scratch_size_call_summary
+    (s : State) (dst areg : Reg) (n : Nat)
+    (hn : s.locals areg = some (.int IntTy.u32 n))
+    (hn32 : n < 2 ^ 32)
+    (hro : s.ro = false) :
+    StepCall prog s (.call (some dst) 5 #[areg]) .normal
+      { s with locals := s.locals.upd dst (.int IntTy.u64 (scratchM n)) } := by
+  let vs : Array Val := #[.int IntTy.u32 n]
+  let frame : State := ⟨frameLocals tobj_tess_scratch_size.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.int IntTy.u32 n) := by
+    simp [frame, vs, frameLocals, tobj_tess_scratch_size,
+      List.idxOf?, List.findIdx?, List.findIdx?.go]
+  obtain ⟨sF, hF, hmem⟩ := tobj_tess_scratch_size_refines frame n h0 hn32 (by simp [frame, hro])
+  have hstep := StepCall.callSome (dst := dst) (f := 5) (args := #[areg])
+    (vs := vs) (fn := tobj_tess_scratch_size) (v := .int IntTy.u64 (scratchM n))
+    (s' := sF) (readArgs_one hn) rfl rfl hF
+  simpa [frame, hmem] using hstep
 
 end Obj.C0

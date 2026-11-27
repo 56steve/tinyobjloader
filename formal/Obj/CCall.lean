@@ -15,6 +15,10 @@ def readArgs (l : Locals) (rs : Array Reg) : Option (Array Val) :=
   | some vs => some vs.toArray
   | none => none
 
+theorem readArgs_one {l : Locals} {x : Reg} {vx : Val}
+    (hx : l x = some vx) : readArgs l #[x] = some #[vx] := by
+  simp [readArgs, hx]
+
 theorem readArgs_pair {l : Locals} {x y : Reg} {vx vy : Val}
     (hx : l x = some vx) (hy : l y = some vy) :
     readArgs l #[x, y] = some #[vx, vy] := by

@@ -159,6 +159,56 @@ def tobj_tess_pt : Func where
     ]
   ]
 
-def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt]
+def fid_tobj_tess_work_bind : Nat := 7
+
+def tobj_tess_work_bind : Func where
+  params := #[0, 1, 2, 3]
+  entry := 0
+  blocks := #[
+    #[
+      .call (some 4) 5 #[3],
+      .bin 5 .lt (some IntTy.u64) 2 4,
+      .branch 5 1 2
+    ],
+    #[
+      .const 6 (.int IntTy.i32 0),
+      .ret (some 6)
+    ],
+    #[
+      .cast 7 IntTy.u64 3,
+      .const 8 (.int IntTy.u64 0),
+      .field 9 0 0,
+      .index 10 1 8 1,
+      .store (.ptr) 9 10,
+      .const 11 (.int IntTy.u64 2),
+      .const 12 (.int IntTy.u64 8),
+      .bin 13 .mul (some IntTy.u64) 7 11,
+      .bin 14 .mul (some IntTy.u64) 13 12,
+      .const 15 (.int IntTy.u64 16),
+      .call (some 16) 4 #[14, 15],
+      .bin 17 .add (some IntTy.u64) 8 16,
+      .field 18 0 8,
+      .index 19 1 17 1,
+      .store (.ptr) 18 19,
+      .const 20 (.int IntTy.u64 4),
+      .bin 21 .mul (some IntTy.u64) 7 20,
+      .const 22 (.int IntTy.u64 16),
+      .call (some 23) 4 #[21, 22],
+      .bin 24 .add (some IntTy.u64) 17 23,
+      .field 25 0 16,
+      .index 26 1 24 1,
+      .store (.ptr) 25 26,
+      .const 27 (.int IntTy.u64 16),
+      .call (some 28) 4 #[21, 27],
+      .bin 29 .add (some IntTy.u64) 24 28,
+      .field 30 0 24,
+      .index 31 1 29 1,
+      .store (.ptr) 30 31,
+      .const 32 (.int IntTy.i32 1),
+      .ret (some 32)
+    ]
+  ]
+
+def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind]
 
 end Obj.C0.Gen
