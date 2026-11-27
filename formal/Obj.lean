@@ -32,6 +32,7 @@ import Obj.C0.FiniteScanFail
 import Obj.C0.ProjectPrefix
 import Obj.C0.CoordMax
 import Obj.C0.CoordMaxLoop
+import Obj.C0.ProjectPrefixMax
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
