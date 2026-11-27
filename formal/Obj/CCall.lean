@@ -108,4 +108,27 @@ theorem append_normal {p s xs s'} (hx : RunsCall p s xs .normal s') :
       | stop h ho => exact (ho rfl).elim
 end RunsCall
 
+
+
+namespace RunsF
+/-- Lift relational flat execution into the call-aware relation. -/
+theorem toRunsCall {p s xs o s'} (h : RunsF p s xs o s') : RunsCall p s xs o s' := by
+  induction h with
+  | nil => exact RunsCall.nil
+  | step h t ih => exact RunsCall.step (StepCall.lift h) ih
+  | stop h ho => exact RunsCall.stop (StepCall.lift h) ho
+end RunsF
+
+namespace BlockRuns
+/-- Lift basic-block execution into the call-aware block relation. -/
+theorem toCall {p s fn l o s'} (h : BlockRuns p s fn l o s') :
+    BlockRunsCall p s fn l o s' := by
+  induction h with
+  | normal h rest ih => exact BlockRunsCall.normal (RunsF.toRunsCall h) ih
+  | jump h rest ih => exact BlockRunsCall.jump (RunsF.toRunsCall h) ih
+  | ret h => exact BlockRunsCall.ret (RunsF.toRunsCall h)
+  | brk h => exact BlockRunsCall.brk (RunsF.toRunsCall h)
+  | cont h => exact BlockRunsCall.cont (RunsF.toRunsCall h)
+end BlockRuns
+
 end Obj.C0
