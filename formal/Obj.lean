@@ -13,6 +13,7 @@ import Obj.CMem
 import Obj.CFull
 import Obj.CCall
 import Obj.CExec
+import Obj.C0.Generated
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests

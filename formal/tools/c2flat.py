@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Translate a tiny, validated C subset to FlatC.
+
+Current subset: a function whose body is a sequence of direct struct-member
+assignments of null, integer constants, or enum constants. The translator reads
+clang's JSON AST and validates every member offset/size with a compiled
+`offsetof`/`sizeof` probe. Unsupported constructs are rejected.
+"""
+import json, os, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC = os.path.join(ROOT, "tiny_obj_verified.c")
+OUT = os.path.join(ROOT, "formal", "Obj", "C0", "Generated.lean")
+CLANG = os.environ.get("CLANG", "clang")
+
+FUNCS = [
+    "tobj_tess_result_init_f",
+    "tobj_tess_result_init_d",
+]
+
+def die(msg):
+    print(f"c2flat: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+def ast():
+    with tempfile.NamedTemporaryFile(prefix="c2flat-", suffix=".json", delete=False) as f:
+        path = f.name
+    try:
+        subprocess.check_call([CLANG, "-Xclang", "-ast-dump=json", "-fsyntax-only",
+                               "-std=c11", "-I" + ROOT, SRC], stdout=open(path, "wb"))
+        return json.load(open(path))
+    finally:
+        os.unlink(path)
+
+def walk(n):
+    if isinstance(n, dict):
+        yield n
+        for x in n.get("inner", []):
+            yield from walk(x)
+    elif isinstance(n, list):
+        for x in n:
+            yield from walk(x)
+
+def find_func(tree, name):
+    for n in walk(tree):
+        if n.get("kind") == "FunctionDecl" and n.get("name") == name and "inner" in n:
+            return n
+    die(f"function {name} not found")
+
+def unwrap(n):
+    while isinstance(n, dict) and n.get("kind") in ("ImplicitCastExpr", "ParenExpr", "CStyleCastExpr"):
+        n = n["inner"][0]
+    return n
+
+def layout_info():
+    exprs = set()
+    for name in FUNCS:
+        for f in ("indices", "num_triangles", "indices_allocated", "status"):
+            exprs.add(f"offsetof(tobj_tess_result, {f})")
+            exprs.add(f"sizeof(((tobj_tess_result*)0)->{f})")
+    exprs.add("sizeof(tobj_tess_result)")
+    exprs.add("(size_t)TOBJ_TESS_INVALID")
+    c = os.path.join(tempfile.mkdtemp(prefix="c2flat-probe-"), "probe.c")
+    with open(c, "w") as f:
+        f.write(f'#include "{SRC}"\n#include <stddef.h>\n#include <stdio.h>\nint main(void) {{\n')
+        for e in sorted(exprs):
+            f.write(f'printf("%zu\\n", (size_t)({e}));\n')
+        f.write('return 0; }\n')
+    exe = c[:-2]
+    subprocess.check_call([CLANG, "-std=c11", "-w", "-I" + ROOT, "-o", exe, c])
+    vals = subprocess.check_output([exe]).decode().split()
+    result = dict(zip(sorted(exprs), (int(v) for v in vals)))
+    return result
+
+def c_type_to_lean(qt):
+    qt = qt.replace("const ", "").strip()
+    if "*" in qt:
+        return ".ptr"
+    if "uint32_t" in qt or "unsigned int" in qt:
+        return ".int IntTy.u32"
+    if "int" in qt or "tobj_tess_status" in qt:
+        return ".int IntTy.i32" if "tobj_tess_status" not in qt else ".int IntTy.u32"
+    die(f"unsupported RHS/lvalue type {qt}")
+
+def enum_value(name, tree):
+    for n in walk(tree):
+        if n.get("kind") == "EnumConstantDecl" and n.get("name") == name:
+            for c in n.get("inner", []):
+                if c.get("kind") in ("ConstantExpr", "IntegerLiteral") and "value" in c:
+                    return int(c["value"])
+            die(f"enum constant {name} has no value in AST")
+    die(f"enum constant {name} not found")
+
+def rhs_value(rhs, tree):
+    r = unwrap(rhs)
+    if r.get("kind") == "IntegerLiteral":
+        return ".int", int(r["value"])
+    if r.get("kind") == "DeclRefExpr":
+        ref = r.get("referencedDecl", {})
+        if ref.get("kind") == "EnumConstantDecl":
+            return ".enum", ref["name"]
+        die(f"unsupported declaration reference {ref}")
+    die(f"unsupported RHS {r.get('kind')}")
+
+def translate(tree, layout, name, fid):
+    fn = find_func(tree, name)
+    params = [x for x in fn.get("inner", []) if x.get("kind") == "ParmVarDecl"]
+    if len(params) != 1:
+        die(f"{name}: expected one pointer parameter")
+    body = [x for x in fn.get("inner", []) if x.get("kind") == "CompoundStmt"][0]
+    ins = []
+    next_reg = 1
+    for st in body.get("inner", []):
+        if st.get("kind") != "BinaryOperator" or st.get("opcode") != "=":
+            die(f"{name}: unsupported statement {st.get('kind')}")
+        lhs, rhs = st["inner"]
+        if lhs.get("kind") != "MemberExpr" or not lhs.get("isArrow"):
+            die(f"{name}: only direct ->member assignments are supported")
+        field = lhs["name"]
+        key = f"offsetof(tobj_tess_result, {field})"
+        if key not in layout:
+            die(f"{name}: no layout offset for {field}")
+        off = layout[key]
+        size = layout[f"sizeof(((tobj_tess_result*)0)->{field})"]
+        if size not in (4, 8):
+            die(f"{name}: unsupported field size {size}")
+        ty = c_type_to_lean(lhs["type"]["qualType"])
+        base = 0
+        addr = next_reg
+        val = next_reg + 1
+        next_reg += 2
+        ins.append(f"    .field {addr} {base} {off},")
+        kind, value = rhs_value(rhs, tree)
+        if ty == ".ptr":
+            ins.append(f"    .const {val} .null,")
+        elif kind == ".enum":
+            ins.append(f"    .const {val} (.int IntTy.u32 {layout[f'(size_t){value}']}),")
+        elif kind == ".int":
+            ins.append(f"    .const {val} (.int IntTy.u32 {value}),")
+        else:
+            die(f"{name}: internal RHS error")
+        ins.append(f"    .store ({ty}) {addr} {val},")
+    if not ins:
+        die(f"{name}: empty body")
+    ins[-1] = ins[-1].rstrip(",")
+    blocks = "\n".join(ins)
+    return f'''def fid_{name} : Nat := {fid}
+
+def {name} : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+{blocks}
+    ]
+  ]
+'''
+
+def main():
+    tree = ast()
+    layout = layout_info()
+    chunks = ["/- GENERATED by formal/tools/c2flat.py — DO NOT EDIT. -/",
+              "import Obj.CFull", "", "namespace Obj.C0.Gen", ""]
+    for fid, name in enumerate(FUNCS):
+        chunks.append(translate(tree, layout, name, fid))
+    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d]")
+    chunks.append("")
+    chunks.append("end Obj.C0.Gen")
+    out = "\n".join(chunks) + "\n"
+    if "--check" in sys.argv:
+        cur = open(OUT).read() if os.path.exists(OUT) else ""
+        if cur != out:
+            die("Generated.lean is stale")
+        print("c2flat: up to date")
+    else:
+        os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        open(OUT, "w").write(out)
+        print("wrote", OUT)
+
+if __name__ == "__main__":
+    main()

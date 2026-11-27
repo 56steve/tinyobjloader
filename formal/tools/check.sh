@@ -11,6 +11,8 @@ systemd-run --user --scope \
   -p MemoryMax=4G -p MemorySwapMax=0 \
   sh -c 'lake build && lake build objdiff'
 
+python3 tools/c2flat.py --check
+
 if grep -R -n -w -E 'sorry|admit' Obj --include='*.lean'; then
   echo "forbidden placeholder found" >&2
   exit 1
