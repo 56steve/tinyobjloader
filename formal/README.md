@@ -452,9 +452,10 @@ Verified modular results are complete for the triangulated-path building blocks
 and partial prefixes through the polygon call, fan phase, core copy and metadata
 suffix. The following named full-function capstones are **not** established:
 
-- `emit_face_f_refines` — covers only the non-triangulated success path; the
-  triangulated branch is verified only as standalone pieces and partial
-  prefixes, not as one integrated branch proof.
+- `emit_face_f_refines` — covers only the non-triangulated success path. A new
+  theorem `emit_face_f_full_refines` covers the entire generated body (both
+  branches, with per-step triangulated success hypotheses), but the named
+  `emit_face_f_refines` itself has not been replaced by that full theorem.
 - `tobj_tess_polygon_f_refines` — covers caller/stack-buffer status and
   `TessValid`; allocator/OOM branches are verified as standalone `AllocOK` /
   `FreeOK` bridges, not composed into the named theorem.
