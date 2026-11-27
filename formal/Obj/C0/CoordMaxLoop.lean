@@ -152,7 +152,8 @@ inductive CoordMaxLoop (P : Block) (pb po limit : Nat) : Nat → Nat → State �
 theorem coordmax_loop_sound {P : Block} {pb po limit i acc : Nat} {s : State}
     (h : CoordMaxLoop P pb po limit i acc s) :
     ∃ v sFinal, BlockRunsCall prog s coordMaxFunc 1
-      (.ret (some (.f64 v))) sFinal ∧ v = cmMax P po limit := by
+      (.ret (some (.f64 v))) sFinal ∧ v = cmMax P po limit ∧
+      sFinal.mem = s.mem := by
   induction h with
   | @done i acc s h3 h5 h4 hk hinv =>
       let u1 : State := { s with locals := s.locals.upd 6 (.int IntTy.i32 0) }
@@ -182,21 +183,26 @@ theorem coordmax_loop_sound {P : Block} {pb po limit i acc : Nat} {s : State}
         exact RunsCall.stop hret (by simp)
       refine ⟨acc, u1, BlockRunsCall.jump (s := s) (l := 1) (l' := 3) (s' := u1)
         (by simpa [cmB1_eq] using hrun1)
-        (BlockRunsCall.ret (s := u1) (l := 3) (by simpa [cmB3_eq] using hrun3)), ?_⟩
-      rw [hk] at hinv
-      exact hinv
+        (BlockRunsCall.ret (s := u1) (l := 3) (by simpa [cmB3_eq] using hrun3)),
+        ?_, ?_⟩
+      · rw [hk] at hinv; exact hinv
+      · simp [u1]
   | @update i acc s h0 h3 h5 h4 hP hlen hi hgt hro hinv next ih =>
-      obtain ⟨v, sF, hF, hv⟩ := ih
+      obtain ⟨v, sF, hF, hv, hmem⟩ := ih
       have h4' : s.locals 4 = some (.f64 (cmMax P po i)) := by simpa [hinv] using h4
       have hgt' : Float.lt (Memory.f64Of (cmMax P po i))
           (Memory.f64Of (dabsM (pf64 P po (i * 4)))) = true := by simpa [hinv] using hgt
-      exact ⟨v, sF, cm_update_cons s pb po i limit P _ sF h0 h3 h5 h4' hP hlen hi hgt' hro hF, hv⟩
+      refine ⟨v, sF, cm_update_cons s pb po i limit P _ sF h0 h3 h5 h4' hP hlen hi hgt' hro hF,
+        hv, ?_⟩
+      simpa [cmNext] using hmem
   | @skip i acc s h0 h3 h5 h4 hP hlen hi hgt hro hinv next ih =>
-      obtain ⟨v, sF, hF, hv⟩ := ih
+      obtain ⟨v, sF, hF, hv, hmem⟩ := ih
       have h4' : s.locals 4 = some (.f64 (cmMax P po i)) := by simpa [hinv] using h4
       have hgt' : Float.lt (Memory.f64Of (cmMax P po i))
           (Memory.f64Of (dabsM (pf64 P po (i * 4)))) = false := by simpa [hinv] using hgt
-      exact ⟨v, sF, cm_skip_cons s pb po i limit P _ sF h0 h3 h5 h4' hP hlen hi hgt' hro hF, hv⟩
+      refine ⟨v, sF, cm_skip_cons s pb po i limit P _ sF h0 h3 h5 h4' hP hlen hi hgt' hro hF,
+        hv, ?_⟩
+      simpa [cmNext] using hmem
 
 
 theorem fmax_eq_right {a b : Nat}
@@ -281,7 +287,8 @@ theorem coordmax_loop_complete (FO : FloatOrder)
     (hlen : po + 4 * scanLimit n ≤ P.length)
     (hro : s.ro = false) :
     ∃ v sF, BlockRunsCall prog s coordMaxFunc 0
-      (.ret (some (.f64 v))) sF ∧ v = cmMax P po (scanLimit n) := by
+      (.ret (some (.f64 v))) sF ∧ v = cmMax P po (scanLimit n) ∧
+      sF.mem = s.mem := by
   let s1 : State := { locals := s.locals.upd 2 (.int IntTy.u32 3), mem := s.mem, ro := s.ro }
   let s2 : State := { locals := s1.locals.upd 3 (.int IntTy.u32 (scanLimit n)), mem := s.mem, ro := s.ro }
   let s3 : State := { locals := s2.locals.upd 5 (.int IntTy.u32 0), mem := s.mem, ro := s.ro }
@@ -320,9 +327,11 @@ theorem coordmax_loop_complete (FO : FloatOrder)
       (by simpa [s4, s3, s2, s1] using hlen)
       (by omega) (by simp [cmMax])
       (by simp [s4, s3, s2, s1, hro])
-  obtain ⟨v, sF, hF, hv⟩ := coordmax_loop_sound hloop
-  refine ⟨v, sF, ?_, hv⟩
-  exact BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s4)
-    (by simpa [cmB0_eq] using hrun0) hF
+  obtain ⟨v, sF, hF, hv, hmem⟩ := coordmax_loop_sound hloop
+  refine ⟨v, sF, ?_, hv, ?_⟩
+  · exact BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s4)
+      (by simpa [cmB0_eq] using hrun0) hF
+  · simpa [s4, s3, s2, s1] using hmem
+
 
 end Obj.C0
