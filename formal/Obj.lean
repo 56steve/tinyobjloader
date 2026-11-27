@@ -29,6 +29,7 @@ import Obj.C0.IsFinite
 import Obj.C0.FiniteScan
 import Obj.C0.FiniteScanLoop
 import Obj.C0.FiniteScanFail
+import Obj.C0.ProjectPrefix
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
