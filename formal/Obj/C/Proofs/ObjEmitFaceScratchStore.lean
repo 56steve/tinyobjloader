@@ -16,7 +16,9 @@ theorem emit_face_f_scratch_arity_store
       (.store (Ty.int ⟨32, false⟩) (.const (.ptr 1005 0))
         (.cast ⟨32, false⟩ (.callW Gen.fid_tobj_size_to_int [.var 1])))
       .normal s' ∧
-      s'.mem 1005 = some (splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 4 arity)) := by
+      s'.mem 1005 = some (splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 4 arity)) ∧
+      s'.locals = s.locals ∧ s'.ro = s.ro ∧
+      s'.mem = s.mem.upd 1005 (splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 4 arity)) := by
   have hs2i : EvE Gen.prog s (.callW Gen.fid_tobj_size_to_int [.var 1])
       (.int ⟨32, true⟩ arity) := by
     have hI : ExS Gen.prog
@@ -46,6 +48,6 @@ theorem emit_face_f_scratch_arity_store
     apply ExS.store (EvE.const (.ptr 1005 0)) hcastI hro
     rw [Obj.Core.store_int_cell _ 1005 0 arity (⟨32, false⟩ : IntTy) _ h1005 (by simp [IntTy.bytes])]
     rfl
-  exact ⟨s', hstore, by simp [s']⟩
+  exact ⟨s', hstore, by simp [s'], rfl, rfl, rfl⟩
 
 end Obj.C.Proofs

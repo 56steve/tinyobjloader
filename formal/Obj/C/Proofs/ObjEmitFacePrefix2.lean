@@ -35,7 +35,10 @@ theorem emit_face_f_tri_prefix2_refines
             (.ret (some (.callW 21 [(.var 0), (.cast ⟨32, false⟩ (.const (.int ⟨32, true⟩ 7)))]))) .skip)
           (.store (Ty.int ⟨32, false⟩) (.const (.ptr 1005 0))
             (.cast ⟨32, false⟩ (.callW Gen.fid_tobj_size_to_int [.var 1])))))
-      .normal sF := by
+      .normal sF ∧
+    sF.locals = (s.locals.upd 2 (.ptr cb 0)).upd 3 (.int (⟨8, false⟩ : IntTy) 1) ∧
+    sF.ro = s.ro ∧
+    sF.mem = s.mem.upd 1005 (splice (encodeLE 8 0 ++ List.replicate 8 0) 0 (encodeLE 4 arity)) := by
   let hpreRes := emit_face_f_prefix_refines
     s b cb arity bblk l0 l1 hm hblen htri hcorners harity haritylt hcb
   let s4 := Classical.choose hpreRes
@@ -71,9 +74,9 @@ theorem emit_face_f_tri_prefix2_refines
         (.load (Ty.int ⟨64, false⟩) (.field (.field (.var 0) 32) 8)))
         (.ret (some (.callW 21 [(.var 0), (.cast ⟨32, false⟩ (.const (.int ⟨32, true⟩ 7)))]))) .skip)
       .normal s4 := ExS.ite hcap (bc := false) (by simp [truthy, boolVal]) ExS.skip
-  obtain ⟨sF, hscratch, _⟩ := emit_face_f_scratch_arity_store
+  obtain ⟨sF, hscratch, _, hlocF, hroF, hmemF⟩ := emit_face_f_scratch_arity_store
     s4 arity (by simpa [hloc4] using l1) (by simpa [hmem4] using h1005)
     (by simpa [hro4] using hro) haritylt harity31
-  exact ⟨sF, ExS.seq hpre (ExS.seq hskip hscratch)⟩
+  exact ⟨sF, ExS.seq hpre (ExS.seq hskip hscratch), by simpa [hloc4] using hlocF, by simpa [hro4] using hroF, by simpa [hmem4] using hmemF⟩
 
 end Obj.C.Proofs
