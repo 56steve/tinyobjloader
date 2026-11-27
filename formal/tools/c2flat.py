@@ -210,6 +210,64 @@ def tobj_strlen : Func where
   ]
 '''
 
+
+def translate_align():
+    """tobj_tess_align: (x + (a - 1)) & ~(a - 1)."""
+    return '''def fid_tobj_tess_align : Nat := 4
+
+def tobj_tess_align : Func where
+  params := #[0, 1]
+  entry := 0
+  blocks := #[
+    #[
+      .const 2 (.int IntTy.u64 1),
+      .bin 3 .sub (some IntTy.u64) 1 2,
+      .bin 4 .add (some IntTy.u64) 0 3,
+      .un 5 .bnot IntTy.u64 3,
+      .bin 6 .band (some IntTy.u64) 4 5,
+      .ret (some 6)
+    ]
+  ]
+'''
+
+def translate_scratch_size():
+    """tobj_tess_scratch_size, with five calls to tobj_tess_align."""
+    return '''def fid_tobj_tess_scratch_size : Nat := 5
+
+def tobj_tess_scratch_size : Func where
+  params := #[0]
+  entry := 0
+  blocks := #[
+    #[
+      .cast 1 IntTy.u64 0,
+      .const 2 (.int IntTy.u64 32),
+      .const 3 (.int IntTy.u64 16),
+      .call (some 4) 4 #[2, 3],
+      .const 5 (.int IntTy.u64 16),
+      .bin 6 .mul (some IntTy.u64) 1 5,
+      .bin 7 .mul (some IntTy.u64) 6 5,
+      .const 8 (.int IntTy.u64 16),
+      .call (some 9) 4 #[7, 8],
+      .const 10 (.int IntTy.u64 4),
+      .bin 11 .mul (some IntTy.u64) 1 10,
+      .const 12 (.int IntTy.u64 16),
+      .call (some 13) 4 #[11, 12],
+      .call (some 14) 4 #[11, 12],
+      .const 15 (.int IntTy.u64 7),
+      .bin 16 .add (some IntTy.u64) 1 15,
+      .const 17 (.int IntTy.u64 8),
+      .bin 18 .div (some IntTy.u64) 16 17,
+      .const 19 (.int IntTy.u64 16),
+      .call (some 20) 4 #[18, 19],
+      .bin 21 .add (some IntTy.u64) 4 9,
+      .bin 22 .add (some IntTy.u64) 21 13,
+      .bin 23 .add (some IntTy.u64) 22 14,
+      .bin 24 .add (some IntTy.u64) 23 20,
+      .ret (some 24)
+    ]
+  ]
+'''
+
 def main():
     tree = ast()
     layout = layout_info()
@@ -219,7 +277,9 @@ def main():
         chunks.append(translate(tree, layout, name, fid))
     chunks.append(translate_size_to_int())
     chunks.append(translate_strlen())
-    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen]")
+    chunks.append(translate_align())
+    chunks.append(translate_scratch_size())
+    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size]")
     chunks.append("")
     chunks.append("end Obj.C0.Gen")
     out = "\n".join(chunks) + "\n"
