@@ -1,4 +1,5 @@
 import Obj.C0.WorkBind
+import Obj.C0.FiniteScanLoop
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -1115,5 +1116,20 @@ theorem polygon_core_project_args_refines
   · simp [s6, s5, s4, s3, s2, s1, Locals.upd]
   · simp [s6, s5, s4, s3, s2, s1, Locals.upd]
   · simp [s6, s5, s4, s3, s2, s1]
+
+
+theorem polygon_core_finite_scan_call
+    (s : State) (pb po n : Nat) (P : Block) (dst : Reg)
+    (h3 : s.locals 3 = some (.ptr pb po))
+    (h5 : s.locals 5 = some (.int IntTy.u32 n))
+    (hn32 : n < 2 ^ 32)
+    (hP : s.mem pb = some P)
+    (hlen : po + 4 * scanLimit n ≤ P.length)
+    (hall : ∀ j, j < scanLimit n → pointFinite P po j = true)
+    (hro : s.ro = false) :
+    StepCall prog s (.call (some dst) 11 #[3, 5]) .normal
+      { s with locals := s.locals.upd dst (.int IntTy.i32 1) } := by
+  exact tobj_tess_finite_scan_call_summary s dst 3 5 pb po n P
+    (readArgs_pair h3 h5) hn32 hP hlen hall hro
 
 end Obj.C0

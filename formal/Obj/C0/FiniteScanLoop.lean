@@ -110,7 +110,7 @@ inductive ScanLoop (P : Block) (pb po limit : Nat) : Nat → State → Prop wher
 theorem scan_loop_sound {P : Block} {pb po limit k : Nat} {s : State}
     (h : ScanLoop P pb po limit k s) :
     ∃ sF, BlockRunsCall prog s tobj_tess_finite_scan 1
-      (.ret (some (.int IntTy.i32 1))) sF := by
+      (.ret (some (.int IntTy.i32 1))) sF ∧ sF.mem = s.mem := by
   induction h with
   | @done k s h3 h4 hk =>
       let u1 : State := { locals := s.locals.upd 5 (.int IntTy.i32 0), mem := s.mem, ro := s.ro }
@@ -140,12 +140,14 @@ theorem scan_loop_sound {P : Block} {pb po limit k : Nat} {s : State}
       have hrun3 : RunsCall prog u1 scanB3 (.ret (some (.int IntTy.i32 1))) u2 := by
         unfold scanB3
         exact RunsCall.step hc (RunsCall.stop hret (by simp))
-      exact ⟨u2, BlockRunsCall.jump (s := s) (l := 1) (l' := 3) (s' := u1)
+      refine ⟨u2, BlockRunsCall.jump (s := s) (l := 1) (l' := 3) (s' := u1)
         (by simpa [scanB1_eq] using hrun1)
-        (BlockRunsCall.ret (s := u1) (l := 3) (by simpa [scanB3_eq] using hrun3))⟩
+        (BlockRunsCall.ret (s := u1) (l := 3) (by simpa [scanB3_eq] using hrun3)), ?_⟩
+      simp [u2, u1]
   | @step k s h0 h3 h4 hP hlen hk hfin hro next ih =>
-      obtain ⟨sF, hF⟩ := ih
-      exact ⟨sF, scan_step_cons s pb po k limit P _ sF h0 h3 h4 hP hlen hk hfin hro hF⟩
+      obtain ⟨sF, hF, hmem⟩ := ih
+      refine ⟨sF, scan_step_cons s pb po k limit P _ sF h0 h3 h4 hP hlen hk hfin hro hF, ?_⟩
+      simpa [scanU7] using hmem
 
 
 def scanB0 : List Instr :=
@@ -213,7 +215,7 @@ theorem tobj_tess_finite_scan_refines
     (hall : ∀ j, j < scanLimit n → pointFinite P po j = true)
     (hro : s.ro = false) :
     ∃ sF, BlockRunsCall prog s tobj_tess_finite_scan 0
-      (.ret (some (.int IntTy.i32 1))) sF := by
+      (.ret (some (.int IntTy.i32 1))) sF ∧ sF.mem = s.mem := by
   let s1 : State := { locals := s.locals.upd 2 (.int IntTy.u32 3), mem := s.mem, ro := s.ro }
   let s2 : State := { locals := s1.locals.upd 3 (.int IntTy.u32 (scanLimit n)), mem := s.mem, ro := s.ro }
   let s3 : State := { locals := s2.locals.upd 4 (.int IntTy.u32 0), mem := s.mem, ro := s.ro }
@@ -249,8 +251,37 @@ theorem tobj_tess_finite_scan_refines
       (by omega)
       (by intro j hj hjl; exact hall j hjl)
       (by simp [s3, s2, s1, hro])
-  obtain ⟨sF, hF⟩ := scan_loop_sound hloop
-  exact ⟨sF, BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s3)
-    (by simpa [scanB0_eq] using hrun0) hF⟩
+  obtain ⟨sF, hF, hmem⟩ := scan_loop_sound hloop
+  refine ⟨sF, BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s3)
+    (by simpa [scanB0_eq] using hrun0) hF, ?_⟩
+  simpa [s3, s2, s1] using hmem
+
+
+theorem tobj_tess_finite_scan_call_summary
+    (s : State) (dst ptre nreg : Reg) (pb po n : Nat) (P : Block)
+    (hargs : readArgs s.locals #[ptre, nreg] =
+      some #[.ptr pb po, .int IntTy.u32 n])
+    (hn32 : n < 2 ^ 32)
+    (hP : s.mem pb = some P)
+    (hlen : po + 4 * scanLimit n ≤ P.length)
+    (hall : ∀ j, j < scanLimit n → pointFinite P po j = true)
+    (hro : s.ro = false) :
+    StepCall prog s (.call (some dst) 11 #[ptre, nreg]) .normal
+      { s with locals := s.locals.upd dst (.int IntTy.i32 1) } := by
+  let vs : Array Val := #[.ptr pb po, .int IntTy.u32 n]
+  let frame : State := ⟨frameLocals tobj_tess_finite_scan.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.ptr pb po) := by
+    simp [frame, vs, frameLocals, tobj_tess_finite_scan, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  have h1 : frame.locals 1 = some (.int IntTy.u32 n) := by
+    simp [frame, vs, frameLocals, tobj_tess_finite_scan, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  obtain ⟨sF, hF, hmem⟩ := tobj_tess_finite_scan_refines frame pb po n P
+    h0 h1 hn32 (by simp [frame, hP]) (by simpa [frame] using hlen)
+    (by simpa [frame] using hall) (by simp [frame, hro])
+  have hstep := StepCall.callSome (dst := dst) (f := 11) (args := #[ptre, nreg])
+    (vs := vs) (fn := tobj_tess_finite_scan) (v := .int IntTy.i32 1)
+    (s' := sF) hargs rfl rfl hF
+  simpa [frame, hmem] using hstep
 
 end Obj.C0
