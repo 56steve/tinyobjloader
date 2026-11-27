@@ -209,6 +209,33 @@ def tobj_tess_work_bind : Func where
     ]
   ]
 
-def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind]
+def fid_tobj_tess_emit : Nat := 8
+
+def tobj_tess_emit : Func where
+  params := #[0, 1, 2, 3, 4]
+  entry := 0
+  blocks := #[
+    #[
+      .load 5 (.int IntTy.u32) 1,
+      .const 6 (.int IntTy.u32 3),
+      .bin 7 .mul (some IntTy.u32) 5 6,
+      .index 8 0 7 4,
+      .store (.int IntTy.u32) 8 2,
+      .const 9 (.int IntTy.u32 1),
+      .bin 10 .add (some IntTy.u32) 7 9,
+      .index 11 0 10 4,
+      .store (.int IntTy.u32) 11 3,
+      .const 12 (.int IntTy.u32 2),
+      .bin 13 .add (some IntTy.u32) 7 12,
+      .index 14 0 13 4,
+      .store (.int IntTy.u32) 14 4,
+      .const 15 (.int IntTy.u32 1),
+      .bin 16 .add (some IntTy.u32) 5 15,
+      .store (.int IntTy.u32) 1 16,
+      .ret none
+    ]
+  ]
+
+def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit]
 
 end Obj.C0.Gen

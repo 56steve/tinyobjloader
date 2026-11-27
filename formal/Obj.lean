@@ -21,6 +21,7 @@ import Obj.C0.Align
 import Obj.C0.Scratch
 import Obj.C0.Pt
 import Obj.C0.WorkBind
+import Obj.C0.Emit
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
