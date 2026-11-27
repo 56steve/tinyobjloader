@@ -3,6 +3,7 @@ import Obj.EmitFace
 import Obj.Polygon
 import Obj.Records
 import Obj.FlatC
+import Obj.CFull
 
 /-!
 # Kernel-checked regression examples for the efficient rewrite
@@ -93,5 +94,28 @@ theorem testProg_runs :
   · apply Step.retSome
     simp [Locals.upd]
   · simp
+
+
+/-- Typed 64-bit load from a little-endian cell. -/
+example :
+    let m : Mem := fun b => if b = 0 then some (encodeLE 8 42) else none
+    Memory.load m (.int IntTy.u64) (.ptr 0 0) = .ok (.int IntTy.u64 42) := by
+  decide
+
+/-- Integer addition at a fixed width. -/
+example :
+    Memory.evalBin .add (some IntTy.u32) (.int IntTy.u32 7) (.int IntTy.u32 5) =
+      .ok (.int IntTy.u32 12) := by
+  decide
+
+/-- A typed load step preserves locals and memory. -/
+example :
+    let m : Mem := fun b => if b = 0 then some (encodeLE 8 9) else none
+    let s : State := { locals := fun i => if i = 1 then some (.ptr 0 0) else none, mem := m }
+    StepF #[] s (.load 2 (.int IntTy.u64) 1) .normal
+      { s with locals := s.locals.upd 2 (.int IntTy.u64 9) } := by
+  apply StepF.load (pv := .ptr 0 0) (v := .int IntTy.u64 9)
+  · simp
+  · decide
 
 end Obj

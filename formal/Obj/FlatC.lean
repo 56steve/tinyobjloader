@@ -33,12 +33,23 @@ end IntTy
 inductive Ty where
   | int (t : IntTy)
   | ptr
+  | f64
+  | f32
   | unit
   deriving DecidableEq, Repr
+
+def Ty.size : Ty → Nat
+  | .int t => t.bytes
+  | .ptr => 8
+  | .f64 => 8
+  | .f32 => 4
+  | .unit => 0
 
 inductive Val where
   | int (t : IntTy) (n : Nat)
   | ptr (b : Nat) (o : Nat)
+  | f64 (bits : Nat)
+  | f32 (bits : Nat)
   | null
   | unit
   deriving DecidableEq, Repr
@@ -47,7 +58,7 @@ inductive Res (α : Type) where
   | ok (a : α)
   | ub
   | timeout
-  deriving Repr
+  deriving Repr, DecidableEq
 
 namespace Res
 def bind {α β} : Res α → (α → Res β) → Res β
@@ -99,7 +110,7 @@ inductive Instr where
   | store (ty : Ty) (addr src : Reg)
   | field (dst src : Reg) (off : Nat)
   | index (dst base idx : Reg) (elem : Nat)
-  | bin (dst : Reg) (op : BinOp) (a b : Reg)
+  | bin (dst : Reg) (op : BinOp) (t : Option IntTy) (a b : Reg)
   | un (dst : Reg) (op : UnOp) (t : IntTy) (src : Reg)
   | cast (dst : Reg) (t : IntTy) (src : Reg)
   | call (dst : Option Reg) (f : FunId) (args : Array Reg)

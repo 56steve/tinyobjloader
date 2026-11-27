@@ -6,6 +6,7 @@ import Obj.ParseStream
 import Obj.Records
 import Obj.FlatC
 import Obj.CMem
+import Obj.CFull
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
