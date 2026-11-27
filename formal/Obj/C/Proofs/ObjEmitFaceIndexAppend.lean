@@ -21,7 +21,7 @@ theorem emit_face_f_index_append_call_refines
     ∃ sf, ExS Gen.prog s
       (.call (some 4) Gen.fid_tobj_vec_append
         [.field (.var 0) 496, .var 2, .var 1, .load .ptr (.field (.var 0) 0)])
-      .normal sf ∧ sf.locals 4 = some (.int IntTy.u8 1) := by
+      .normal sf ∧ sf.locals 4 = some (.int IntTy.u8 1) ∧ sf.ro = s.ro := by
   have hf496 : EvE Gen.prog s (.field (.var 0) 496) (.ptr b 496) := by
     apply EvE.field (p := Gen.prog) (s := s) (off := 496) (r := .ptr b 496) (EvE.var l0)
     simp [ptrAddN, hm]; omega
@@ -52,6 +52,6 @@ theorem emit_face_f_index_append_call_refines
           [.ptr b 496, .ptr cb 0, .int ⟨64, false⟩ arity, .ptr a 0], s.mem, s.ro⟩
         Gen.tobj_vec_append.body (.ret (some (.int IntTy.u8 1))) sf
       simpa [s'] using hsf
-  exact ⟨s', hcall, by simp [s']⟩
+  exact ⟨s', hcall, by simp [s'], rfl⟩
 
 end Obj.C.Proofs

@@ -44,7 +44,7 @@ theorem emit_face_f_tri_prefix3_refines
             (.cast ⟨32, false⟩ (.callW Gen.fid_tobj_size_to_int [.var 1])))))
         (.call (some 4) Gen.fid_tobj_vec_append
           [.field (.var 0) 496, .var 2, .var 1, .load .ptr (.field (.var 0) 0)]))
-      .normal sF := by
+      .normal sF ∧ sF.locals 4 = some (.int IntTy.u8 1) ∧ sF.ro = s.ro := by
   obtain ⟨s2, hpre2, hloc2, hro2, hmem2⟩ := emit_face_f_tri_prefix2_refines
     s b cb arity count cap bblk l0 l1 hm hblen htri hcorners hcountCell hcapCell hlim h1005
     harity haritylt harity31 hcountlt hcaplt hcb hro
@@ -57,9 +57,9 @@ theorem emit_face_f_tri_prefix3_refines
         [.ptr b 496, .ptr cb 0, .int ⟨64, false⟩ arity, .ptr a 0], s2.mem, s2.ro⟩
       Gen.tobj_vec_append.body (.ret (some (.int IntTy.u8 1))) sf :=
     happend s2 hm2b (by simpa [hro2] using hro)
-  obtain ⟨s3, hcall, _⟩ := emit_face_f_index_append_call_refines
+  obtain ⟨s3, hcall, hloc4, hro4⟩ := emit_face_f_index_append_call_refines
     s2 b cb vi a arity (VecModel.mk (.ptr vi 0) 0 0 0) bblk hl0_2 hl1_2 hl2_2
     halloc hdata (by simpa using hm2b) (by omega : 528 ≤ bblk.length) hb ha hvi happend2
-  exact ⟨s3, ExS.seq hpre2 hcall⟩
+  exact ⟨s3, ExS.seq hpre2 hcall, hloc4, by simpa [hro2] using hro4⟩
 
 end Obj.C.Proofs
