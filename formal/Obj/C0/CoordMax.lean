@@ -127,6 +127,64 @@ theorem coordmax_block2_jump4
   exact RunsCall.step hidx (RunsCall.step hload (RunsCall.step hcast
     (RunsCall.step hcall (RunsCall.step hgtstep (RunsCall.stop hbr (by simp))))))
 
+theorem coordmax_block2_jump5
+    (s : State) (pb po i : Nat) (P : Block) (m : Nat)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h5 : s.locals 5 = some (.int IntTy.u32 i))
+    (h4 : s.locals 4 = some (.f64 m))
+    (hP : s.mem pb = some P)
+    (hlen : po + i * 4 + 4 ≤ P.length)
+    (hgt : Float.lt (Memory.f64Of m) (Memory.f64Of (dabsM (pf64 P po (i * 4)))) = false)
+    (hro : s.ro = false) :
+    let u2 := { s with locals := s.locals.upd 7 (.ptr pb (po + i * 4)) }
+    let u3 := { u2 with locals := u2.locals.upd 8 (.f32 (pf32 P po (i * 4))) }
+    let u4 := { u3 with locals := u3.locals.upd 9 (.f64 (pf64 P po (i * 4))) }
+    let u5 := { u4 with locals := u4.locals.upd 10 (.f64 (dabsM (pf64 P po (i * 4)))) }
+    let u6 := { u5 with locals := u5.locals.upd 11 (.int IntTy.i32 0) }
+    RunsCall prog s cmB2 (.jump 5) u6 := by
+  dsimp only
+  let u2 : State := { s with locals := s.locals.upd 7 (.ptr pb (po + i * 4)) }
+  let u3 : State := { u2 with locals := u2.locals.upd 8 (.f32 (pf32 P po (i * 4))) }
+  let u4 : State := { u3 with locals := u3.locals.upd 9 (.f64 (pf64 P po (i * 4))) }
+  let u5 : State := { u4 with locals := u4.locals.upd 10 (.f64 (dabsM (pf64 P po (i * 4)))) }
+  let u6 : State := { u5 with locals := u5.locals.upd 11 (.int IntTy.i32 0) }
+  have hidx : StepCall prog s (.index 7 0 5 4) .normal u2 := by
+    apply StepCall.lift
+    apply StepF.index (pb := .ptr pb po) (t := IntTy.u32) (n := i)
+      (p' := .ptr pb (po + i * 4))
+    · simpa [u2, Locals.upd] using h0
+    · simpa [u2, Locals.upd] using h5
+    · simp [u2, Memory.ptrAddN, hP, hlen]
+      omega
+  have hload : StepCall prog u2 (.load 8 .f32 7) .normal u3 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr pb (po + i * 4)) (v := .f32 (pf32 P po (i * 4)))
+    · simp [u3, u2, Locals.upd]
+    · simp [Memory.load, readBytes, pf32, u2, hP, hlen]
+  have hcast : StepCall prog u3 (.fcast 9 .f64 8) .normal u4 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po (i * 4))) (v := .f64 (pf64 P po (i * 4)))
+    · simp [u4, u3, u2, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hcall : StepCall prog u4 (.call (some 10) 9 #[9]) .normal u5 := by
+    simpa [u5] using tobj_dabs_call_summary u4 10 9 (pf64 P po (i * 4))
+      (by simp [u4, u3, u2, Locals.upd]) (by simp [u4, u3, u2, hro])
+  have hgtstep : StepCall prog u5 (.fbin 11 .gt .f64 10 4) .normal u6 := by
+    apply StepCall.lift
+    apply StepF.fbin (va := .f64 (dabsM (pf64 P po (i * 4)))) (vb := .f64 m)
+      (v := .int IntTy.i32 0)
+    · simp [u5, u4, u3, u2, Locals.upd]
+    · simpa [u5, u4, u3, u2, Locals.upd] using h4
+    · simp [Memory.evalFBin, Memory.fcmp, Memory.boolVal, hgt]
+  have hbr : StepCall prog u6 (.branch 11 4 5) (.jump 5) u6 := by
+    apply StepCall.lift
+    apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+    · simp [u6, u5, u4, u3, u2, Locals.upd]
+    · simp [Memory.truthy]
+  unfold cmB2
+  exact RunsCall.step hidx (RunsCall.step hload (RunsCall.step hcast
+    (RunsCall.step hcall (RunsCall.step hgtstep (RunsCall.stop hbr (by simp))))))
+
 theorem coordmax_block4_jump5
     (s : State) (m : Nat)
     (h10 : s.locals 10 = some (.f64 m)) :
