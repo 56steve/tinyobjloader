@@ -74,6 +74,7 @@ translator input; keep it a valid single translation unit.
 | **Polygon allocator-failure suffix** | `poly_alloc_fail_tail_refines` — the status store and `return 3` suffix used by the allocator/OOM branches of `tobj_tess_polygon_f` | `Obj/C/Proofs/ObjPolyAllocFail.lean` |
 | **Metadata-loop iteration** | `emit_face_f_meta_iter_refines` — one guarded iteration of `emit_face_f_loop3`: scratch store and the three result-appending calls, composed into `emitFaceMetaBody` | `Obj/C/Proofs/ObjEmitFaceMetaInstant.lean` |
 | **Metadata scratch store** | `emit_face_f_meta_scratch_store` — the `fv = 3` store into scratch block 1029 at each metadata-loop iteration, with exact `encodeLE 4 3` postcondition | `Obj/C/Proofs/ObjEmitFaceMetaIter.lean` |
+| **do_tri step** | `emit_face_f_set_do_tri_refines` — composes the `do_tri` guard with the `set 3` step that records it | `Obj/C/Proofs/ObjEmitFaceSetDoTri.lean` |
 | **Ring pointer load** | `emit_face_f_ring_ptr_load` — loads the ring-buffer pointer at builder offset 752 as local 17 | `Obj/C/Proofs/ObjEmitFaceRingPtrLoad.lean` |
 | **Projected-scratch pointer load** | `emit_face_f_proj_ptr_load` — loads `b->proj2d.data` at offset 120 as local 18 for the ring-fill loop | `Obj/C/Proofs/ObjEmitFaceProjPtrLoad.lean` |
 | **Triangle-scratch pointer load** | `emit_face_f_tri_ptr_load` — loads `b->tri` at offset 784 as local 15 for the fan-fallback loop | `Obj/C/Proofs/ObjEmitFaceTriPtrLoad.lean` |
