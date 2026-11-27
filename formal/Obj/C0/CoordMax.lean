@@ -41,6 +41,7 @@ def coordMaxFunc : Func where
 
 theorem cmB1_eq : coordMaxFunc.block 1 = cmB1 := rfl
 theorem cmB2_eq : coordMaxFunc.block 2 = cmB2 := rfl
+theorem cmB3_eq : coordMaxFunc.block 3 = cmB3 := rfl
 theorem cmB4_eq : coordMaxFunc.block 4 = cmB4 := rfl
 theorem cmB5_eq : coordMaxFunc.block 5 = cmB5 := rfl
 
