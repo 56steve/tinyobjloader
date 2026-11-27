@@ -8,6 +8,7 @@ import Obj.FlatC
 import Obj.CFull
 import Obj.CCall
 import Obj.Alloc
+import Obj.Extras
 
 /-!
 # Kernel-checked regression examples for the efficient rewrite
@@ -64,6 +65,19 @@ example :
 example : (tessPolygon 2 true true []).status = .invalid := by
   decide
 
+/-- Line and point directives resolve through the same corner parser. -/
+example :
+    let e := parseObjExtras (kw "v 0 0 0\nv 1 0 0\nv 0 1 0\nl 1 2 3\np -1\n")
+    (e.lines.map (fun cs => cs.map Idx.v), e.points.map Idx.v) =
+      ([[0, 1, 2]], [2]) := by
+  decide
+
+/-- CRLF and BOM do not change the extras topology. -/
+example :
+    let e := parseObjExtras ([239, 187, 191] ++ kw "v 0 0 0\r\nv 1 0 0\r\np 1\r\n")
+    e.points.map Idx.v = [0] := by
+  decide
+
 /-- Allocator failure is the C `TOBJ_TESS_OOM` result, not a Lean failure. -/
 example : (tessPolygon 4 true false []).status = .oom := by
   decide
@@ -102,6 +116,19 @@ example :
       [(0, 4294967295, 4294967295),
        (1, 4294967295, 4294967295),
        (2, 4294967295, 4294967295)] := by
+  decide
+
+/-- Line and point directives resolve through the same corner parser. -/
+example :
+    let e := parseObjExtras (kw "v 0 0 0\nv 1 0 0\nv 0 1 0\nl 1 2 3\np -1\n")
+    (e.lines.map (fun cs => cs.map Idx.v), e.points.map Idx.v) =
+      ([[0, 1, 2]], [2]) := by
+  decide
+
+/-- CRLF and BOM do not change the extras topology. -/
+example :
+    let e := parseObjExtras ([239, 187, 191] ++ kw "v 0 0 0\r\nv 1 0 0\r\np 1\r\n")
+    e.points.map Idx.v = [0] := by
   decide
 
 /-- Allocator failure for an insufficient caller output buffer is C OOM. -/

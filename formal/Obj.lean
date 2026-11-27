@@ -7,6 +7,7 @@ import Obj.Records
 import Obj.Mtl
 import Obj.RecordBridge
 import Obj.Alloc
+import Obj.Extras
 import Obj.FlatC
 import Obj.CMem
 import Obj.CFull
