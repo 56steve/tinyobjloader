@@ -125,4 +125,38 @@ example :
   · simp
   · decide
 
+
+/-- Branch/jump block execution: `const 7; if (r0) goto 1 else 2; block1 return r0`. -/
+theorem branchProg_runs :
+    let fn : Func :=
+      { params := #[0], entry := 0,
+        blocks := #[ #[.const 0 (.int IntTy.u32 7), .branch 0 1 2],
+                     #[.ret (some 0)],
+                     #[.ret none] ] }
+    let p : Prog := #[fn]
+    let s0 : State := { locals := fun _ => none, mem := fun _ => none }
+    let s1 : State := { s0 with locals := s0.locals.upd 0 (.int IntTy.u32 7) }
+    BlockRuns p s0 fn 0 (.ret (some (.int IntTy.u32 7))) s1 := by
+  dsimp only
+  let fn : Func :=
+    { params := #[0], entry := 0,
+      blocks := #[ #[.const 0 (.int IntTy.u32 7), .branch 0 1 2],
+                   #[.ret (some 0)],
+                   #[.ret none] ] }
+  let p : Prog := #[fn]
+  let s0 : State := { locals := fun _ => none, mem := fun _ => none }
+  let s1 : State := { s0 with locals := s0.locals.upd 0 (.int IntTy.u32 7) }
+  have h0 : RunsF p s0 (fn.block 0) (.jump 1) s1 := by
+    apply RunsF.step (StepF.const)
+    apply RunsF.stop
+    · exact StepF.branch (v := .int IntTy.u32 7) (b := true)
+        (by simp [Locals.upd])
+        (by simp [Memory.truthy])
+    · simp
+  have h1 : RunsF p s1 (fn.block 1) (.ret (some (.int IntTy.u32 7))) s1 := by
+    apply RunsF.stop
+    · exact StepF.retSome (by simp [s1, Locals.upd])
+    · simp
+  exact BlockRuns.jump h0 (BlockRuns.ret h1)
+
 end Obj

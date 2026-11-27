@@ -140,6 +140,7 @@ inductive Outcome where
   | brk
   | cont
   | ret (v : Option Val)
+  | jump (target : Label)
   deriving DecidableEq, Repr
 
 /-!

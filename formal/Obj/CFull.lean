@@ -107,6 +107,14 @@ def cmp (op : BinOp) (a b : Nat) : Bool :=
   | .ne => a ≠ b
   | _ => false
 
+def truthy : Val → Res Bool
+  | .int _ n => .ok (n ≠ 0)
+  | .ptr _ _ => .ok true
+  | .null => .ok false
+  | .f64 _ => .ub
+  | .f32 _ => .ub
+  | .unit => .ub
+
 def evalBin (op : BinOp) (t : Option IntTy) (a b : Val) : Res Val :=
   match t, a, b with
   | some ty, .int ta x, .int tb y =>
@@ -179,6 +187,10 @@ inductive StepF : Prog → State → Instr → Outcome → State → Prop where
   | cast {p s dst t src va v} (ha : s.locals src = some va)
       (hv : Memory.evalCast t va = .ok v) :
       StepF p s (.cast dst t src) .normal { s with locals := s.locals.upd dst v }
+  | jump {p s target} : StepF p s (.jump target) (.jump target) s
+  | branch {p s cond ifTrue ifFalse v b}
+      (hv : s.locals cond = some v) (hb : Memory.truthy v = .ok b) :
+      StepF p s (.branch cond ifTrue ifFalse) (.jump (if b then ifTrue else ifFalse)) s
   | retNone {p s} : StepF p s (.ret none) (.ret none) s
   | retSome {p s r v} (h : s.locals r = some v) :
       StepF p s (.ret (some r)) (.ret (some v)) s
@@ -204,5 +216,33 @@ theorem step_singleton {p s s' ins}
   RunsF.step h RunsF.nil
 
 end RunsF
+
+
+namespace Func
+
+/-- The instruction list of a basic block, or `[]` if absent. -/
+def block (fn : Func) (l : Label) : List Instr :=
+  match fn.blocks[l]? with
+  | some b => b.toList
+  | none => []
+
+end Func
+
+/-- Execute one C0 function from a basic-block label. -/
+inductive BlockRuns : Prog → State → Func → Label → Outcome → State → Prop where
+  | normal {p s fn l s' o s''}
+      (h : RunsF p s (fn.block l) .normal s')
+      (rest : BlockRuns p s' fn (l + 1) o s'') :
+      BlockRuns p s fn l o s''
+  | jump {p s fn l l' s' o s''}
+      (h : RunsF p s (fn.block l) (.jump l') s')
+      (rest : BlockRuns p s' fn l' o s'') :
+      BlockRuns p s fn l o s''
+  | ret {p s fn l v s'} (h : RunsF p s (fn.block l) (.ret v) s') :
+      BlockRuns p s fn l (.ret v) s'
+  | brk {p s fn l s'} (h : RunsF p s (fn.block l) .brk s') :
+      BlockRuns p s fn l .brk s'
+  | cont {p s fn l s'} (h : RunsF p s (fn.block l) .cont s') :
+      BlockRuns p s fn l .cont s'
 
 end Obj.C0
