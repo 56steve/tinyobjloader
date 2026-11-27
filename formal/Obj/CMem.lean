@@ -149,4 +149,21 @@ theorem cell_splice_other (blk : Block) (o : Nat) (bs : Block)
   · rw [read_prefix blk o bs h o' k' hd]; exact h2
   · rw [read_suffix blk o bs h o' k' hd]; exact h2
 
+/-- A one-byte cell at an in-bounds offset. -/
+theorem bAt_cell (blk : Block) (o : Nat) (h : o < blk.length) :
+    Cell blk o 1 ((blk.getD o 0).toNat) := by
+  have hd : blk.drop o = blk[o] :: blk.drop (o + 1) := List.drop_eq_getElem_cons h
+  have hg : (blk.getD o 0).toNat = blk[o].toNat := by
+    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]
+  refine ⟨by omega, ?_, ?_⟩
+  · rw [hd, hg]
+    simp only [List.take_succ_cons, List.take_zero, encodeLE]
+    congr 1
+    have := (blk[o]).toNat_lt
+    rw [Nat.mod_eq_of_lt this]
+    exact (UInt8.ofNat_toNat).symm
+  · rw [hg]
+    have := (blk[o]).toNat_lt
+    simpa using this
+
 end Obj.C0

@@ -17,7 +17,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/RecordBridge.lean` | parser topology → canonical corner/face record stream |
 | `Obj/Mtl.lean` | pure MTL grouping: `newmtl`, params, latest-value lookup |
 | `Obj/FlatC.lean` | flat C0 IR, atomic instructions, `Step`/`Runs`/`Runs.append_normal`, structured `SRuns` |
-| `Obj/CMem.lean` | little-endian cells, `readBytes`/`writeBytes`, `splice`, frame lemmas |
+| `Obj/CMem.lean` | little-endian cells, `readBytes`/`writeBytes`, `splice`, frame lemmas, `bAt_cell` |
 | `Obj/CFull.lean` | typed loads/stores, pointer offsets, indexing, integer arithmetic, casts, branch/jump `StepF`/`RunsF` with `append_normal`, basic-block `BlockRuns` |
 | `Obj/CCall.lean` | nested direct/indirect calls, `readArgs`, `frameLocals`, `StepCall`/`RunsCall`/`BlockRunsCall`, `RunsCall.append_normal` |
 | `Obj/CExec.lean` | executable C0 `execInstr`/`runList`, `StepF.exec` soundness |
