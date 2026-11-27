@@ -16,9 +16,15 @@ theorem emit_face_f_set_do_tri_refines
         (.bin .gt (some (⟨64, false⟩ : IntTy)) (.var 1)
           (.cast (⟨64, false⟩ : IntTy) (.const (.int (⟨32, false⟩ : IntTy) 3)))))
         (.const (.int (⟨8, false⟩ : IntTy) 1)) (.const (.int (⟨8, false⟩ : IntTy) 0))))
-      .normal s' ∧ s'.locals 3 = some (.int (⟨8, false⟩ : IntTy) 1) := by
+      .normal s' ∧ s'.locals 3 = some (.int (⟨8, false⟩ : IntTy) 1) ∧
+      s'.locals = s.locals.upd 3 (.int (⟨8, false⟩ : IntTy) 1) ∧
+      s'.mem = s.mem ∧ s'.ro = s.ro := by
   have hguard := emit_face_f_tri_guard s b arity bblk l0 l1 hm hblen htri harity haritylt
-  exact ⟨{ s with locals := s.locals.upd 3 (.int (⟨8, false⟩ : IntTy) 1) },
-    ExS.set hguard, by simp [Locals.upd]⟩
+  refine ⟨{ s with locals := s.locals.upd 3 (.int (⟨8, false⟩ : IntTy) 1) },
+    ExS.set hguard, ?_, ?_, ?_, ?_⟩
+  · simp [Locals.upd]
+  · rfl
+  · rfl
+  · rfl
 
 end Obj.C.Proofs

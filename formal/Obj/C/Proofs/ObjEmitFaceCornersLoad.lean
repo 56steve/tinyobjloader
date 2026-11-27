@@ -11,7 +11,8 @@ theorem emit_face_f_corners_load_refines
     (hcb : cb < 4294967295) :
     ∃ s', ExS Gen.prog s
       (.set 2 (.load .ptr (.field (.field (.var 0) 720) 0))) .normal s' ∧
-      s'.locals 2 = some (.ptr cb 0) := by
+      s'.locals 2 = some (.ptr cb 0) ∧ s'.locals = s.locals.upd 2 (.ptr cb 0) ∧
+      s'.mem = s.mem ∧ s'.ro = s.ro := by
   have hf720a : EvE Gen.prog s (.field (.var 0) 720) (.ptr b 720) := by
     apply EvE.field (p := Gen.prog) (s := s) (off := 720) (r := .ptr b 720) (EvE.var l0)
     simp [ptrAddN, hm]; omega
@@ -24,6 +25,10 @@ theorem emit_face_f_corners_load_refines
       ⟨by omega, hcorners, by simp [ptrPack]; omega⟩
     simpa [Obj.Core.ptrUnpack_pack cb 0 (by omega)] using
       (Obj.Core.load_ptr_cell s.mem b 720 (.ptr cb 0) bblk hm hc)
-  exact ⟨{ s with locals := s.locals.upd 2 (.ptr cb 0) }, ExS.set hload, by simp [Locals.upd]⟩
+  refine ⟨{ s with locals := s.locals.upd 2 (.ptr cb 0) }, ExS.set hload, ?_, ?_, ?_, ?_⟩
+  · simp [Locals.upd]
+  · rfl
+  · rfl
+  · rfl
 
 end Obj.C.Proofs
