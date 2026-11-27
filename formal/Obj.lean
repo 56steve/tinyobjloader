@@ -4,6 +4,7 @@ import Obj.Mesh
 import Obj.LoaderSpec
 import Obj.ParseStream
 import Obj.Records
+import Obj.Mtl
 import Obj.FlatC
 import Obj.CMem
 import Obj.CFull

@@ -2,6 +2,7 @@ import Obj.Mesh
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Records
+import Obj.Mtl
 import Obj.FlatC
 import Obj.CFull
 
@@ -84,6 +85,12 @@ example :
 example :
     loadObjSpecFull [] true = .ok (decodeFullScene []) := by
   rfl
+
+/-- MTL grouping: `newmtl` starts a material; later params attach to it. -/
+example :
+    (parseMtlBytes (kw "newmtl a\nKd 1 0 0\nnewmtl b\nNs 5\n")).map
+      (fun m => (m.name, m.params.length)) = [(kw "a", 1), (kw "b", 1)] := by
+  decide
 
 /-- A tiny FlatC block executes by two `Step`s; no generated AST is unfolded. -/
 def testProg : Prog := #[]
