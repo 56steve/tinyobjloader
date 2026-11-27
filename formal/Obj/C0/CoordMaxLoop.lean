@@ -334,4 +334,32 @@ theorem coordmax_loop_complete (FO : FloatOrder)
   · simpa [s4, s3, s2, s1] using hmem
 
 
+
+theorem tobj_tess_coordmax_call_summary
+    (s : State) (dst preg nreg : Reg) (pb po n : Nat) (P : Block)
+    (FO : FloatOrder)
+    (hargs : readArgs s.locals #[preg, nreg] =
+      some #[.ptr pb po, .int IntTy.u32 n])
+    (hn32 : n < 2 ^ 32)
+    (hP : s.mem pb = some P)
+    (hlen : po + 4 * scanLimit n ≤ P.length)
+    (hro : s.ro = false) :
+    StepCall prog s (.call (some dst) 12 #[preg, nreg]) .normal
+      { s with locals := s.locals.upd dst (.f64 (cmMax P po (scanLimit n))) } := by
+  let vs : Array Val := #[.ptr pb po, .int IntTy.u32 n]
+  let frame : State := ⟨frameLocals coordMaxFunc.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.ptr pb po) := by
+    simp [frame, vs, frameLocals, coordMaxFunc, Obj.C0.Gen.tobj_tess_coordmax,
+      List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have h1 : frame.locals 1 = some (.int IntTy.u32 n) := by
+    simp [frame, vs, frameLocals, coordMaxFunc, Obj.C0.Gen.tobj_tess_coordmax,
+      List.idxOf?, List.findIdx?, List.findIdx?.go]
+  obtain ⟨v, sF, hF, hv, hmem⟩ := coordmax_loop_complete FO frame pb po n P
+    h0 h1 hn32 (by simp [frame, hP]) (by simpa [frame] using hlen)
+    (by simp [frame, hro])
+  have hstep := StepCall.callSome (dst := dst) (f := 12) (args := #[preg, nreg])
+    (vs := vs) (fn := coordMaxFunc) (v := .f64 v) (s' := sF)
+    hargs rfl rfl hF
+  simpa [frame, hmem, hv] using hstep
+
 end Obj.C0

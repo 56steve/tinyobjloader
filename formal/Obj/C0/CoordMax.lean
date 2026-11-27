@@ -33,11 +33,7 @@ def cmB5 : List Instr :=
    .bin 5 .add (some IntTy.u32) 5 12,
    .jump 1]
 
-def coordMaxFunc : Func where
-  params := #[0, 1]
-  entry := 0
-  blocks := #[cmB0.toArray, cmB1.toArray, cmB2.toArray,
-    cmB3.toArray, cmB4.toArray, cmB5.toArray]
+abbrev coordMaxFunc : Func := Obj.C0.Gen.tobj_tess_coordmax
 
 theorem cmB0_eq : coordMaxFunc.block 0 = cmB0 := rfl
 theorem cmB1_eq : coordMaxFunc.block 1 = cmB1 := rfl

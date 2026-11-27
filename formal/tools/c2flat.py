@@ -470,6 +470,48 @@ def tobj_tess_finite_scan : Func where
   ]
 '''
 
+def translate_coordmax():
+    """tobj_tess_coordmax: coordinate maximum loop."""
+    return '''def fid_tobj_tess_coordmax : Nat := 12
+
+def tobj_tess_coordmax : Func where
+  params := #[0, 1]
+  entry := 0
+  blocks := #[
+    #[
+      .const 2 (.int IntTy.u32 3),
+      .bin 3 .mul (some IntTy.u32) 1 2,
+      .const 5 (.int IntTy.u32 0),
+      .const 4 (.f64 0),
+      .jump 1
+    ],
+    #[
+      .bin 6 .lt (some IntTy.u32) 5 3,
+      .branch 6 2 3
+    ],
+    #[
+      .index 7 0 5 4,
+      .load 8 (.f32) 7,
+      .fcast 9 .f64 8,
+      .call (some 10) 9 #[9],
+      .fbin 11 .gt .f64 10 4,
+      .branch 11 4 5
+    ],
+    #[
+      .ret (some 4)
+    ],
+    #[
+      .mov 4 10,
+      .jump 5
+    ],
+    #[
+      .const 12 (.int IntTy.u32 1),
+      .bin 5 .add (some IntTy.u32) 5 12,
+      .jump 1
+    ]
+  ]
+'''
+
 def main():
     tree = ast()
     layout = layout_info()
@@ -487,7 +529,8 @@ def main():
     chunks.append(translate_dabs())
     chunks.append(translate_is_finite())
     chunks.append(translate_finite_scan())
-    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit, tobj_dabs, tobj_is_finite, tobj_tess_finite_scan]")
+    chunks.append(translate_coordmax())
+    chunks.append("def prog : Prog := #[tobj_tess_result_init_f, tobj_tess_result_init_d, tobj_size_to_int, tobj_strlen, tobj_tess_align, tobj_tess_scratch_size, tobj_tess_pt, tobj_tess_work_bind, tobj_tess_emit, tobj_dabs, tobj_is_finite, tobj_tess_finite_scan, tobj_tess_coordmax]")
     chunks.append("")
     chunks.append("end Obj.C0.Gen")
     out = "\n".join(chunks) + "\n"
