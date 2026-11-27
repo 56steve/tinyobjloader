@@ -518,4 +518,46 @@ theorem tobj_tess_work_bind_refines
     · simpa [workBindB0_eq] using BlockRunsCall.jump hrun0 hF
     · simpa using hmem
 
+
+theorem tobj_tess_work_bind_call_summary
+    (s : State) (wreg sreg szreg nreg : Reg)
+    (wb wo sb so n : Nat) (W S : Block)
+    (hargs : readArgs s.locals #[wreg, sreg, szreg, nreg] =
+      some #[.ptr wb wo, .ptr sb so, .int IntTy.u64 (scratchM n), .int IntTy.u32 n])
+    (hn32 : n < 2 ^ 32)
+    (hw : s.mem wb = some W) (hlenw : wo + 32 ≤ W.length)
+    (hs : s.mem sb = some S)
+    (hb1 : so + wbO1 n ≤ S.length)
+    (hb2 : so + wbO2 n ≤ S.length)
+    (hb3 : so + wbO3 n ≤ S.length)
+    (hro : s.ro = false) :
+    ∃ sC : State, StepCall prog s (.call none 7 #[wreg, sreg, szreg, nreg]) .normal
+      { s with mem := sC.mem } ∧
+      sC.mem wb = some
+        (wbS4 (wbS3 (wbS2 (wbS1 W wb wo sb so) wb wo sb so n) wb wo sb so n)
+          wb wo sb so n) := by
+  let vs : Array Val :=
+    #[.ptr wb wo, .ptr sb so, .int IntTy.u64 (scratchM n), .int IntTy.u32 n]
+  let frame : State := ⟨frameLocals tobj_tess_work_bind.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.ptr wb wo) := by
+    simp [frame, vs, frameLocals, tobj_tess_work_bind, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  have h1 : frame.locals 1 = some (.ptr sb so) := by
+    simp [frame, vs, frameLocals, tobj_tess_work_bind, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  have h2 : frame.locals 2 = some (.int IntTy.u64 (scratchM n)) := by
+    simp [frame, vs, frameLocals, tobj_tess_work_bind, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  have h3 : frame.locals 3 = some (.int IntTy.u32 n) := by
+    simp [frame, vs, frameLocals, tobj_tess_work_bind, List.idxOf?, List.findIdx?,
+      List.findIdx?.go]
+  have h := tobj_tess_work_bind_refines frame wb wo sb so (scratchM n) n W S
+    h0 h1 h2 h3 hn32 hw hlenw hs hb1 hb2 hb3 (by simp [frame, hro])
+  rw [if_neg (by omega)] at h
+  obtain ⟨sF, hF, hmem⟩ := h
+  refine ⟨sF, StepCall.callNone (f := 7) (args := #[wreg, sreg, szreg, nreg])
+    (vs := vs) (fn := tobj_tess_work_bind) (s' := sF) hargs rfl rfl
+    hF, ?_⟩
+  simpa [frame] using hmem
+
 end Obj.C0

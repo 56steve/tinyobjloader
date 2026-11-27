@@ -35,7 +35,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/WorkBind.lean` | raw `tobj_tess_work_bind_refines` over scratch-size check, call, and four struct pointer stores |
 | `Obj/C0/Emit.lean` | raw `tobj_tess_emit_refines` over three output stores and the `k` increment |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
-| `Obj/C0/PolygonCore.lean` | raw core-prefix early returns plus successful scratch setup after the buffer checks |
+| `Obj/C0/PolygonCore.lean` | raw core-prefix early returns plus successful scratch setup and `tobj_tess_work_bind` call |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
