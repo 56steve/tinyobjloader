@@ -22,6 +22,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/CCall.lean` | nested direct/indirect calls, `readArgs`, `frameLocals`, `StepCall`/`RunsCall`/`BlockRunsCall`, `RunsCall.append_normal` |
 | `Obj/EmitFace.lean` | `emit_face_f` pure model: non-triangulated, triangulated, fan fallback |
 | `Obj/Polygon.lean` | `tobj_tess_polygon_f` status/result model: invalid, OOM, success, `TessValid` |
+| `Obj/Alloc.lean` | pure polygon buffer resolution, allocator/free calls, OOM and cleanup model |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
@@ -42,7 +43,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 53 build jobs including the `objdiff` executable;
+- 56 build jobs including the `objdiff` executable;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS under the 4 GiB cap;
 - no swap.

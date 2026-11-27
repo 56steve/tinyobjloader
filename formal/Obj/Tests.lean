@@ -7,6 +7,7 @@ import Obj.RecordBridge
 import Obj.FlatC
 import Obj.CFull
 import Obj.CCall
+import Obj.Alloc
 
 /-!
 # Kernel-checked regression examples for the efficient rewrite
@@ -101,6 +102,20 @@ example :
       [(0, 4294967295, 4294967295),
        (1, 4294967295, 4294967295),
        (2, 4294967295, 4294967295)] := by
+  decide
+
+/-- Allocator failure for an insufficient caller output buffer is C OOM. -/
+example :
+    let a : Allocator := ⟨fun _ => none, fun _ => ()⟩
+    (tessPolygonAlloc 4 true [(0, 1, 2), (0, 2, 3)] 0 6 0 12 false a).result.status =
+      .oom := by
+  decide
+
+/-- Caller-provided output and scratch buffers avoid allocation. -/
+example :
+    let a : Allocator := ⟨fun _ => none, fun _ => ()⟩
+    (tessPolygonAlloc 4 true [(0, 1, 2), (0, 2, 3)] 6 6 12 12 false a) |>.outAlloc =
+      false := by
   decide
 
 /-- Call argument registers are read positionally. -/
