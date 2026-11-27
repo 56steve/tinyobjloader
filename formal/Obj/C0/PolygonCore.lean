@@ -71,6 +71,10 @@ def polygonCorePrefix : Func where
       .ret (some 23)
     ],
     #[
+      .const 27 (.int IntTy.u64 32),
+      .const 28 (.int IntTy.u64 16),
+      .call (some 29) 4 #[27, 28],
+      .index 30 19 29 1,
       .ret none
     ],
     #[
@@ -733,8 +737,8 @@ theorem polygon_core_prefix_out_cap_refines
       (BlockRunsCall.jump hrun4 (BlockRunsCall.ret hrun9)))))
   · exact hmem
 
-theorem polygon_core_prefix_scratch_size_refines
-    (s : State) (db dbo pb po n cap ss ob oo rb ro : Nat) (D R : Block)
+theorem polygon_core_prefix_scratch_setup_refines
+    (s : State) (db dbo pb po n cap ss ob oo rb ro : Nat) (D R S : Block)
     (h0 : s.locals 0 = some (.ptr db dbo))
     (hD : s.mem db = some D) (hlen : dbo + 64 ≤ D.length)
     (hpoints : Memory.load s.mem .ptr (.ptr db dbo) = .ok (.ptr pb po))
@@ -750,13 +754,14 @@ theorem polygon_core_prefix_scratch_size_refines
     (hscratch : Memory.load s.mem .ptr (.ptr db (dbo + 48)) = .ok (.ptr ob oo))
     (hsize : Memory.load s.mem (.int IntTy.u64) (.ptr db (dbo + 56)) =
       .ok (.int IntTy.u64 ss))
-    (hss : ss < scratchM n)
+    (hss : scratchM n ≤ ss)
+    (hS : s.mem ob = some S)
+    (hbound : oo + alignM 32 16 ≤ S.length)
     (hro : s.ro = false) :
-    let R1 := splice R (ro + 16) (encodeLE 4 3)
-    ∃ sF, BlockRunsCall prog s polygonCorePrefix 0
-      (.ret (some (.int IntTy.i32 3))) sF ∧ sF.mem rb = some R1 := by
-  dsimp only
-  let R1 := splice R (ro + 16) (encodeLE 4 3)
+    ∃ sF, BlockRunsCall prog s polygonCorePrefix 0 (.ret none) sF ∧
+      sF.locals 29 = some (.int IntTy.u64 (alignM 32 16)) ∧
+      sF.locals 30 = some (.ptr ob (oo + alignM 32 16)) ∧
+      sF.mem = s.mem := by
   let s1 : State := { s with locals := s.locals.upd 2 (.ptr db dbo) }
   let s2 : State := { s1 with locals := s1.locals.upd 3 (.ptr pb po) }
   let s3 : State := { s2 with locals := s2.locals.upd 4 (.ptr db (dbo + 8)) }
@@ -777,7 +782,7 @@ theorem polygon_core_prefix_scratch_size_refines
   let v3 : State := { v2 with locals := v2.locals.upd 19 (.ptr ob oo) }
   let w1 : State := { v3 with locals := v3.locals.upd 20 (.ptr db (dbo + 56)) }
   let w2 : State := { w1 with locals := w1.locals.upd 21 (.int IntTy.u64 ss) }
-  let w3 : State := { w2 with locals := w2.locals.upd 22 (.int IntTy.i32 1) }
+  let w3 : State := { w2 with locals := w2.locals.upd 22 (.int IntTy.i32 0) }
   have hbr0 : StepCall prog s (.branch 0 1 7) (.jump 1) s := by
     apply StepCall.lift
     apply StepF.branch (v := .ptr db dbo) (b := true)
@@ -926,13 +931,13 @@ theorem polygon_core_prefix_scratch_size_refines
   have hlt6 : StepCall prog w2 (.bin 22 .lt (some IntTy.u64) 21 17) .normal w3 := by
     apply StepCall.lift
     apply StepF.bin (va := .int IntTy.u64 ss) (vb := .int IntTy.u64 (scratchM n))
-      (v := .int IntTy.i32 1)
+      (v := .int IntTy.i32 0)
     · simp [w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1, s6, s5, s4, s3, s2, s1, Locals.upd]
     · simp [w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1, s6, s5, s4, s3, s2, s1, Locals.upd]
     · simp [Memory.evalBin, Memory.boolVal, IntTy.toInt, IntTy.u64, IntTy.i32, hss]
-  have hbr6 : StepCall prog w3 (.branch 22 9 8) (.jump 9) w3 := by
+  have hbr6 : StepCall prog w3 (.branch 22 9 8) (.jump 8) w3 := by
     apply StepCall.lift
-    apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+    apply StepF.branch (v := .int IntTy.i32 0) (b := false)
     · simp [w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1, s6, s5, s4, s3, s2, s1, Locals.upd]
     · simp [Memory.truthy]
   have hro6 : w3.ro = false := by
@@ -963,19 +968,51 @@ theorem polygon_core_prefix_scratch_size_refines
     simp only [polygonCorePrefix]
     exact RunsCall.step hcall (RunsCall.step hf5 (RunsCall.step hl5
       (RunsCall.stop hbr5 (by simp))))
-  have hrun6 : RunsCall prog v3 polygonCorePrefix.blocks[6].toList (.jump 9) w3 := by
+  have hrun6 : RunsCall prog v3 polygonCorePrefix.blocks[6].toList (.jump 8) w3 := by
     simp only [polygonCorePrefix]
     exact RunsCall.step hf6 (RunsCall.step hl6
       (RunsCall.step hlt6 (RunsCall.stop hbr6 (by simp))))
-  obtain ⟨sF, hrun9, hmem⟩ := coreOOMRun w3 rb ro R
-    (by simp [w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1, s6, s5, s4, s3, s2, s1, Locals.upd, hres])
-    hR hrlen hro6
-  refine ⟨sF, ?_, ?_⟩
+  let x1 : State := { w3 with locals := w3.locals.upd 27 (.int IntTy.u64 32) }
+  let x2 : State := { x1 with locals := x1.locals.upd 28 (.int IntTy.u64 16) }
+  let x3 : State := { x2 with locals := x2.locals.upd 29 (.int IntTy.u64 (alignM 32 16)) }
+  let x4 : State := { x3 with locals := x3.locals.upd 30 (.ptr ob (oo + alignM 32 16)) }
+  have hc27 : StepCall prog w3 (.const 27 (.int IntTy.u64 32)) .normal x1 :=
+    StepCall.lift StepF.const
+  have hc28 : StepCall prog x1 (.const 28 (.int IntTy.u64 16)) .normal x2 :=
+    StepCall.lift StepF.const
+  have hcallA : StepCall prog x2 (.call (some 29) 4 #[27, 28]) .normal x3 := by
+    simpa [x3] using tobj_tess_align_call_summary x2 29 27 28 32 16
+      (by simp [x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1,
+        s6, s5, s4, s3, s2, s1, Locals.upd])
+      (by simp [x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1,
+        s6, s5, s4, s3, s2, s1, Locals.upd])
+      (by simp [x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1,
+        s6, s5, s4, s3, s2, s1, hro])
+  have hidx : StepCall prog x3 (.index 30 19 29 1) .normal x4 := by
+    apply StepCall.lift
+    apply StepF.index (pb := .ptr ob oo) (t := IntTy.u64) (n := alignM 32 16)
+      (p' := .ptr ob (oo + alignM 32 16))
+    · simp [x3, x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1,
+        s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [x3, x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1,
+        s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [x3, x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1,
+        s6, s5, s4, s3, s2, s1, Memory.ptrAddN, hS, hbound]
+  have hret8 : StepCall prog x4 (.ret none) (.ret none) x4 :=
+    StepCall.lift StepF.retNone
+  have hrun8 : RunsCall prog w3 polygonCorePrefix.blocks[8].toList (.ret none) x4 := by
+    simp only [polygonCorePrefix]
+    exact RunsCall.step hc27 (RunsCall.step hc28 (RunsCall.step hcallA
+      (RunsCall.step hidx (RunsCall.stop hret8 (by simp)))))
+  refine ⟨x4, ?_, ?_, ?_, ?_⟩
   · exact BlockRunsCall.jump hrun0 (BlockRunsCall.jump hrun1
       (BlockRunsCall.jump hrun2 (BlockRunsCall.jump hrun3
       (BlockRunsCall.jump hrun4 (BlockRunsCall.jump hrun5
-      (BlockRunsCall.jump hrun6 (BlockRunsCall.ret hrun9)))))))
-  · exact hmem
+      (BlockRunsCall.jump hrun6 (BlockRunsCall.ret hrun8)))))))
+  · simp [x4, x3, x2, x1, Locals.upd]
+  · simp [x4, x3, x2, x1, Locals.upd]
+  · simp [x4, x3, x2, x1, w3, w2, w1, v3, v2, v1, u3, u2, u1, t6, t5, t4, t3, t2, t1,
+      s6, s5, s4, s3, s2, s1]
 
 
 end Obj.C0
