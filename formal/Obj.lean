@@ -14,6 +14,7 @@ import Obj.CFull
 import Obj.CCall
 import Obj.CExec
 import Obj.C0.Generated
+import Obj.C0.ResultInit
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests

@@ -54,7 +54,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 65 jobs including `objdiff`;
+- 68 jobs including `objdiff`;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS;
 - no swap, exit 0.

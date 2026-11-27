@@ -26,6 +26,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/Alloc.lean` | pure polygon buffer resolution, allocator/free calls, OOM and cleanup model |
 | `Obj/Extras.lean` | pure `l`/`p` topology extraction with BOM/CRLF and corner forms |
 | `Obj/C0/Generated.lean` | generated FlatC for `tobj_tess_result_init_f/d` |
+| `Obj/C0/ResultInit.lean` | raw `tobj_tess_result_init_f_refines` over the generated C0 body |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
@@ -46,7 +47,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
 
 Measured on this checkout:
 
-- 65 build jobs including the `objdiff` executable;
+- 68 build jobs including the `objdiff` executable;
 - about 11 s wall clock;
 - about 0.83 GiB peak RSS under the 4 GiB cap;
 - no swap.
@@ -79,6 +80,7 @@ python3 tools/c2flat.py --check
 #print axioms Obj.tobj_tess_polygon_f_refines
 #print axioms Obj.decodeFullScene_faces
 #print axioms Obj.C0.Runs.step_singleton
+#print axioms Obj.C0.tobj_tess_result_init_f_refines
 ```
 
 Observed: standard Lean axioms only (`propext`, `Classical.choice`,
