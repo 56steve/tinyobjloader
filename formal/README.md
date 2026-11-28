@@ -135,7 +135,7 @@ python3 tools/c2flat.py --check
 #print axioms Obj.C0.project_prefix_max_refines
 #print axioms Obj.C0.normal_given_refines
 #print axioms Obj.C0.newell_j_refines
-#print axioms Obj.C0.newell_indices_refines
+#print axioms Obj.C0.newell_indices_refines\n#print axioms Obj.C0.newell_loads_refines\n#print axioms Obj.C0.newell_arithmetic_refines\n#print axioms Obj.C0.newell_loop_sound\n#print axioms Obj.C0.newell_loop_complete
 #print axioms Obj.C0.coordmax_block1_jump2
 #print axioms Obj.C0.coordmax_block2_jump4
 #print axioms Obj.C0.coordmax_block4_jump5
