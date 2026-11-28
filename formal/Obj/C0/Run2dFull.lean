@@ -49,7 +49,8 @@ theorem run2d_refines
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
       (b = 1 → sF.mem ob = some (fanFold O oo (n - 2)) ∧
                sF.mem kb = some (kFold K ko (n - 2))) ∧
-      (b = 2 → sF.mem ob ≠ none ∧ sF.mem kb ≠ none) ∧ (b = 1 ∨ b = 2) := by
+      (b = 2 → sF.mem ob ≠ none ∧ sF.mem kb ≠ none) ∧ (b = 1 ∨ b = 2) ∧
+      (b = 2 → (n - 3) + 1 = n - 2) := by
   let v := Nat.land flags mask
   by_cases hv0 : v = 0
   · -- dispatch to label 2
@@ -107,10 +108,11 @@ theorem run2d_refines
       unfold run2dTopFunc
       exact BlockRunsCall.jump hdis
         (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
-    refine ⟨{ u3 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl⟩
+    refine ⟨{ u3 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_⟩
     · intro hb; omega
     · intro hb; exact ⟨by simp [hmemE, frame, u3, u2, u1, hO],
         by simp [hmemE, frame, u3, u2, u1, hK]⟩
+    · intro hb; exact ear_triangle_count n (by omega)
   · -- dispatch to label 1
     let u1 := { s with locals := s.locals.upd 20 (.int IntTy.u32 v) }
     have hband : StepCall run2dFullProg s (.bin 20 .band (some IntTy.u32) 31 32) .normal u1 := by
@@ -169,9 +171,10 @@ theorem run2d_refines
       unfold run2dTopFunc
       exact BlockRunsCall.jump hdis
         (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
-    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, Or.inl rfl⟩
+    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, Or.inl rfl, ?_⟩
     · intro hb
       exact ⟨by simpa using hOF, by simpa using hKF⟩
+    · intro hb; omega
     · intro hb; omega
 
 /-! Ear-branch triangle count: the folded loop performs `n - 3` clips and the
