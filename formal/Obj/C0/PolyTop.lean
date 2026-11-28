@@ -141,4 +141,39 @@ theorem poly_top_ge5 (s : State) (n : Nat)
         (BlockRunsCall.jump hD3 hbody))
   exact ⟨u2, hrun, by rw [hmemD2, hmemD1], by rw [hroD2, hroD1]⟩
 
+theorem poly_top_refines (s : State) (n : Nat)
+    (h30 : s.locals 30 = some (.int IntTy.u32 n)) :
+    ∃ b sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
+      (n < 3 → b = 0) ∧ (n = 3 → b = 3) ∧ (n = 4 → b = 4) ∧
+      (5 ≤ n → b = 5) ∧ sF.mem = s.mem ∧ sF.ro = s.ro := by
+  by_cases hlt : n < 3
+  · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_lt3 s n h30 hlt
+    refine ⟨0, sF, hrun, ?_, ?_, ?_, ?_, hmem, hro⟩
+    · intro _; rfl
+    · intro h3; omega
+    · intro h4; omega
+    · intro h5; omega
+  · have hge3 : 3 ≤ n := by omega
+    by_cases h4 : n = 4
+    · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_4 s n h30 h4
+      refine ⟨4, sF, hrun, ?_, ?_, ?_, ?_, hmem, hro⟩
+      · intro h; omega
+      · intro h; omega
+      · intro _; rfl
+      · intro h5; omega
+    · by_cases h3 : n = 3
+      · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_3 s n h30 h3
+        refine ⟨3, sF, hrun, ?_, ?_, ?_, ?_, hmem, hro⟩
+        · intro h; omega
+        · intro _; rfl
+        · intro h; omega
+        · intro h5; omega
+      · have hge5 : 5 ≤ n := by omega
+        obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_ge5 s n h30 hge5
+        refine ⟨5, sF, hrun, ?_, ?_, ?_, ?_, hmem, hro⟩
+        · intro h; omega
+        · intro h; omega
+        · intro h; omega
+        · intro _; rfl
+
 end Obj.C0
