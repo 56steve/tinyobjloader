@@ -298,6 +298,20 @@ theorem n4_refines
     let K2 := splice K1 ko (encodeLE 4 (emitKN k1))
     let R1 := splice R (rof + 12) (encodeLE 4 status)
     ∃ sF, BlockRunsCall prog s n4Func 0 (.ret none) sF ∧
+      sF.mem ob = some (if split02 = 0 then
+          let O1 := splice O (oo + emitI k * 4) (encodeLE 4 0);
+          let O2 := splice O1 (oo + emitI1 k * 4) (encodeLE 4 1);
+          let O3 := splice O2 (oo + emitI2 k * 4) (encodeLE 4 3);
+          let O4 := splice O3 (oo + emitI (emitKN k) * 4) (encodeLE 4 1);
+          let O5 := splice O4 (oo + emitI1 (emitKN k) * 4) (encodeLE 4 2);
+          splice O5 (oo + emitI2 (emitKN k) * 4) (encodeLE 4 3)
+        else
+          let O1 := splice O (oo + emitI k * 4) (encodeLE 4 0);
+          let O2 := splice O1 (oo + emitI1 k * 4) (encodeLE 4 1);
+          let O3 := splice O2 (oo + emitI2 k * 4) (encodeLE 4 2);
+          let O4 := splice O3 (oo + emitI (emitKN k) * 4) (encodeLE 4 0);
+          let O5 := splice O4 (oo + emitI1 (emitKN k) * 4) (encodeLE 4 2);
+          splice O5 (oo + emitI2 (emitKN k) * 4) (encodeLE 4 3)) ∧
       sF.mem kb = some K2 ∧
       sF.mem rb = some R1 ∧
       (∀ x, x ≠ ob → x ≠ kb → x ≠ rb → sF.mem x = s.mem x) := by
@@ -351,7 +365,10 @@ theorem n4_refines
         have hret : StepCall prog w1 (.ret none) (.ret none) w1 := StepCall.lift StepF.retNone
         exact RunsCall.stop hret (by simp))
     refine ⟨w1, BlockRunsCall.jump htest (BlockRunsCall.jump hb1
-      (BlockRunsCall.ret hrunWrite)), ?_, ?_, ?_⟩
+      (BlockRunsCall.ret hrunWrite)), ?_, ?_, ?_, ?_⟩
+    · have hw1 : w1.mem ob = v1.mem ob := hmemW ob hneOR
+      rw [hw1]
+      simpa [hs0] using hO6
     · have hw1 : w1.mem kb = v1.mem kb := hmemW kb hneKR
       rw [hw1]
       simpa using hK2
@@ -403,7 +420,10 @@ theorem n4_refines
         have hret : StepCall prog w1 (.ret none) (.ret none) w1 := StepCall.lift StepF.retNone
         exact RunsCall.stop hret (by simp))
     refine ⟨w1, BlockRunsCall.jump htest (BlockRunsCall.jump hb2
-      (BlockRunsCall.ret hrunWrite)), ?_, ?_, ?_⟩
+      (BlockRunsCall.ret hrunWrite)), ?_, ?_, ?_, ?_⟩
+    · have hw1 : w1.mem ob = v1.mem ob := hmemW ob hneOR
+      rw [hw1]
+      simpa [hs0] using hO6
     · have hw1 : w1.mem kb = v1.mem kb := hmemW kb hneKR
       rw [hw1]
       simpa using hK2
