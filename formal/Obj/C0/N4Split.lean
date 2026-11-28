@@ -71,12 +71,13 @@ def n4SplitProg : Prog := d02Prog ++ #[n4SplitFunc]
 def fid_n4Split : Nat := d02Prog.size
 
 theorem n4_split_call_summary (s : State) (dst : Reg) (d02 d13 tie : Nat)
-    (h0 : s.locals 0 = some (.int IntTy.u32 d02))
-    (h1 : s.locals 1 = some (.int IntTy.u32 d13))
-    (h2 : s.locals 2 = some (.int IntTy.u32 tie))
+    (ra rb rc : Reg)
+    (h0 : s.locals ra = some (.int IntTy.u32 d02))
+    (h1 : s.locals rb = some (.int IntTy.u32 d13))
+    (h2 : s.locals rc = some (.int IntTy.u32 tie))
     (hd0 : d02 = 0 ∨ d02 = 1) (hd1 : d13 = 0 ∨ d13 = 1)
     (ht : tie = 0 ∨ tie = 1) :
-    StepCall n4SplitProg s (.call (some dst) fid_n4Split #[0, 1, 2]) .normal
+    StepCall n4SplitProg s (.call (some dst) fid_n4Split #[ra, rb, rc]) .normal
       { s with locals := s.locals.upd dst (.int IntTy.u32 (n4SplitResult d02 d13 tie)), mem := s.mem, ro := s.ro } := by
   let A := d02 * (1 - d13)
   let B := (1 - d02) * d13
@@ -209,11 +210,11 @@ theorem n4_split_call_summary (s : State) (dst : Reg) (d02 d13 tie : Nat)
   have hf : n4SplitProg.getFunc fid_n4Split = some n4SplitFunc := by
     change (d02Prog ++ #[n4SplitFunc])[d02Prog.size]? = some n4SplitFunc
     simp
-  have hargs : readArgs s.locals #[0, 1, 2] =
+  have hargs : readArgs s.locals #[ra, rb, rc] =
       some #[.int IntTy.u32 d02, .int IntTy.u32 d13, .int IntTy.u32 tie] := by
     simp [readArgs, h0, h1, h2]
   have hstep := StepCall.callSome (p := n4SplitProg) (dst := dst) (f := fid_n4Split)
-    (args := #[0, 1, 2]) (vs := vs) (fn := n4SplitFunc) (v := .int IntTy.u32 R)
+    (args := #[ra, rb, rc]) (vs := vs) (fn := n4SplitFunc) (v := .int IntTy.u32 R)
     (s' := u14) hargs hf rfl hrun
   have hR : R = n4SplitResult d02 d13 tie := by
     simp [R, S, D, C, B, A, n4SplitResult, Nat.mul_assoc]
