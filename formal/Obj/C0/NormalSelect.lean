@@ -3,6 +3,10 @@ import Obj.C0.NormalGiven
 
 set_option linter.unusedSimpArgs false
 
+namespace Obj.C0
+
+open Obj.C0.Gen
+
 /-!
 # Normal selection for `tobj_tess_project_f`
 
@@ -10,7 +14,6 @@ Combines the `NORMAL_GIVEN` dispatch with the Newell loop.  The Newell
 part occupies labels `0..3`, exactly like `newellLoopFunc`; the flag test is
 label `4` and the given-normal branch is label `5`.
 -/
-namespace Obj.C0
 
 open Obj.C0.Gen
 
@@ -413,9 +416,7 @@ theorem newell_loop_ns_complete
   simpa [s1] using hmem
 
 
-end Obj.C0
 
-namespace Obj.C0
 
 theorem normal_select_given_refines
     (s : State) (pb po flags : Nat) (gn : Nat) (P Q : Block)
@@ -533,5 +534,72 @@ theorem normal_select_given_refines
   · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1]
 
 
+
+
+
+namespace Obj.C0
+open Obj.C0.Gen
+
+theorem normal_select_refines
+    (s : State) (pb po n flags gn : Nat) (P Q : Block)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h1 : s.locals 1 = some (.int IntTy.u32 n))
+    (h2 : s.locals 2 = some (.int IntTy.u32 flags))
+    (h3 : s.locals 3 = some (.ptr gn 0))
+    (hP : s.mem pb = some P)
+    (hgn : s.mem gn = some Q)
+    (hlenP : po + 12 * n ≤ P.length)
+    (hlenQ : 12 ≤ Q.length)
+    (hn : 1 ≤ n)
+    (hn32 : n < 2 ^ 32)
+    (hprod : 3 * n < 2 ^ 32)
+    (hro : s.ro = false) :
+    if flags &&& 4 ≠ 0 then
+      ∃ sF : State, BlockRunsCall prog s normalSelectFunc 4 (.ret none) sF ∧
+        sF.locals 4 = some (.f64 (pf64 Q 0 0)) ∧
+        sF.locals 5 = some (.f64 (pf64 Q 0 4)) ∧
+        sF.locals 6 = some (.f64 (pf64 Q 0 8)) ∧
+        sF.mem = s.mem
+    else
+      ∃ sF : State, BlockRunsCall prog s normalSelectFunc 4 (.ret none) sF ∧
+        sF.locals 4 = some (.f64 (newellFoldX P po n n 0)) ∧
+        sF.locals 5 = some (.f64 (newellFoldY P po n n 0)) ∧
+        sF.locals 6 = some (.f64 (newellFoldZ P po n n 0)) ∧
+        sF.mem = s.mem := by
+  by_cases hgiven : flags &&& 4 ≠ 0
+  · have hlenP' : po + 12 ≤ P.length := by omega
+    simpa [hgiven] using normal_select_given_refines s pb po flags gn P Q h0 h2 h3 hP hgn hlenP' hlenQ hgiven hro
+  · -- Newell branch
+    let u0 : State := { s with locals := s.locals.upd 7 (.int IntTy.u32 4) }
+    let u1 : State := { u0 with locals := u0.locals.upd 8 (.int IntTy.u32 (flags &&& 4)) }
+    have hc : StepCall prog s (.const 7 (.int IntTy.u32 4)) .normal u0 := StepCall.lift StepF.const
+    have hb : StepCall prog u0 (.bin 8 .band (some IntTy.u32) 2 7) .normal u1 := by
+      apply StepCall.lift
+      apply StepF.bin (va := .int IntTy.u32 flags) (vb := .int IntTy.u32 4)
+        (v := .int IntTy.u32 (flags &&& 4))
+      · simpa [u0, Locals.upd] using h2
+      · simp [u0, Locals.upd]
+      · simp [Memory.evalBin, IntTy.u32]
+    have hbr : StepCall prog u1 (.branch 8 5 0) (.jump 0) u1 := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.u32 (flags &&& 4)) (b := false)
+      · simp [u1, u0, Locals.upd]
+      · simp [Memory.truthy, hgiven]
+    have hrun4 : RunsCall prog s (normalSelectFunc.block 4) (.jump 0) u1 := by
+      unfold normalSelectFunc
+      exact RunsCall.step hc (RunsCall.step hb (RunsCall.stop hbr (by simp)))
+    have hcomplete := newell_loop_ns_complete u1 pb po n P
+      (by simp [u1, u0, Locals.upd, h0])
+      (by simp [u1, u0, Locals.upd, h1])
+      hn32 hprod
+      (by simp [u1, u0, hP])
+      hlenP
+      (by simp [u1, u0, hro])
+    obtain ⟨sF, hF, hloc4, hloc5, hloc6, hmem⟩ := hcomplete
+    have : flags &&& 4 = 0 := by omega
+    simp [this]
+    refine ⟨sF, BlockRunsCall.jump (s := s) (l := 4) (l' := 0) (s' := u1)
+      (by simpa [normalSelectFunc] using hrun4) hF, hloc4, hloc5, hloc6, ?_⟩
+    simpa [u1, u0] using hmem
 
 end Obj.C0
