@@ -55,7 +55,6 @@ theorem normalSelectNewellBlock2 : normalSelectFunc.block 2 = newellBodySelect :
 theorem newellBodySelect_eq : normalSelectFunc.block 2 = newellBodySelect := rfl
 theorem normalSelectNewellBlock3 : normalSelectFunc.block 3 = [.ret none] := rfl
 
-namespace Obj.C0
 inductive NewellLoopNS (P : Block) (pb po n : Nat) :
     Nat → Nat → Nat → Nat → State → Prop where
   | done {k nx ny nz s}
@@ -102,6 +101,9 @@ inductive NewellLoopNS (P : Block) (pb po n : Nat) :
 theorem newell_loop_ns_sound {P : Block} {pb po n k nx ny nz : Nat} {s : State}
     (h : NewellLoopNS P pb po n k nx ny nz s) :
     ∃ sF : State, BlockRunsCall prog s normalSelectFunc 1 (.ret none) sF ∧
+      sF.locals 4 = some (.f64 (newellFoldX P po n n 0)) ∧
+      sF.locals 5 = some (.f64 (newellFoldY P po n n 0)) ∧
+      sF.locals 6 = some (.f64 (newellFoldZ P po n n 0)) ∧
       sF.mem = s.mem := by
   induction h with
   | @done k nx ny nz s h1 h3 h4 h5 h6 hk hinvx hinvy hinvz =>
@@ -131,11 +133,14 @@ theorem newell_loop_ns_sound {P : Block} {pb po n k nx ny nz : Nat} {s : State}
       refine ⟨u1, BlockRunsCall.jump (s := s) (l := 1) (l' := 3) (s' := u1)
         hrun1b
         (BlockRunsCall.ret (s := u1) (l := 3)
-          (by simpa [normalSelectNewellBlock3.symm] using hrun3)), ?_⟩
-      simp [u1]
+          (by simpa [normalSelectNewellBlock3.symm] using hrun3)), ?_, ?_, ?_, ?_⟩
+      · simpa [u1, Locals.upd, h4, hk, hinvx] using rfl
+      · simpa [u1, Locals.upd, h5, hk, hinvy] using rfl
+      · simpa [u1, Locals.upd, h6, hk, hinvz] using rfl
+      · simp [u1]
   | @step k nx ny nz s sB h0 h1 h3 h4 h5 h6 hP hlen hprod hro hk
       hinvx hinvy hinvz hsB0 hsB1 hsB3 hsB4 hsB5 hsB6 hsBmem hsBro hrunBody next ih =>
-      obtain ⟨sF, hF, hmem⟩ := ih
+      obtain ⟨sF, hF, hloc4, hloc5, hloc6, hmem⟩ := ih
       let uA : State := nwTestState s
       have hlt : StepCall prog s (.bin 7 .lt (some IntTy.u32) 3 1) .normal uA := by
         apply StepCall.lift
@@ -161,7 +166,7 @@ theorem newell_loop_ns_sound {P : Block} {pb po n k nx ny nz : Nat} {s : State}
         hrun1b
         (BlockRunsCall.jump (s := uA) (l := 2) (l' := 1) (s' := sB)
           hrunBodyb
-          hF), ?_⟩
+          hF), hloc4, hloc5, hloc6, ?_⟩
       simpa [hsBmem] using hmem
 
 theorem newell_loop_ns_build (m : Nat) :
@@ -375,6 +380,9 @@ theorem newell_loop_ns_complete
     (hlen : po + 12 * n ≤ P.length)
     (hro : s.ro = false) :
     ∃ sF : State, BlockRunsCall prog s normalSelectFunc 0 (.ret none) sF ∧
+      sF.locals 4 = some (.f64 (newellFoldX P po n n 0)) ∧
+      sF.locals 5 = some (.f64 (newellFoldY P po n n 0)) ∧
+      sF.locals 6 = some (.f64 (newellFoldZ P po n n 0)) ∧
       sF.mem = s.mem := by
   let s1 : State := { locals := (((s.locals.upd 3 (.int IntTy.u32 0)).upd 4 (.f64 0)).upd 5 (.f64 0)).upd 6 (.f64 0), mem := s.mem, ro := s.ro }
   have hrun0 : RunsCall prog s newellInitList (.jump 1) s1 := by
@@ -397,12 +405,132 @@ theorem newell_loop_ns_complete
     newell_loop_ns_build (n - 0) 0 n s1 pb po P rfl hn32 hprod
       (by simp [s1, Locals.upd, h0]) (by simp [s1, Locals.upd, h1])
       (by simp [s1, Locals.upd]) (by rfl) (by rfl) (by rfl) hP hlen (by omega) hro
-  obtain ⟨sF, hF, hmem⟩ := newell_loop_ns_sound hloop
+  obtain ⟨sF, hF, hloc4, hloc5, hloc6, hmem⟩ := newell_loop_ns_sound hloop
   have hrun0b : RunsCall prog s (normalSelectFunc.block 0) (.jump 1) s1 := by
     rw [normalSelectNewellBlock0]; exact hrun0
   refine ⟨sF, BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s1)
-    hrun0b hF, ?_⟩
+    hrun0b hF, hloc4, hloc5, hloc6, ?_⟩
   simpa [s1] using hmem
+
+
+end Obj.C0
+
+namespace Obj.C0
+
+theorem normal_select_given_refines
+    (s : State) (pb po flags : Nat) (gn : Nat) (P Q : Block)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h2 : s.locals 2 = some (.int IntTy.u32 flags))
+    (h3 : s.locals 3 = some (.ptr gn 0))  -- given_normal base (simplified)
+    (hP : s.mem pb = some P)
+    (hgn : s.mem gn = some Q)
+    (hlenP : po + 12 ≤ P.length)
+    (hlenQ : 12 ≤ Q.length)
+    (hband : flags &&& 4 ≠ 0)
+    (hro : s.ro = false) :
+    let q0 := pf64 Q 0 0
+    let q1 := pf64 Q 0 4
+    let q2 := pf64 Q 0 8
+    ∃ sF : State, BlockRunsCall prog s normalSelectFunc 4 (.ret none) sF ∧
+      sF.locals 4 = some (.f64 q0) ∧
+      sF.locals 5 = some (.f64 q1) ∧
+      sF.locals 6 = some (.f64 q2) ∧
+      sF.mem = s.mem := by
+  dsimp only
+  have hlen4 : 4 ≤ Q.length := by omega
+  have hlen8 : 8 ≤ Q.length := by omega
+  have hlen12 : 12 ≤ Q.length := hlenQ
+  let u1 : State := { s with locals := s.locals.upd 7 (.int IntTy.u32 4) }
+  let u2 : State := { u1 with locals := u1.locals.upd 8 (.int IntTy.u32 (flags &&& 4)) }
+  let sA : State := { u2 with locals := u2.locals.upd 9 (.ptr gn 0) }
+  let sB : State := { sA with locals := sA.locals.upd 4 (.f32 (pf32 Q 0 0)) }
+  let sC : State := { sB with locals := sB.locals.upd 4 (.f64 (pf64 Q 0 0)) }
+  let sD : State := { sC with locals := sC.locals.upd 9 (.ptr gn 4) }
+  let sE : State := { sD with locals := sD.locals.upd 5 (.f32 (pf32 Q 0 4)) }
+  let sF : State := { sE with locals := sE.locals.upd 5 (.f64 (pf64 Q 0 4)) }
+  let sG : State := { sF with locals := sF.locals.upd 9 (.ptr gn 8) }
+  let sH : State := { sG with locals := sG.locals.upd 6 (.f32 (pf32 Q 0 8)) }
+  let sI : State := { sH with locals := sH.locals.upd 6 (.f64 (pf64 Q 0 8)) }
+  have hc : StepCall prog s (.const 7 (.int IntTy.u32 4)) .normal u1 := StepCall.lift StepF.const
+  have hb : StepCall prog u1 (.bin 8 .band (some IntTy.u32) 2 7) .normal u2 := by
+    apply StepCall.lift
+    apply StepF.bin (va := .int IntTy.u32 flags) (vb := .int IntTy.u32 4)
+      (v := .int IntTy.u32 (flags &&& 4))
+    · simpa [u1, Locals.upd] using h2
+    · simp [u1, Locals.upd]
+    · simp [Memory.evalBin, IntTy.u32]
+  have hbr : StepCall prog u2 (.branch 8 5 0) (.jump 5) u2 := by
+    apply StepCall.lift
+    apply StepF.branch (v := .int IntTy.u32 (flags &&& 4)) (b := true)
+    · simp [u2, u1, Locals.upd]
+    · simp [Memory.truthy, hband]
+  have hf0 : StepCall prog u2 (.field 9 3 0) .normal sA := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr gn 0) (p' := .ptr gn 0)
+    · simpa [u2, u1, Locals.upd] using h3
+    · dsimp [sA, u2, u1]
+      simp [Memory.ptrAddN, hgn, hlenQ]
+  have hl0 : StepCall prog sA (.load 4 .f32 9) .normal sB := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr gn 0) (v := .f32 (pf32 Q 0 0))
+    · simp [sB, sA, u2, u1, Locals.upd]
+    · have hmemgn : sA.mem gn = some Q := by dsimp [sA, u2, u1]; exact hgn
+      simp [Memory.load, readBytes, pf32, hmemgn, hlen4]
+  have hc0 : StepCall prog sB (.fcast 4 .f64 4) .normal sC := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 Q 0 0)) (v := .f64 (pf64 Q 0 0))
+    · simp [sC, sB, sA, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf1 : StepCall prog sC (.field 9 3 4) .normal sD := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr gn 0) (p' := .ptr gn 4)
+    · simpa [sC, sB, sA, u2, u1, Locals.upd] using h3
+    · simp [Memory.ptrAddN, hgn, hlenQ, sC, sB, sA, u2, u1]; omega
+  have hl1 : StepCall prog sD (.load 5 .f32 9) .normal sE := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr gn 4) (v := .f32 (pf32 Q 0 4))
+    · simp [sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [sD, sC, sB, sA, u2, u1, Memory.load, readBytes, pf32, hgn, hlen8]
+  have hc1 : StepCall prog sE (.fcast 5 .f64 5) .normal sF := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 Q 0 4)) (v := .f64 (pf64 Q 0 4))
+    · simp [sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf2 : StepCall prog sF (.field 9 3 8) .normal sG := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr gn 0) (p' := .ptr gn 8)
+    · simpa [sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd] using h3
+    · simp [Memory.ptrAddN, hgn, hlen8, sG, sF, sE, sD, sC, sB, sA, u2, u1]
+  have hl2 : StepCall prog sG (.load 6 .f32 9) .normal sH := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr gn 8) (v := .f32 (pf32 Q 0 8))
+    · simp [sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [sG, sF, sE, sD, sC, sB, sA, u2, u1, Memory.load, readBytes, pf32, hgn, hlen12]
+  have hc2 : StepCall prog sH (.fcast 6 .f64 6) .normal sI := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 Q 0 8)) (v := .f64 (pf64 Q 0 8))
+    · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hjmp : StepCall prog sI (.jump 3) (.jump 3) sI := StepCall.lift (StepF.jump (target := 3))
+  have hrun0 : RunsCall prog s (normalSelectFunc.block 4) (.jump 5) u2 := by
+    unfold normalSelectFunc
+    exact RunsCall.step hc (RunsCall.step hb (RunsCall.stop hbr (by simp)))
+  have hrun1 : RunsCall prog u2 (normalSelectFunc.block 5) (.jump 3) sI := by
+    unfold normalSelectFunc
+    exact RunsCall.step hf0 (RunsCall.step hl0 (RunsCall.step hc0
+      (RunsCall.step hf1 (RunsCall.step hl1 (RunsCall.step hc1
+      (RunsCall.step hf2 (RunsCall.step hl2 (RunsCall.step hc2
+      (RunsCall.stop hjmp (by simp))))))))))
+  refine ⟨sI, BlockRunsCall.jump (s := s) (l := 4) (l' := 5) (s' := u2)
+    (by simpa [normalSelectFunc] using hrun0)
+    (BlockRunsCall.jump (s := u2) (l := 5) (l' := 3) (s' := sI)
+      (by simpa [normalSelectFunc] using hrun1)
+      (BlockRunsCall.ret (s := sI) (l := 3)
+        (RunsCall.stop (StepCall.lift StepF.retNone) (by simp) : RunsCall prog sI (normalSelectFunc.block 3) (.ret none) sI))), ?_, ?_, ?_, ?_⟩
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1]
 
 
 
