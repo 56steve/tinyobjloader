@@ -128,4 +128,25 @@ theorem guard_backstop_progress (decide : Ear → Bool) (e : Ear)
     (Ear.step decide e).rem < e.rem :=
   Ear.step_backstop decide e hgt hdec hg hrl hr
 
+/-! Exact bound: under an always-clip decision, `remaining - 3` iterations
+suffice to reach the final triangle. This is the fold invariant used by a loop
+refinement. -/
+
+theorem clip_loop_exact_bound (decide : Ear → Bool) (e : Ear)
+    (hdec : ∀ e, decide e = true) (hgt : 3 ≤ e.rem) :
+    ∃ k, k ≤ e.rem - 3 ∧ (Ear.iterate decide k e).rem ≤ 3 := by
+  induction h : e.rem using Nat.strongRecOn generalizing e with
+  | ind m ih =>
+      by_cases hdone : e.rem ≤ 3
+      · exact ⟨0, by omega, hdone⟩
+      · have hgt' : 3 < e.rem := Nat.lt_of_not_ge hdone
+        have hlt : (Ear.step decide e).rem < e.rem := Ear.step_clip decide e hgt' (hdec e)
+        have hsteprem : (Ear.step decide e).rem = e.rem - 1 := by
+          simp [Ear.step, Nat.not_le.mpr hgt', hdec e, Ear.clip]
+        obtain ⟨k, hk, hkrem⟩ := ih (Ear.step decide e).rem (by rw [← h]; exact hlt)
+          (Ear.step decide e) (by omega) rfl
+        refine ⟨k + 1, ?_, ?_⟩
+        · omega
+        · simpa [Ear.iterate_succ] using hkrem
+
 end Obj.C0
