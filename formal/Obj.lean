@@ -38,6 +38,8 @@ import Obj.C0.ProjectionLoop
 import Obj.C0.BBoxFallback
 import Obj.C0.BBoxFallback2
 import Obj.C0.FallbackWrite
+import Obj.C0.Weaken
+import Obj.C0.FallbackLoop
 import Obj.C0.PolyCore3
 import Obj.C0.PolyCore4
 import Obj.C0.PolyCore4Proof
