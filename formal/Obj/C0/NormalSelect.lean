@@ -365,7 +365,7 @@ theorem newell_loop_ns_build (m : Nat) :
         exact NewellLoopNS.done h1 h3 (by simpa [hk0] using h4)
           (by simpa [hk0] using h5) (by simpa [hk0] using h6) hk0 rfl rfl rfl
 
-theorem newell_loop_ns_complete (FO : FloatOrder)
+theorem newell_loop_ns_complete
     (s : State) (pb po n : Nat) (P : Block)
     (h0 : s.locals 0 = some (.ptr pb po))
     (h1 : s.locals 1 = some (.int IntTy.u32 n))
