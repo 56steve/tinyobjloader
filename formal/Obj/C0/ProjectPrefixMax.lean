@@ -31,17 +31,17 @@ def projectPrefixMax : Func where
   entry := 0
   blocks := #[
     #[
-      .field 6 0 0,
-      .load 7 (.f32) 6,
-      .fcast 8 .f64 7,
-      .field 9 0 4,
-      .load 10 (.f32) 9,
-      .fcast 11 .f64 10,
-      .field 12 0 8,
-      .load 13 (.f32) 12,
-      .fcast 14 .f64 13,
-      .const 15 (.f64 0),
-      .call (some 16) 12 #[0, 1],
+      .field 46 0 0,
+      .load 47 (.f32) 46,
+      .fcast 48 .f64 47,
+      .field 49 0 4,
+      .load 50 (.f32) 49,
+      .fcast 51 .f64 50,
+      .field 52 0 8,
+      .load 53 (.f32) 52,
+      .fcast 54 .f64 53,
+      .const 55 (.f64 0),
+      .call (some 56) 12 #[0, 1],
       .jump 1
     ],
     #[
