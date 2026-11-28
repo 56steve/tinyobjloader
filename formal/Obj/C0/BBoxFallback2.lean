@@ -130,4 +130,79 @@ theorem lt_call_summary (s : State) (dst areg breg : Reg) (a b : Nat)
       (BlockRuns.toCall hrun)
     simpa [frame, vs, h] using hstep
 
+
+
+theorem ref_call_summary (s : State) (dst dreg s0reg s1reg : Reg) (d s0 s1 : Nat)
+    (hd : s.locals dreg = some (.int IntTy.u32 d))
+    (hs0 : s.locals s0reg = some (.f64 s0))
+    (hs1 : s.locals s1reg = some (.f64 s1)) :
+    StepCall bboxProg2 s (.call (some dst) fid_ref #[dreg, s0reg, s1reg]) .normal
+      { s with locals := s.locals.upd dst (.f64 (if d = 0 then s0 else s1)) } := by
+  let vs : Array Val := #[.int IntTy.u32 d, .f64 s0, .f64 s1]
+  let frame : State := ⟨frameLocals bboxRefFunc.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.int IntTy.u32 d) := by
+    simp [frame, vs, bboxRefFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have h1 : frame.locals 1 = some (.f64 s0) := by
+    simp [frame, vs, bboxRefFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have h2 : frame.locals 2 = some (.f64 s1) := by
+    simp [frame, vs, bboxRefFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  by_cases hd0 : d = 0
+  · let c1 : State := { frame with locals := frame.locals.upd 3 (.int IntTy.u32 0) }
+    have hc3 : StepF bboxProg2 frame (.const 3 (.int IntTy.u32 0)) .normal c1 := StepF.const
+    have heq : StepF bboxProg2 c1 (.bin 4 .eq (some IntTy.u32) 0 3) .normal
+        { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) } := by
+      apply StepF.bin (va := .int IntTy.u32 d) (vb := .int IntTy.u32 0) (v := .int IntTy.i32 1)
+      · simpa [c1, Locals.upd, hd0] using h0
+      · simp [c1, Locals.upd]
+      · simp [Memory.evalBin, Memory.boolVal, Memory.arith, IntTy.toInt, IntTy.i32, hd0]
+    have hbr : StepF bboxProg2 { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) }
+        (.branch 4 1 2) (.jump 1) { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) } := by
+      apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+      · simp [Locals.upd]
+      · simp [Memory.truthy]
+    have hret : StepF bboxProg2 { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) }
+        (.ret (some 1)) (.ret (some (.f64 s0)))
+        { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) } := by
+      apply StepF.retSome
+      simp [c1, Locals.upd, h1]
+    have hrun : BlockRuns bboxProg2 frame bboxRefFunc 0 (.ret (some (.f64 s0)))
+        { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) } := by
+      unfold bboxRefFunc
+      exact BlockRuns.jump (RunsF.step hc3 (RunsF.step heq (RunsF.stop hbr (by simp))))
+        (BlockRuns.ret (RunsF.stop hret (by simp)))
+    have hstep := StepCall.callSome (dst := dst) (f := fid_ref)
+      (args := #[dreg, s0reg, s1reg]) (vs := vs) (fn := bboxRefFunc)
+      (v := .f64 s0) (s' := { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) })
+      (by simp [readArgs, vs, hd, hs0, hs1]) (by simp [bboxProg2, fid_ref, Prog.getFunc]) rfl
+      (BlockRuns.toCall hrun)
+    simpa [frame, vs, hd0] using hstep
+  · let c1 : State := { frame with locals := frame.locals.upd 3 (.int IntTy.u32 0) }
+    have hc3 : StepF bboxProg2 frame (.const 3 (.int IntTy.u32 0)) .normal c1 := StepF.const
+    have heq : StepF bboxProg2 c1 (.bin 4 .eq (some IntTy.u32) 0 3) .normal
+        { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) } := by
+      apply StepF.bin (va := .int IntTy.u32 d) (vb := .int IntTy.u32 0) (v := .int IntTy.i32 0)
+      · simpa [c1, Locals.upd, hd0] using h0
+      · simp [c1, Locals.upd]
+      · simp [Memory.evalBin, Memory.boolVal, Memory.arith, IntTy.toInt, IntTy.i32, hd0]
+    have hbr : StepF bboxProg2 { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) }
+        (.branch 4 1 2) (.jump 2) { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) } := by
+      apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+      · simp [Locals.upd]
+      · simp [Memory.truthy]
+    have hret : StepF bboxProg2 { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) }
+        (.ret (some 2)) (.ret (some (.f64 s1)))
+        { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) } := by
+      apply StepF.retSome
+      simp [c1, Locals.upd, h2]
+    have hrun : BlockRuns bboxProg2 frame bboxRefFunc 0 (.ret (some (.f64 s1)))
+        { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) } := by
+      unfold bboxRefFunc
+      exact BlockRuns.jump (RunsF.step hc3 (RunsF.step heq (RunsF.stop hbr (by simp))))
+        (BlockRuns.ret (RunsF.stop hret (by simp)))
+    have hstep := StepCall.callSome (dst := dst) (f := fid_ref)
+      (args := #[dreg, s0reg, s1reg]) (vs := vs) (fn := bboxRefFunc)
+      (v := .f64 s1) (s' := { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) })
+      (by simp [readArgs, vs, hd, hs0, hs1]) (by simp [bboxProg2, fid_ref, Prog.getFunc]) rfl
+      (BlockRuns.toCall hrun)
+    simpa [frame, vs, hd0] using hstep
 end Obj.C0
