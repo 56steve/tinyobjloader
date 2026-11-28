@@ -831,4 +831,327 @@ theorem bbox_update_triple_refines
   · simp [s6, s5, s4, s3, s2, s1, Locals.upd]
   · simpa [s6, s5, s4, s3, s2, s1] using hmemLoad
 
+
+
+/-! Full bbox min/max loop. -/
+
+def bboxFoldMin (P : Block) (po coord : Nat) : Nat → Nat → Nat
+  | 0, mn => mn
+  | k + 1, mn => bboxMin (pf64 P po (3 * k * 4 + coord * 4))
+      (bboxFoldMin P po coord k mn)
+
+def bboxFoldMax (P : Block) (po coord : Nat) : Nat → Nat → Nat
+  | 0, mx => mx
+  | k + 1, mx => bboxMax (pf64 P po (3 * k * 4 + coord * 4))
+      (bboxFoldMax P po coord k mx)
+
+def bboxLoopInit : List Instr := [
+  .field 8 0 0, .load 9 .f32 8, .fcast 2 .f64 9, .fcast 3 .f64 9,
+  .field 8 0 4, .load 9 .f32 8, .fcast 4 .f64 9, .fcast 5 .f64 9,
+  .field 8 0 8, .load 9 .f32 8, .fcast 6 .f64 9, .fcast 7 .f64 9,
+  .const 12 (.int IntTy.u32 0), .jump 1]
+
+def bboxLoopTest : List Instr := [
+  .bin 41 .lt (some IntTy.u32) 12 1, .branch 41 2 3]
+
+def bboxLoopTail : List Instr := [
+  .const 42 (.int IntTy.u32 1),
+  .bin 12 .add (some IntTy.u32) 12 42,
+  .jump 1]
+
+def bboxLoopBody : List Instr :=
+  bboxTripleInitNoJumpK12 ++ bboxTripleCallsNoRet ++ bboxLoopTail
+
+def bboxLoop : Func where
+  params := #[0, 1]
+  entry := 0
+  blocks := #[
+    bboxLoopInit.toArray,
+    bboxLoopTest.toArray,
+    bboxLoopBody.toArray,
+    [.ret none].toArray
+  ]
+
+theorem bboxLoop_eq0 : bboxLoop.block 0 = bboxLoopInit := rfl
+theorem bboxLoop_eq1 : bboxLoop.block 1 = bboxLoopTest := rfl
+theorem bboxLoop_eq2 : bboxLoop.block 2 = bboxLoopBody := rfl
+theorem bboxLoop_eq3 : bboxLoop.block 3 = [.ret none] := rfl
+
+theorem bbox_loop_build
+    (m n k : Nat) (s : State) (pb po : Nat) (P : Block)
+    (hk : k + m = n)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h1 : s.locals 1 = some (.int IntTy.u32 n))
+    (h12 : s.locals 12 = some (.int IntTy.u32 k))
+    (hmn0 : s.locals 2 = some (.f64 (bboxFoldMin P po 0 k (pf64 P po 0))))
+    (hmx0 : s.locals 3 = some (.f64 (bboxFoldMax P po 0 k (pf64 P po 0))))
+    (hmn1 : s.locals 4 = some (.f64 (bboxFoldMin P po 1 k (pf64 P po 4))))
+    (hmx1 : s.locals 5 = some (.f64 (bboxFoldMax P po 1 k (pf64 P po 4))))
+    (hmn2 : s.locals 6 = some (.f64 (bboxFoldMin P po 2 k (pf64 P po 8))))
+    (hmx2 : s.locals 7 = some (.f64 (bboxFoldMax P po 2 k (pf64 P po 8))))
+    (hP : s.mem pb = some P)
+    (hlenP : po + 12 * n ≤ P.length)
+    (hn32 : n < 2 ^ 32)
+    (hprod : 3 * n < 2 ^ 32)
+    (hro : s.ro = false) :
+    ∃ sF, BlockRunsCall bboxProg s bboxLoop 1 (.ret none) sF ∧
+      sF.locals 2 = some (.f64 (bboxFoldMin P po 0 n (pf64 P po 0))) ∧
+      sF.locals 3 = some (.f64 (bboxFoldMax P po 0 n (pf64 P po 0))) ∧
+      sF.locals 4 = some (.f64 (bboxFoldMin P po 1 n (pf64 P po 4))) ∧
+      sF.locals 5 = some (.f64 (bboxFoldMax P po 1 n (pf64 P po 4))) ∧
+      sF.locals 6 = some (.f64 (bboxFoldMin P po 2 n (pf64 P po 8))) ∧
+      sF.locals 7 = some (.f64 (bboxFoldMax P po 2 n (pf64 P po 8))) ∧
+      sF.mem = s.mem := by
+  induction m generalizing s k with
+  | zero =>
+      have hk0 : k = n := by omega
+      let u1 : State := { s with locals := s.locals.upd 41 (.int IntTy.i32 0) }
+      have hlt : StepCall bboxProg s (.bin 41 .lt (some IntTy.u32) 12 1) .normal u1 := by
+        apply StepCall.lift
+        apply StepF.bin (va := .int IntTy.u32 k) (vb := .int IntTy.u32 n)
+          (v := .int IntTy.i32 0)
+        · exact h12
+        · simpa [u1, Locals.upd] using h1
+        · simp [Memory.evalBin, Memory.boolVal, IntTy.toInt, IntTy.u32, IntTy.i32, hk0]
+      have hbr : StepCall bboxProg u1 (.branch 41 2 3) (.jump 3) u1 := by
+        apply StepCall.lift
+        apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+        · simp [u1, Locals.upd]
+        · simp [Memory.truthy]
+      have htest : RunsCall bboxProg s (bboxLoop.block 1) (.jump 3) u1 := by
+        rw [bboxLoop_eq1]
+        exact RunsCall.step hlt (RunsCall.stop hbr (by simp))
+      have hret : StepCall bboxProg u1 (.ret none) (.ret none) u1 := StepCall.lift StepF.retNone
+      have hrunRet : RunsCall bboxProg u1 (bboxLoop.block 3) (.ret none) u1 := by
+        rw [bboxLoop_eq3]
+        exact RunsCall.stop hret (by simp)
+      refine ⟨u1, BlockRunsCall.jump htest (BlockRunsCall.ret hrunRet), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · rw [← hk0]
+        simpa [u1, Locals.upd] using hmn0
+      · rw [← hk0]
+        simpa [u1, Locals.upd] using hmx0
+      · rw [← hk0]
+        simpa [u1, Locals.upd] using hmn1
+      · rw [← hk0]
+        simpa [u1, Locals.upd] using hmx1
+      · rw [← hk0]
+        simpa [u1, Locals.upd] using hmn2
+      · rw [← hk0]
+        simpa [u1, Locals.upd] using hmx2
+      · simp [u1]
+  | succ m ih =>
+      have hklt : k < n := by omega
+      let u1 : State := { s with locals := s.locals.upd 41 (.int IntTy.i32 1) }
+      have hlt : StepCall bboxProg s (.bin 41 .lt (some IntTy.u32) 12 1) .normal u1 := by
+        apply StepCall.lift
+        apply StepF.bin (va := .int IntTy.u32 k) (vb := .int IntTy.u32 n)
+          (v := .int IntTy.i32 1)
+        · exact h12
+        · simpa [u1, Locals.upd] using h1
+        · simp [Memory.evalBin, Memory.boolVal, IntTy.toInt, IntTy.u32, IntTy.i32, hklt]
+      have hbr : StepCall bboxProg u1 (.branch 41 2 3) (.jump 2) u1 := by
+        apply StepCall.lift
+        apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+        · simp [u1, Locals.upd]
+        · simp [Memory.truthy]
+      have htest : RunsCall bboxProg s (bboxLoop.block 1) (.jump 2) u1 := by
+        rw [bboxLoop_eq1]
+        exact RunsCall.step hlt (RunsCall.stop hbr (by simp))
+      have hlenPk : po + 3 * k * 4 + 12 ≤ P.length := by omega
+      obtain ⟨sB, hrunB, hm0v, hx0v, hm1v, hx1v, hm2v, hx2v, hroBrel,
+        hl0, hl1, hl12, hmemB⟩ :=
+        bbox_triple_noret_refines u1 pb po k
+          (bboxFoldMin P po 0 k (pf64 P po 0))
+          (bboxFoldMax P po 0 k (pf64 P po 0))
+          (bboxFoldMin P po 1 k (pf64 P po 4))
+          (bboxFoldMax P po 1 k (pf64 P po 4))
+          (bboxFoldMin P po 2 k (pf64 P po 8))
+          (bboxFoldMax P po 2 k (pf64 P po 8)) P
+          (by simpa [u1, Locals.upd] using h0)
+          (by simpa [u1, Locals.upd] using h12)
+          (by simpa [u1, Locals.upd] using hmn0)
+          (by simpa [u1, Locals.upd] using hmx0)
+          (by simpa [u1, Locals.upd] using hmn1)
+          (by simpa [u1, Locals.upd] using hmx1)
+          (by simpa [u1, Locals.upd] using hmn2)
+          (by simpa [u1, Locals.upd] using hmx2)
+          (by simpa [u1] using hP)
+          hlenPk (by omega) (by simp [u1, hro])
+      let t1 : State := { sB with locals := sB.locals.upd 42 (.int IntTy.u32 1) }
+      let t2 : State := { t1 with locals := t1.locals.upd 12 (.int IntTy.u32 (k + 1)) }
+      have hc42 : StepCall bboxProg sB (.const 42 (.int IntTy.u32 1)) .normal t1 := StepCall.lift StepF.const
+      have hadd : StepCall bboxProg t1 (.bin 12 .add (some IntTy.u32) 12 42) .normal t2 := by
+        apply StepCall.lift
+        apply StepF.bin (va := .int IntTy.u32 k) (vb := .int IntTy.u32 1)
+          (v := .int IntTy.u32 (k + 1))
+        · have h12u1 : u1.locals 12 = some (.int IntTy.u32 k) := by simpa [u1, Locals.upd] using h12
+          have h12B : sB.locals 12 = some (.int IntTy.u32 k) := by rw [hl12]; exact h12u1
+          simpa [t1, Locals.upd] using h12B
+        · simp [t1, Locals.upd]
+        · simp [Memory.evalBin, Memory.arith, IntTy.toInt, IntTy.u32, IntTy.wrap, IntTy.modulus]
+          simpa [IntTy.wrap, IntTy.modulus, IntTy.u32] using wrap_u32_succ k (by omega : k + 1 < 2 ^ 32)
+      have hj : StepCall bboxProg t2 (.jump 1) (.jump 1) t2 := StepCall.lift (StepF.jump (target := 1))
+      have htail : RunsCall bboxProg sB bboxLoopTail (.jump 1) t2 := by
+        unfold bboxLoopTail
+        exact RunsCall.step hc42 (RunsCall.step hadd (RunsCall.stop hj (by simp)))
+      have hrunBody : RunsCall bboxProg u1 (bboxLoop.block 2) (.jump 1) t2 := by
+        rw [bboxLoop_eq2]
+        unfold bboxLoopBody
+        exact RunsCall.append_normal hrunB htail
+      have h0B : sB.locals 0 = some (.ptr pb po) := by rw [hl0]; simpa [u1, Locals.upd] using h0
+      have h1B : sB.locals 1 = some (.int IntTy.u32 n) := by rw [hl1]; simpa [u1, Locals.upd] using h1
+      have h0t : t2.locals 0 = some (.ptr pb po) := by simpa [t2, t1, Locals.upd] using h0B
+      have h1t : t2.locals 1 = some (.int IntTy.u32 n) := by simpa [t2, t1, Locals.upd] using h1B
+      have h12t : t2.locals 12 = some (.int IntTy.u32 (k + 1)) := by simp [t2, Locals.upd]
+      have hm0t : t2.locals 2 = some (.f64 (bboxFoldMin P po 0 (k + 1) (pf64 P po 0))) := by
+        simpa [bboxFoldMin, t2, t1, Locals.upd] using hm0v
+      have hx0t : t2.locals 3 = some (.f64 (bboxFoldMax P po 0 (k + 1) (pf64 P po 0))) := by
+        simpa [bboxFoldMax, t2, t1, Locals.upd] using hx0v
+      have hm1t : t2.locals 4 = some (.f64 (bboxFoldMin P po 1 (k + 1) (pf64 P po 4))) := by
+        simpa [bboxFoldMin, t2, t1, Locals.upd] using hm1v
+      have hx1t : t2.locals 5 = some (.f64 (bboxFoldMax P po 1 (k + 1) (pf64 P po 4))) := by
+        simpa [bboxFoldMax, t2, t1, Locals.upd] using hx1v
+      have hm2t : t2.locals 6 = some (.f64 (bboxFoldMin P po 2 (k + 1) (pf64 P po 8))) := by
+        simpa [bboxFoldMin, t2, t1, Locals.upd] using hm2v
+      have hx2t : t2.locals 7 = some (.f64 (bboxFoldMax P po 2 (k + 1) (pf64 P po 8))) := by
+        simpa [bboxFoldMax, t2, t1, Locals.upd] using hx2v
+      have hPB : sB.mem pb = some P := by rw [hmemB]; simpa [u1] using hP
+      have hPt : t2.mem pb = some P := by simpa [t2, t1] using hPB
+      have hroU : u1.ro = false := by simp [u1, hro]
+      have hroB : sB.ro = false := by rw [hroBrel]; exact hroU
+      have hrot : t2.ro = false := by simpa [t2, t1] using hroB
+      have hk' : (k + 1) + m = n := by omega
+      obtain ⟨sF, hrunRest, hm0F, hx0F, hm1F, hx1F, hm2F, hx2F, hmemF⟩ :=
+        ih (k + 1) t2 hk' h0t h1t h12t hm0t hx0t hm1t hx1t hm2t hx2t
+          hPt hrot
+      refine ⟨sF, BlockRunsCall.jump htest (BlockRunsCall.jump hrunBody hrunRest),
+        hm0F, hx0F, hm1F, hx1F, hm2F, hx2F, ?_⟩
+      rw [hmemF]
+      have ht : t2.mem = sB.mem := by simp [t2, t1]
+      rw [ht]
+      exact hmemB
+
+theorem bbox_loop_refines
+    (s : State) (pb po n : Nat) (P : Block)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h1 : s.locals 1 = some (.int IntTy.u32 n))
+    (hP : s.mem pb = some P)
+    (hlenP : po + 12 * n ≤ P.length)
+    (hn3 : 3 ≤ n)
+    (hn32 : n < 2 ^ 32)
+    (hprod : 3 * n < 2 ^ 32)
+    (hro : s.ro = false) :
+    ∃ sF, BlockRunsCall bboxProg s bboxLoop 0 (.ret none) sF ∧
+      sF.locals 2 = some (.f64 (bboxFoldMin P po 0 n (pf64 P po 0))) ∧
+      sF.locals 3 = some (.f64 (bboxFoldMax P po 0 n (pf64 P po 0))) ∧
+      sF.locals 4 = some (.f64 (bboxFoldMin P po 1 n (pf64 P po 4))) ∧
+      sF.locals 5 = some (.f64 (bboxFoldMax P po 1 n (pf64 P po 4))) ∧
+      sF.locals 6 = some (.f64 (bboxFoldMin P po 2 n (pf64 P po 8))) ∧
+      sF.locals 7 = some (.f64 (bboxFoldMax P po 2 n (pf64 P po 8))) ∧
+      sF.mem = s.mem := by
+  have hlen0 : po + 12 ≤ P.length := by omega
+  let u1 : State := { s with locals := s.locals.upd 8 (.ptr pb po) }
+  let u2 : State := { u1 with locals := u1.locals.upd 9 (.f32 (pf32 P po 0)) }
+  let u3 : State := { u2 with locals := u2.locals.upd 2 (.f64 (pf64 P po 0)) }
+  let u4 : State := { u3 with locals := u3.locals.upd 3 (.f64 (pf64 P po 0)) }
+  let u5 : State := { u4 with locals := u4.locals.upd 8 (.ptr pb (po + 4)) }
+  let u6 : State := { u5 with locals := u5.locals.upd 9 (.f32 (pf32 P po 4)) }
+  let u7 : State := { u6 with locals := u6.locals.upd 4 (.f64 (pf64 P po 4)) }
+  let u8u : State := { u7 with locals := u7.locals.upd 5 (.f64 (pf64 P po 4)) }
+  let u9 : State := { u8u with locals := u8u.locals.upd 8 (.ptr pb (po + 8)) }
+  let u10 : State := { u9 with locals := u9.locals.upd 9 (.f32 (pf32 P po 8)) }
+  let u11 : State := { u10 with locals := u10.locals.upd 6 (.f64 (pf64 P po 8)) }
+  let u12 : State := { u11 with locals := u11.locals.upd 7 (.f64 (pf64 P po 8)) }
+  let u13 : State := { u12 with locals := u12.locals.upd 12 (.int IntTy.u32 0) }
+  have hf0 : StepCall bboxProg s (.field 8 0 0) .normal u1 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr pb po) (p' := .ptr pb po)
+    · exact h0
+    · simp [Memory.ptrAddN, hP, hlen0]
+      omega
+  have hl0 : StepCall bboxProg u1 (.load 9 .f32 8) .normal u2 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr pb po) (v := .f32 (pf32 P po 0))
+    · simp [u2, u1, Locals.upd]
+    · have hb : po + 4 ≤ P.length := by omega
+      simp [Memory.load, readBytes, pf32, u1, hP, hb]
+  have hc2 : StepCall bboxProg u2 (.fcast 2 .f64 9) .normal u3 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 0)) (v := .f64 (pf64 P po 0))
+    · simp [u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hc3 : StepCall bboxProg u3 (.fcast 3 .f64 9) .normal u4 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 0)) (v := .f64 (pf64 P po 0))
+    · simp [u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf4 : StepCall bboxProg u4 (.field 8 0 4) .normal u5 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr pb po) (p' := .ptr pb (po + 4))
+    · simpa [u4, u3, u2, u1, Locals.upd] using h0
+    · simp [u5, u4, u3, u2, u1, Memory.ptrAddN, hP, hlen0]
+      omega
+  have hl4 : StepCall bboxProg u5 (.load 9 .f32 8) .normal u6 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr pb (po + 4)) (v := .f32 (pf32 P po 4))
+    · simp [u6, u5, Locals.upd]
+    · have hb : po + 4 + 4 ≤ P.length := by omega
+      simp [Memory.load, readBytes, pf32, u5, u4, u3, u2, u1, hP, hb]
+  have hc4 : StepCall bboxProg u6 (.fcast 4 .f64 9) .normal u7 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 4)) (v := .f64 (pf64 P po 4))
+    · simp [u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hc5 : StepCall bboxProg u7 (.fcast 5 .f64 9) .normal u8u := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 4)) (v := .f64 (pf64 P po 4))
+    · simp [u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf8 : StepCall bboxProg u8u (.field 8 0 8) .normal u9 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr pb po) (p' := .ptr pb (po + 8))
+    · simpa [u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd] using h0
+    · simp [u9, u8u, u7, u6, u5, u4, u3, u2, u1, Memory.ptrAddN, hP, hlen0]
+      omega
+  have hl8 : StepCall bboxProg u9 (.load 9 .f32 8) .normal u10 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr pb (po + 8)) (v := .f32 (pf32 P po 8))
+    · simp [u10, u9, Locals.upd]
+    · have hb : po + 8 + 4 ≤ P.length := by omega
+      simp [Memory.load, readBytes, pf32, u9, u8u, u7, u6, u5, u4, u3, u2, u1, hP, hb]
+  have hc6 : StepCall bboxProg u10 (.fcast 6 .f64 9) .normal u11 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 8)) (v := .f64 (pf64 P po 8))
+    · simp [u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hc7 : StepCall bboxProg u11 (.fcast 7 .f64 9) .normal u12 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 8)) (v := .f64 (pf64 P po 8))
+    · simp [u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hc12 : StepCall bboxProg u12 (.const 12 (.int IntTy.u32 0)) .normal u13 := StepCall.lift StepF.const
+  have hj : StepCall bboxProg u13 (.jump 1) (.jump 1) u13 := StepCall.lift (StepF.jump (target := 1))
+  have hinit : RunsCall bboxProg s (bboxLoop.block 0) (.jump 1) u13 := by
+    rw [bboxLoop_eq0]
+    unfold bboxLoopInit
+    exact RunsCall.step hf0 (RunsCall.step hl0 (RunsCall.step hc2 (RunsCall.step hc3
+      (RunsCall.step hf4 (RunsCall.step hl4 (RunsCall.step hc4 (RunsCall.step hc5
+      (RunsCall.step hf8 (RunsCall.step hl8 (RunsCall.step hc6 (RunsCall.step hc7
+      (RunsCall.step hc12 (RunsCall.stop hj (by simp))))))))))))))
+  obtain ⟨sF, hrun, hm0, hx0, hm1, hx1, hm2, hx2, hmem⟩ :=
+    bbox_loop_build n n 0 u13 pb po P (by omega)
+      (by simp [u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd, h0])
+      (by simpa [u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd] using h1)
+      (by simp [u13, Locals.upd])
+      (by simp [bboxFoldMin, bboxFoldMax, u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd])
+      (by simp [bboxFoldMin, bboxFoldMax, u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd])
+      (by simp [bboxFoldMin, bboxFoldMax, u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd])
+      (by simp [bboxFoldMin, bboxFoldMax, u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd])
+      (by simp [bboxFoldMin, bboxFoldMax, u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd])
+      (by simp [bboxFoldMin, bboxFoldMax, u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, Locals.upd])
+      (by simpa [u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1] using hP)
+      hlenP hn32 hprod (by simp [u13, u12, u11, u10, u9, u8u, u7, u6, u5, u4, u3, u2, u1, hro])
+  refine ⟨sF, BlockRunsCall.jump hinit hrun, hm0, hx0, hm1, hx1, hm2, hx2, ?_⟩
+  rw [hmem]
+
 end Obj.C0
