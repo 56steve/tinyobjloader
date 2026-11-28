@@ -37,6 +37,7 @@ import Obj.C0.ProjectionBasis
 import Obj.C0.ProjectionLoop
 import Obj.C0.BBoxFallback
 import Obj.C0.BBoxFallback2
+import Obj.C0.FallbackWrite
 import Obj.C0.NormalGiven
 import Obj.C0.Newell
 import Obj.C0.NormalSelect
