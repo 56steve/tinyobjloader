@@ -462,4 +462,303 @@ theorem ppm_newell_complete
 
 
 
+theorem project_prefix_max_given_refines
+    (s : State) (pb po flags : Nat) (gn : Nat) (P Q : Block)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h2 : s.locals 2 = some (.int IntTy.u32 flags))
+    (h3 : s.locals 3 = some (.ptr gn 0))  -- given_normal base (simplified)
+    (hP : s.mem pb = some P)
+    (hgn : s.mem gn = some Q)
+    (hlenP : po + 12 ≤ P.length)
+    (hlenQ : 12 ≤ Q.length)
+    (hband : flags &&& 4 ≠ 0)
+    (hro : s.ro = false) :
+    let q0 := pf64 Q 0 0
+    let q1 := pf64 Q 0 4
+    let q2 := pf64 Q 0 8
+    ∃ sF : State, BlockRunsCall prog s projectPrefixMax 1 (.ret none) sF ∧
+      sF.locals 4 = some (.f64 q0) ∧
+      sF.locals 5 = some (.f64 q1) ∧
+      sF.locals 6 = some (.f64 q2) ∧
+      sF.mem = s.mem := by
+  dsimp only
+  have hlen4 : 4 ≤ Q.length := by omega
+  have hlen8 : 8 ≤ Q.length := by omega
+  have hlen12 : 12 ≤ Q.length := hlenQ
+  let u1 : State := { s with locals := s.locals.upd 17 (.int IntTy.u32 4) }
+  let u2 : State := { u1 with locals := u1.locals.upd 18 (.int IntTy.u32 (flags &&& 4)) }
+  let sA : State := { u2 with locals := u2.locals.upd 19 (.ptr gn 0) }
+  let sB : State := { sA with locals := sA.locals.upd 4 (.f32 (pf32 Q 0 0)) }
+  let sC : State := { sB with locals := sB.locals.upd 4 (.f64 (pf64 Q 0 0)) }
+  let sD : State := { sC with locals := sC.locals.upd 19 (.ptr gn 4) }
+  let sE : State := { sD with locals := sD.locals.upd 5 (.f32 (pf32 Q 0 4)) }
+  let sF : State := { sE with locals := sE.locals.upd 5 (.f64 (pf64 Q 0 4)) }
+  let sG : State := { sF with locals := sF.locals.upd 19 (.ptr gn 8) }
+  let sH : State := { sG with locals := sG.locals.upd 6 (.f32 (pf32 Q 0 8)) }
+  let sI : State := { sH with locals := sH.locals.upd 6 (.f64 (pf64 Q 0 8)) }
+  have hc : StepCall prog s (.const 17 (.int IntTy.u32 4)) .normal u1 := StepCall.lift StepF.const
+  have hb : StepCall prog u1 (.bin 18 .band (some IntTy.u32) 2 17) .normal u2 := by
+    apply StepCall.lift
+    apply StepF.bin (va := .int IntTy.u32 flags) (vb := .int IntTy.u32 4)
+      (v := .int IntTy.u32 (flags &&& 4))
+    · simpa [u1, Locals.upd] using h2
+    · simp [u1, Locals.upd]
+    · simp [Memory.evalBin, IntTy.u32]
+  have hbr : StepCall prog u2 (.branch 18 2 3) (.jump 2) u2 := by
+    apply StepCall.lift
+    apply StepF.branch (v := .int IntTy.u32 (flags &&& 4)) (b := true)
+    · simp [u2, u1, Locals.upd]
+    · simp [Memory.truthy, hband]
+  have hf0 : StepCall prog u2 (.field 19 3 0) .normal sA := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr gn 0) (p' := .ptr gn 0)
+    · simpa [u2, u1, Locals.upd] using h3
+    · dsimp [sA, u2, u1]
+      simp [Memory.ptrAddN, hgn, hlenQ]
+  have hl0 : StepCall prog sA (.load 4 .f32 19) .normal sB := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr gn 0) (v := .f32 (pf32 Q 0 0))
+    · simp [sB, sA, u2, u1, Locals.upd]
+    · have hmemgn : sA.mem gn = some Q := by dsimp [sA, u2, u1]; exact hgn
+      simp [Memory.load, readBytes, pf32, hmemgn, hlen4]
+  have hc0 : StepCall prog sB (.fcast 4 .f64 4) .normal sC := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 Q 0 0)) (v := .f64 (pf64 Q 0 0))
+    · simp [sC, sB, sA, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf1 : StepCall prog sC (.field 19 3 4) .normal sD := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr gn 0) (p' := .ptr gn 4)
+    · simpa [sC, sB, sA, u2, u1, Locals.upd] using h3
+    · simp [Memory.ptrAddN, hgn, hlenQ, sC, sB, sA, u2, u1]; omega
+  have hl1 : StepCall prog sD (.load 5 .f32 19) .normal sE := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr gn 4) (v := .f32 (pf32 Q 0 4))
+    · simp [sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [sD, sC, sB, sA, u2, u1, Memory.load, readBytes, pf32, hgn, hlen8]
+  have hc1 : StepCall prog sE (.fcast 5 .f64 5) .normal sF := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 Q 0 4)) (v := .f64 (pf64 Q 0 4))
+    · simp [sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf2 : StepCall prog sF (.field 19 3 8) .normal sG := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr gn 0) (p' := .ptr gn 8)
+    · simpa [sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd] using h3
+    · simp [Memory.ptrAddN, hgn, hlen8, sG, sF, sE, sD, sC, sB, sA, u2, u1]
+  have hl2 : StepCall prog sG (.load 6 .f32 19) .normal sH := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr gn 8) (v := .f32 (pf32 Q 0 8))
+    · simp [sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [sG, sF, sE, sD, sC, sB, sA, u2, u1, Memory.load, readBytes, pf32, hgn, hlen12]
+  have hc2 : StepCall prog sH (.fcast 6 .f64 6) .normal sI := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 Q 0 8)) (v := .f64 (pf64 Q 0 8))
+    · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hjmp : StepCall prog sI (.jump 6) (.jump 6) sI := StepCall.lift (StepF.jump (target := 6))
+  have hrun0 : RunsCall prog s (projectPrefixMax.block 1) (.jump 2) u2 := by
+    unfold projectPrefixMax
+    exact RunsCall.step hc (RunsCall.step hb (RunsCall.stop hbr (by simp)))
+  have hrun1 : RunsCall prog u2 (projectPrefixMax.block 2) (.jump 6) sI := by
+    unfold projectPrefixMax
+    exact RunsCall.step hf0 (RunsCall.step hl0 (RunsCall.step hc0
+      (RunsCall.step hf1 (RunsCall.step hl1 (RunsCall.step hc1
+      (RunsCall.step hf2 (RunsCall.step hl2 (RunsCall.step hc2
+      (RunsCall.stop hjmp (by simp))))))))))
+  refine ⟨sI, BlockRunsCall.jump (s := s) (l := 1) (l' := 2) (s' := u2)
+    (by simpa [projectPrefixMax] using hrun0)
+    (BlockRunsCall.jump (s := u2) (l := 2) (l' := 6) (s' := sI)
+      (by simpa [projectPrefixMax] using hrun1)
+      (BlockRunsCall.ret (s := sI) (l := 6)
+        (RunsCall.stop (StepCall.lift StepF.retNone) (by simp) : RunsCall prog sI (projectPrefixMax.block 6) (.ret none) sI))), ?_, ?_, ?_, ?_⟩
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1, Locals.upd]
+  · simp [sI, sH, sG, sF, sE, sD, sC, sB, sA, u2, u1]
+
+
+
+
+
+open Obj.C0.Gen
+
+
+theorem project_prefix_max_refines
+    (FO : FloatOrder)
+    (s : State) (pb po n flags gn : Nat) (P Q : Block)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h1 : s.locals 1 = some (.int IntTy.u32 n))
+    (h2 : s.locals 2 = some (.int IntTy.u32 flags))
+    (h3 : s.locals 3 = some (.ptr gn 0))
+    (hP : s.mem pb = some P)
+    (hgn : s.mem gn = some Q)
+    (hlenP : po + 12 * n ≤ P.length)
+    (hlenPprefix : po + 12 ≤ P.length)
+    (hlenCM : po + 4 * scanLimit n ≤ P.length)
+    (hlenQ : 12 ≤ Q.length)
+    (hn : 1 ≤ n)
+    (hn32 : n < 2 ^ 32)
+    (hprod : 3 * n < 2 ^ 32)
+    (hro : s.ro = false) :
+    ∃ sP sF, RunsCall prog s (projectPrefixMax.block 0) (.jump 1) sP ∧
+      BlockRunsCall prog sP projectPrefixMax 1 (.ret none) sF ∧
+      sP.locals 46 = some (.ptr pb po) ∧
+      sP.locals 48 = some (.f64 (pf64 P po 0)) ∧
+      sP.locals 51 = some (.f64 (pf64 P po 4)) ∧
+      sP.locals 54 = some (.f64 (pf64 P po 8)) ∧
+      sP.locals 55 = some (.f64 0) ∧
+      sP.locals 56 = some (.f64 (cmMax P po (scanLimit n))) ∧
+      (if flags &&& 4 ≠ 0 then
+         sF.locals 4 = some (.f64 (pf64 Q 0 0)) ∧
+         sF.locals 5 = some (.f64 (pf64 Q 0 4)) ∧
+         sF.locals 6 = some (.f64 (pf64 Q 0 8))
+       else
+         sF.locals 4 = some (.f64 (newellFoldX P po n n 0)) ∧
+         sF.locals 5 = some (.f64 (newellFoldY P po n n 0)) ∧
+         sF.locals 6 = some (.f64 (newellFoldZ P po n n 0))) ∧
+      sF.mem = s.mem := by
+  let s1 : State := { s with locals := s.locals.upd 46 (.ptr pb po) }
+  let s2 : State := { s1 with locals := s1.locals.upd 47 (.f32 (pf32 P po 0)) }
+  let s3 : State := { s2 with locals := s2.locals.upd 48 (.f64 (pf64 P po 0)) }
+  let s4 : State := { s3 with locals := s3.locals.upd 49 (.ptr pb (po + 4)) }
+  let s5 : State := { s4 with locals := s4.locals.upd 50 (.f32 (pf32 P po 4)) }
+  let s6 : State := { s5 with locals := s5.locals.upd 51 (.f64 (pf64 P po 4)) }
+  let s7 : State := { s6 with locals := s6.locals.upd 52 (.ptr pb (po + 8)) }
+  let s8 : State := { s7 with locals := s7.locals.upd 53 (.f32 (pf32 P po 8)) }
+  let s9 : State := { s8 with locals := s8.locals.upd 54 (.f64 (pf64 P po 8)) }
+  let s10 : State := { s9 with locals := s9.locals.upd 55 (.f64 0) }
+  let sP : State := { s10 with locals := s10.locals.upd 56 (.f64 (cmMax P po (scanLimit n))) }
+  have hb0 : po + 0 + 4 ≤ P.length := by omega
+  have hb4 : po + 4 + 4 ≤ P.length := by omega
+  have hb8 : po + 8 + 4 ≤ P.length := by omega
+  have hf1 : StepCall prog s (.field 46 0 0) .normal s1 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr pb po) (p' := .ptr pb po)
+    · exact h0
+    · simp [Memory.ptrAddN, hP, hlenPprefix]
+      omega
+  have hl1 : StepCall prog s1 (.load 47 .f32 46) .normal s2 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr pb po) (v := .f32 (pf32 P po 0))
+    · simp [s1, Locals.upd]
+    · simp [Memory.load, readBytes, pf32, s1, hP, hb0]
+  have hc1 : StepCall prog s2 (.fcast 48 .f64 47) .normal s3 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 0)) (v := .f64 (pf64 P po 0))
+    · simp [s2, s1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf2 : StepCall prog s3 (.field 49 0 4) .normal s4 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr pb po) (p' := .ptr pb (po + 4))
+    · simpa [s3, s2, s1, Locals.upd] using h0
+    · simp [s3, s2, s1, Memory.ptrAddN, hP, hlenPprefix]
+      omega
+  have hl2 : StepCall prog s4 (.load 50 .f32 49) .normal s5 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr pb (po + 4)) (v := .f32 (pf32 P po 4))
+    · simp [s4, s3, s2, s1, Locals.upd]
+    · simp [Memory.load, readBytes, pf32, s4, s3, s2, s1, hP, hb4]
+  have hc2 : StepCall prog s5 (.fcast 51 .f64 50) .normal s6 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 4)) (v := .f64 (pf64 P po 4))
+    · simp [s5, s4, s3, s2, s1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hf3 : StepCall prog s6 (.field 52 0 8) .normal s7 := by
+    apply StepCall.lift
+    apply StepF.field (pv := .ptr pb po) (p' := .ptr pb (po + 8))
+    · simpa [s6, s5, s4, s3, s2, s1, Locals.upd] using h0
+    · simp [s6, s5, s4, s3, s2, s1, Memory.ptrAddN, hP, hlenPprefix]
+      omega
+  have hl3 : StepCall prog s7 (.load 53 .f32 52) .normal s8 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr pb (po + 8)) (v := .f32 (pf32 P po 8))
+    · simp [s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [Memory.load, readBytes, pf32, s7, s6, s5, s4, s3, s2, s1, hP, hb8]
+  have hc3 : StepCall prog s8 (.fcast 54 .f64 53) .normal s9 := by
+    apply StepCall.lift
+    apply StepF.fcast (va := .f32 (pf32 P po 8)) (v := .f64 (pf64 P po 8))
+    · simp [s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [Memory.evalFCast, pf64]
+  have hcm : StepCall prog s9 (.const 55 (.f64 0)) .normal s10 := StepCall.lift StepF.const
+  have hargs : readArgs s10.locals #[0, 1] = some #[.ptr pb po, .int IntTy.u32 n] := by
+    have h0' : s10.locals 0 = s.locals 0 := by
+      simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    have h1' : s10.locals 1 = s.locals 1 := by
+      simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    simp [readArgs, h0', h1', h0, h1]
+  have hcall : StepCall prog s10 (.call (some 56) 12 #[0, 1]) .normal sP := by
+    simpa [sP] using
+      tobj_tess_coordmax_call_summary s10 56 0 1 pb po n P FO hargs hn32 hP hlenCM
+        (by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd, hro])
+  have hjump : StepCall prog sP (.jump 1) (.jump 1) sP := StepCall.lift (StepF.jump (target := 1))
+  have hprefix : RunsCall prog s (projectPrefixMax.block 0) (.jump 1) sP := by
+    unfold projectPrefixMax
+    exact RunsCall.step hf1 (RunsCall.step hl1 (RunsCall.step hc1
+      (RunsCall.step hf2 (RunsCall.step hl2 (RunsCall.step hc2
+      (RunsCall.step hf3 (RunsCall.step hl3 (RunsCall.step hc3
+      (RunsCall.step hcm (RunsCall.step hcall (RunsCall.stop hjump (by simp))))))))))))
+  have hsPmem : sP.mem = s.mem := by
+    simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
+  by_cases hgiven : flags &&& 4 ≠ 0
+  · have hgiven_ref := project_prefix_max_given_refines sP pb po flags gn P Q
+      (by simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd, h0])
+      (by simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd, h2])
+      (by simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd, h3])
+      (by simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hP])
+      (by simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hgn])
+      (by omega)
+      hlenQ
+      hgiven
+      (by simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hro])
+    obtain ⟨sF, hF, hloc4, hloc5, hloc6, hmemF⟩ := hgiven_ref
+    refine ⟨sP, sF, hprefix, hF, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simpa [hgiven] using And.intro hloc4 (And.intro hloc5 hloc6)
+    · rw [hmemF, hsPmem]
+  · have : flags &&& 4 = 0 := by omega
+    let u0 : State := { sP with locals := sP.locals.upd 17 (.int IntTy.u32 4) }
+    let u1 : State := { u0 with locals := u0.locals.upd 18 (.int IntTy.u32 (flags &&& 4)) }
+    have hc : StepCall prog sP (.const 17 (.int IntTy.u32 4)) .normal u0 := StepCall.lift StepF.const
+    have hb : StepCall prog u0 (.bin 18 .band (some IntTy.u32) 2 17) .normal u1 := by
+      apply StepCall.lift
+      apply StepF.bin (va := .int IntTy.u32 flags) (vb := .int IntTy.u32 4)
+        (v := .int IntTy.u32 (flags &&& 4))
+      · simpa [u0, Locals.upd, sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1] using
+          (by simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd, h2] : sP.locals 2 = some (.int IntTy.u32 flags))
+      · simp [u0, Locals.upd]
+      · simp [Memory.evalBin, IntTy.u32]
+    have hbr : StepCall prog u1 (.branch 18 2 3) (.jump 3) u1 := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.u32 (flags &&& 4)) (b := false)
+      · simp [u1, u0, Locals.upd]
+      · simp [Memory.truthy, this]
+    have hrun1 : RunsCall prog sP (projectPrefixMax.block 1) (.jump 3) u1 := by
+      unfold projectPrefixMax
+      exact RunsCall.step hc (RunsCall.step hb (RunsCall.stop hbr (by simp)))
+    have hcomplete := ppm_newell_complete u1 pb po n P
+      (by simp [u1, u0, sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd, h0])
+      (by simp [u1, u0, sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd, h1])
+      hn32
+      hprod
+      (by simp [u1, u0, sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hP])
+      hlenP
+      (by simp [u1, u0, sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hro])
+    obtain ⟨sF, hF, hloc4, hloc5, hloc6, hmemF⟩ := hcomplete
+    refine ⟨sP, sF, hprefix, BlockRunsCall.jump hrun1 hF, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · simp [sP, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, Locals.upd]
+    · have : flags &&& 4 = 0 := this
+      simpa [this] using And.intro hloc4 (And.intro hloc5 hloc6)
+    · rw [hmemF, hsPmem]
+
 end Obj.C0
