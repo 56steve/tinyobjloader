@@ -537,7 +537,6 @@ theorem normal_select_given_refines
 
 
 
-namespace Obj.C0
 open Obj.C0.Gen
 
 theorem normal_select_refines
