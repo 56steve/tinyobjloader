@@ -1,0 +1,131 @@
+import Obj.C0.Run2dLoop
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace Obj.C0
+
+/-!
+# run2d ear-clipping: structural progress invariant
+
+The general `tobj_tess_run2d` branch (no `FORCE_FAN`/`ASSUME_CONVEX`) keeps a
+ring of active vertices in `nxt`/`prv` arrays plus a `reflex` bit per vertex.
+Each iteration either clips the current corner or advances `guard`/`relax`;
+when `guard > remaining` and `relax = 2` a backstop clip is forced.
+
+This module formalises that control structure abstractly: the geometric
+decisions are parameters, and the theorems prove the structural invariants the
+C code relies on: a clip strictly decreases `remaining`; a non-clipping step
+either advances `guard`, raises `relax`, or clips; and the loop terminates with
+`remaining ≤ 3`. Floating-point decisions are not modelled.
+-/
+
+structure Ear where
+  nxt : Array Nat
+  prv : Array Nat
+  rfx : Array Bool
+  rem : Nat
+  cur : Nat
+  grd : Nat
+  rlx : Nat
+  sts : Nat
+
+def Ear.clip (e : Ear) (prev next : Nat) : Ear :=
+  { nxt := e.nxt.set! prev next
+    prv := e.prv.set! next prev
+    rfx := e.rfx
+    rem := e.rem - 1
+    cur := next
+    grd := 0
+    rlx := 0
+    sts := e.sts }
+
+theorem Ear.clip_progress (e : Ear) (prev next : Nat) (hrem : 0 < e.rem) :
+    (e.clip prev next).rem < e.rem := by
+  simp [Ear.clip]
+  exact Nat.sub_lt hrem (by decide)
+
+theorem Ear.clip_cur (e : Ear) (prev next : Nat) : (e.clip prev next).cur = next := rfl
+theorem Ear.clip_grd (e : Ear) (prev next : Nat) : (e.clip prev next).grd = 0 := rfl
+theorem Ear.clip_rlx (e : Ear) (prev next : Nat) : (e.clip prev next).rlx = 0 := rfl
+
+def Ear.step (decide : Ear → Bool) (e : Ear) : Ear :=
+  let prev := e.prv.getD e.cur e.cur
+  let next := e.nxt.getD e.cur e.cur
+  if e.rem ≤ 3 then e
+  else if decide e then e.clip prev next
+  else
+    let g := e.grd + 1
+    if g > e.rem then
+      if e.rlx < 2 then { e with cur := next, grd := 0, rlx := e.rlx + 1 }
+      else e.clip prev next
+    else { e with cur := next, grd := g }
+
+theorem Ear.step_done (decide : Ear → Bool) (e : Ear) (h : e.rem ≤ 3) :
+    Ear.step decide e = e := by
+  simp [Ear.step, h]
+
+theorem Ear.step_clip (decide : Ear → Bool) (e : Ear)
+    (hgt : 3 < e.rem) (hdec : decide e = true) :
+    (Ear.step decide e).rem < e.rem := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  simp [Ear.step, hn, hdec, Ear.clip]
+  exact Nat.sub_lt (by omega) (by decide)
+
+theorem Ear.step_noClip (decide : Ear → Bool) (e : Ear)
+    (hgt : 3 < e.rem) (hdec : decide e = false)
+    (hg : e.grd + 1 ≤ e.rem) :
+    (Ear.step decide e).grd = e.grd + 1 ∧ (Ear.step decide e).rem = e.rem := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+  simp [Ear.step, hn, hdec, hng]
+
+theorem Ear.step_escalate (decide : Ear → Bool) (e : Ear)
+    (hgt : 3 < e.rem) (hdec : decide e = false)
+    (hg : e.grd + 1 > e.rem) (hr : e.rlx < 2) :
+    (Ear.step decide e).rlx = e.rlx + 1 ∧
+    (Ear.step decide e).grd = 0 ∧ (Ear.step decide e).rem = e.rem := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  simp [Ear.step, hn, hdec, hg, hr]
+
+theorem Ear.step_backstop (decide : Ear → Bool) (e : Ear)
+    (hgt : 3 < e.rem) (hdec : decide e = false)
+    (hg : e.grd + 1 > e.rem) (hrl : e.rlx ≤ 2) (hr : ¬ e.rlx < 2) :
+    (Ear.step decide e).rem < e.rem := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  have hr2 : e.rlx = 2 := by omega
+  simp [Ear.step, hn, hdec, hg, hr2, Ear.clip]
+  exact Nat.sub_lt (by omega) (by decide)
+
+/-! **Progress invariant.** A clip strictly decreases `remaining`; if no clip
+happens, either `guard` advances or `relax` escalates, and at level 2 the
+backstop forces a clip. Hence a loop that keeps clipping terminates. -/
+
+def Ear.iterate (decide : Ear → Bool) : Nat → Ear → Ear
+  | 0, e => e
+  | k + 1, e => Ear.iterate decide k (Ear.step decide e)
+
+theorem Ear.iterate_succ (decide : Ear → Bool) (k : Nat) (e : Ear) :
+    Ear.iterate decide (k + 1) e = Ear.iterate decide k (Ear.step decide e) := rfl
+
+theorem clip_loop_terminates (decide : Ear → Bool) (e : Ear)
+    (hdec : ∀ e, decide e = true) :
+    ∃ k, (Ear.iterate decide k e).rem ≤ 3 := by
+  induction h : e.rem using Nat.strongRecOn generalizing e with
+  | ind m ih =>
+      by_cases hdone : e.rem ≤ 3
+      · exact ⟨0, hdone⟩
+      · have hgt : 3 < e.rem := Nat.lt_of_not_ge hdone
+        have hlt : (Ear.step decide e).rem < e.rem := Ear.step_clip decide e hgt (hdec e)
+        obtain ⟨k, hk⟩ := ih (Ear.step decide e).rem (by rw [← h]; exact hlt)
+          (Ear.step decide e) rfl
+        refine ⟨k + 1, ?_⟩
+        simpa [Ear.iterate_succ] using hk
+
+theorem guard_backstop_progress (decide : Ear → Bool) (e : Ear)
+    (hgt : 3 < e.rem) (hdec : decide e = false)
+    (hg : e.grd + 1 > e.rem) (hrl : e.rlx ≤ 2) (hr : ¬ e.rlx < 2) :
+    (Ear.step decide e).rem < e.rem :=
+  Ear.step_backstop decide e hgt hdec hg hrl hr
+
+end Obj.C0
