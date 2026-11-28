@@ -273,4 +273,43 @@ theorem bbox_update_v0_refines
       · simp [c2, c1, u5, u4, u3, u2, u1, Locals.upd, v, h3, bboxMax, hmax]
       · simp [c2, c1, h5mem]
 
+
+
+/-! Three-coordinate bbox update scaffold. -/
+
+def bboxTripleInit : List Instr :=
+  [.const 23 (.int IntTy.u32 3),
+   .bin 22 .mul (some IntTy.u32) 1 23,
+   .index 20 0 22 4,
+   .load 21 .f32 20, .fcast 17 .f64 21,
+   .field 21 20 4,
+   .load 21 .f32 21, .fcast 18 .f64 21,
+   .field 21 20 8,
+   .load 21 .f32 21, .fcast 19 .f64 21,
+   .jump 1]
+
+def bboxTripleBlocks : Array (Array Instr) := #[
+  bboxTripleInit.toArray,
+  [.fbin 24 .lt .f64 17 2, .branch 24 2 3].toArray,
+  [.mov 2 17, .jump 3].toArray,
+  [.fbin 24 .gt .f64 17 3, .branch 24 4 5].toArray,
+  [.mov 3 17, .jump 5].toArray,
+  [.fbin 24 .lt .f64 18 4, .branch 24 6 7].toArray,
+  [.mov 4 18, .jump 7].toArray,
+  [.fbin 24 .gt .f64 18 5, .branch 24 8 9].toArray,
+  [.mov 5 18, .jump 9].toArray,
+  [.fbin 24 .lt .f64 19 6, .branch 24 10 11].toArray,
+  [.mov 6 19, .jump 11].toArray,
+  [.fbin 24 .gt .f64 19 7, .branch 24 12 13].toArray,
+  [.mov 7 19, .jump 13].toArray,
+  [.ret none].toArray
+]
+
+def bboxUpdateTriple : Func where
+  params := #[0, 1, 2, 3, 4, 5, 6, 7]
+  entry := 0
+  blocks := bboxTripleBlocks
+
+theorem bboxUpdateTriple_eq0 : bboxUpdateTriple.block 0 = bboxTripleInit := rfl
+theorem bboxUpdateTriple_eq13 : bboxUpdateTriple.block 13 = [.ret none] := rfl
 end Obj.C0
