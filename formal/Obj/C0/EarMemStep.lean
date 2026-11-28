@@ -22,9 +22,9 @@ def earMemLoopFunc : Func where
   params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]
   entry := 0
   blocks := #[
-    [.const 30 (.int IntTy.u32 3),
-     .bin 31 .gt (some IntTy.u32) 12 30,
-     .branch 31 1 2].toArray,
+    [.const 50 (.int IntTy.u32 3),
+     .bin 51 .gt (some IntTy.u32) 12 50,
+     .branch 51 1 2].toArray,
     [.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],
      .const 32 (.int IntTy.u32 1),
      .bin 12 .sub (some IntTy.u32) 12 32,
