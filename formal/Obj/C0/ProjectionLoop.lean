@@ -1,3 +1,4 @@
+import Obj.C0.FiniteScanLoop
 import Obj.C0.ProjectionBasis
 
 set_option linter.unusedSimpArgs false
@@ -53,7 +54,7 @@ def projectIterArith : List Instr :=
    .fbin 27 .add .f64 24 25,
    .fbin 27 .add .f64 27 26]
 
-def projectIterStore : List Instr :=
+def projectIterStoreNoRet : List Instr :=
   [.const 35 (.int IntTy.u32 2),
    .bin 28 .mul (some IntTy.u32) 12 35,
    .const 36 (.int IntTy.u32 1),
@@ -61,11 +62,14 @@ def projectIterStore : List Instr :=
    .index 30 2 28 8,
    .index 31 2 29 8,
    .store .f64 30 23,
-   .store .f64 31 27,
-   .ret none]
+   .store .f64 31 27]
 
-def projectIterBody : List Instr :=
-  projectIterIdx ++ projectIterLoad ++ projectIterArith ++ projectIterStore
+def projectIterStore : List Instr := projectIterStoreNoRet ++ [.ret none]
+
+def projectIterBodyNoRet : List Instr :=
+  projectIterIdx ++ projectIterLoad ++ projectIterArith ++ projectIterStoreNoRet
+
+def projectIterBody : List Instr := projectIterBodyNoRet ++ [.ret none]
 
 def projectIter : Func where
   params := #[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
@@ -108,6 +112,13 @@ theorem store_f64 (m : Mem) (b o bits : Nat) (R : Block)
   simp [Memory.store, writeBytes_eq, hr, h]
 
 
+def Loc3To11 (s sF : State) : Prop :=
+  sF.locals 3 = s.locals 3 ∧ sF.locals 4 = s.locals 4 ∧
+  sF.locals 5 = s.locals 5 ∧ sF.locals 6 = s.locals 6 ∧
+  sF.locals 7 = s.locals 7 ∧ sF.locals 8 = s.locals 8 ∧
+  sF.locals 9 = s.locals 9 ∧ sF.locals 10 = s.locals 10 ∧
+  sF.locals 11 = s.locals 11
+
 theorem project_arith_refines
     (s : State) (a0 a1 a2 cx cy cz ux uy uz vx vy vz : Nat)
     (h14 : s.locals 14 = some (.f64 a0))
@@ -128,7 +139,8 @@ theorem project_arith_refines
       sF.locals 2 = s.locals 2 ∧
       sF.locals 12 = s.locals 12 ∧
       sF.ro = s.ro ∧
-      sF.mem = s.mem := by
+      sF.mem = s.mem ∧
+      Loc3To11 s sF := by
   let a1s : State := { s with locals := s.locals.upd 17 (.f64 (nwSub a0 cx)) }
   let a2s : State := { a1s with locals := a1s.locals.upd 18 (.f64 (nwSub a1 cy)) }
   let a3s : State := { a2s with locals := a2s.locals.upd 19 (.f64 (nwSub a2 cz)) }
@@ -175,13 +187,15 @@ theorem project_arith_refines
       RunsCall.step hs23a <| RunsCall.step hs23b <| RunsCall.step hs24 <|
       RunsCall.step hs25 <| RunsCall.step hs26 <| RunsCall.step hs27a <|
       RunsCall.step hs27b RunsCall.nil
-  refine ⟨b4s, hrun, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [b4s, b3s, b2s, b1s, a9s, a8s, a7s, a6s, a5s, a4s, a3s, a2s, a1s, Locals.upd]
-  · simp [b4s, b3s, b2s, b1s, a9s, a8s, a7s, a6s, a5s, a4s, a3s, a2s, a1s, Locals.upd]
-  · rfl
-  · rfl
-  · rfl
-  · rfl
+  refine ⟨b4s, hrun, ?h23, ?h27, ?h2, ?h12, ?hro, ?hmem, ?hframe⟩
+  case h23 => simp [b4s, b3s, b2s, b1s, a9s, a8s, a7s, a6s, a5s, a4s, a3s, a2s, a1s, Locals.upd]
+  case h27 => simp [b4s, b3s, b2s, b1s, a9s, a8s, a7s, a6s, a5s, a4s, a3s, a2s, a1s, Locals.upd]
+  case h2 => rfl
+  case h12 => rfl
+  case hro => rfl
+  case hmem => rfl
+  case hframe =>
+    simp [Loc3To11, b4s, b3s, b2s, b1s, a9s, a8s, a7s, a6s, a5s, a4s, a3s, a2s, a1s, Locals.upd]
 
 
 theorem project_store_refines
@@ -198,8 +212,10 @@ theorem project_store_refines
     (hro : s.ro = false) :
     let W1 := splice W (wo + projTwoK k * 8) (encodeLE 8 x)
     let W2 := splice W1 (wo + projTwoK1 k * 8) (encodeLE 8 y)
-    ∃ sF, RunsCall prog s projectIterStore (.ret none) sF ∧
+    ∃ sF, RunsCall prog s projectIterStoreNoRet .normal sF ∧
       sF.mem wb = some W2 ∧
+      sF.locals 12 = s.locals 12 ∧
+      Loc3To11 s sF ∧
       (∀ b, b ≠ wb → sF.mem b = s.mem b) := by
   dsimp only
   let W1 := splice W (wo + projTwoK k * 8) (encodeLE 8 x)
@@ -285,19 +301,20 @@ theorem project_store_refines
     · simp [e1s, d2s, d1s, hc3ro]
     · simpa [W2, e2s] using store_f64 e1s.mem wb (wo + projTwoK1 k * 8) y W1 he1W hlenW1'
   have hret : StepCall prog e2s (.ret none) (.ret none) e2s := StepCall.lift StepF.retNone
-  have hrun : RunsCall prog s projectIterStore (.ret none) e2s := by
-    unfold projectIterStore
+  have hrun : RunsCall prog s projectIterStoreNoRet .normal e2s := by
+    unfold projectIterStoreNoRet
     exact RunsCall.step hc35 <| RunsCall.step hc28 <| RunsCall.step hc36 <|
       RunsCall.step hc29 <| RunsCall.step hi30 <| RunsCall.step hi31 <|
-      RunsCall.step hstoreX <| RunsCall.step hstoreY <|
-      RunsCall.stop hret (by simp)
-  refine ⟨e2s, hrun, ?_, ?_⟩
+      RunsCall.step hstoreX <| RunsCall.step hstoreY RunsCall.nil
+  refine ⟨e2s, hrun, ?_, ?_, ?_, ?_⟩
   · simp [W2, e2s, e1s, d2s, d1s, hc3W, W1]
+  · rfl
+  · simp [Loc3To11, e2s, e1s, d2s, d1s, c3s, c2a, c2s, c1s, Locals.upd]
   · intro b hb
     have : e2s.mem b = c3s.mem b := by simp [e2s, e1s, d2s, d1s, hb]
     rw [this, hc3mem]
 
-theorem project_iter_refines
+theorem project_iter_noret_refines
     (s : State) (pb po wb wo n k cx cy cz ux uy uz vx vy vz : Nat)
     (P W : Block)
     (h0 : s.locals 0 = some (.ptr pb po))
@@ -326,8 +343,10 @@ theorem project_iter_refines
     let y := projY a0 a1 a2 cx cy cz vx vy vz
     let W1 := splice W (wo + projTwoK k * 8) (encodeLE 8 x)
     let W2 := splice W1 (wo + projTwoK1 k * 8) (encodeLE 8 y)
-    ∃ sF, RunsCall prog s projectIter.blocks[0].toList (.ret none) sF ∧
+    ∃ sF, RunsCall prog s projectIterBodyNoRet .normal sF ∧
       sF.mem wb = some W2 ∧
+      sF.locals 12 = s.locals 12 ∧
+      Loc3To11 s sF ∧
       (∀ b, b ≠ wb → sF.mem b = s.mem b) := by
   dsimp only
   let a0 := pf64 P po (projI3 k * 4)
@@ -389,7 +408,7 @@ theorem project_iter_refines
     simp [u2, u1, Locals.upd, h12]
   have hroU3 : u3.ro = false := by rw [hroLoad, hro]
   have hWu3 : u3.mem wb = some W := by rw [hmemLoad, hW]
-  obtain ⟨sA, hrunArith, h23, h27, h2Aeq, h12Aeq, hroAeq, hmemArith⟩ :=
+  obtain ⟨sA, hrunArith, h23, h27, h2Aeq, h12Aeq, hroAeq, hmemArith, hlocA⟩ :=
     project_arith_refines u3 a0 a1 a2 cx cy cz ux uy uz vx vy vz
       h14 h15 h16 h3a h4a h5a h6a h7a h8a h9a h10a h11a
   have h2A : sA.locals 2 = some (.ptr wb wo) := by rw [h2Aeq]; exact h2u3
@@ -398,19 +417,130 @@ theorem project_iter_refines
   have hWA : sA.mem wb = some W := by rw [hmemArith]; exact hWu3
   have hk2 : 2 * k < 2 ^ 32 := by omega
   have hk2p : 2 * k + 1 < 2 ^ 32 := by omega
-  obtain ⟨sF, hrunStore, hmemF, hframeF⟩ :=
+  obtain ⟨sF, hrunStore, hmemF, h12F, hlocF, hframeF⟩ :=
     project_store_refines sA wb wo k x y W h2A h12A hWA h23 h27
       hlenW0 hlenW1 hk2 hk2p hroA
-  have hrunAll : RunsCall prog s projectIter.blocks[0].toList (.ret none) sF := by
-    change RunsCall prog s (projectIter.block 0) (Outcome.ret none) sF
-    rw [projectIter_eq]
-    unfold projectIterBody projectIterStore projectIterArith projectIterLoad projectIterIdx
+  have hrunAll : RunsCall prog s projectIterBodyNoRet .normal sF := by
+    unfold projectIterBodyNoRet projectIterStoreNoRet projectIterArith projectIterLoad projectIterIdx
     exact RunsCall.step hc34 <| RunsCall.step hc33 <|
       RunsCall.append_normal hrunLoad <|
       RunsCall.append_normal hrunArith hrunStore
+  have hlocAU : Loc3To11 s u3 := by
+    unfold Loc3To11
+    constructor
+    · rw [h3a, h3]
+    constructor
+    · rw [h4a, h4]
+    constructor
+    · rw [h5a, h5]
+    constructor
+    · rw [h6a, h6]
+    constructor
+    · rw [h7a, h7]
+    constructor
+    · rw [h8a, h8]
+    constructor
+    · rw [h9a, h9]
+    constructor
+    · rw [h10a, h10]
+    · rw [h11a, h11]
+  have hloc : Loc3To11 s sF := by
+    simp [Loc3To11] at hlocA hlocF hlocAU
+    simp [Loc3To11, hlocA, hlocF, hlocAU]
   have hframe : ∀ b, b ≠ wb → sF.mem b = s.mem b := by
     intro b hb
     rw [hframeF b hb, hmemArith, hmemLoad]
-  exact ⟨sF, hrunAll, hmemF, hframe⟩
+  have h12rel : sF.locals 12 = s.locals 12 := by
+    rw [h12F, h12Aeq, h12u3, h12]
+  exact ⟨sF, hrunAll, hmemF, h12rel, hloc, hframe⟩
+
+
+theorem project_iter_refines
+    (s : State) (pb po wb wo n k cx cy cz ux uy uz vx vy vz : Nat)
+    (P W : Block)
+    (h0 : s.locals 0 = some (.ptr pb po))
+    (h2 : s.locals 2 = some (.ptr wb wo))
+    (h3 : s.locals 3 = some (.f64 cx))
+    (h4 : s.locals 4 = some (.f64 cy))
+    (h5 : s.locals 5 = some (.f64 cz))
+    (h6 : s.locals 6 = some (.f64 ux))
+    (h7 : s.locals 7 = some (.f64 uy))
+    (h8 : s.locals 8 = some (.f64 uz))
+    (h9 : s.locals 9 = some (.f64 vx))
+    (h10 : s.locals 10 = some (.f64 vy))
+    (h11 : s.locals 11 = some (.f64 vz))
+    (h12 : s.locals 12 = some (.int IntTy.u32 k))
+    (hP : s.mem pb = some P)
+    (hW : s.mem wb = some W)
+    (hlenP : po + projI3 k * 4 + 12 ≤ P.length)
+    (hlenW0 : wo + projTwoK k * 8 + 8 ≤ W.length)
+    (hlenW1 : wo + projTwoK1 k * 8 + 8 ≤ W.length)
+    (hk32 : 3 * k < 2 ^ 32)
+    (hro : s.ro = false) :
+    let a0 := pf64 P po (projI3 k * 4)
+    let a1 := pf64 P po (projI3 k * 4 + 4)
+    let a2 := pf64 P po (projI3 k * 4 + 8)
+    let x := projX a0 a1 a2 cx cy cz ux uy uz
+    let y := projY a0 a1 a2 cx cy cz vx vy vz
+    let W1 := splice W (wo + projTwoK k * 8) (encodeLE 8 x)
+    let W2 := splice W1 (wo + projTwoK1 k * 8) (encodeLE 8 y)
+    ∃ sF, RunsCall prog s projectIter.blocks[0].toList (.ret none) sF ∧
+      sF.mem wb = some W2 ∧
+      sF.locals 12 = s.locals 12 ∧
+      Loc3To11 s sF ∧
+      (∀ b, b ≠ wb → sF.mem b = s.mem b) := by
+  dsimp only
+  obtain ⟨sF, hrun, hmem, h12F, hloc, hframe⟩ :=
+    project_iter_noret_refines s pb po wb wo n k cx cy cz ux uy uz vx vy vz P W
+      h0 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 hP hW hlenP hlenW0 hlenW1 hk32 hro
+  have hret : StepCall prog sF (.ret none) (.ret none) sF := StepCall.lift StepF.retNone
+  have hrunAll : RunsCall prog s projectIter.blocks[0].toList (.ret none) sF := by
+    change RunsCall prog s (projectIter.block 0) (Outcome.ret none) sF
+    rw [projectIter_eq]
+    unfold projectIterBody
+    exact RunsCall.append_normal hrun (RunsCall.stop hret (by simp))
+  exact ⟨sF, hrunAll, hmem, h12F, hloc, hframe⟩
+
+def projOneWrite (P : Block) (po wb wo : Nat)
+    (cx cy cz ux uy uz vx vy vz : Nat) (k : Nat) (W : Block) : Block :=
+  splice
+    (splice W (wo + projTwoK k * 8)
+      (encodeLE 8 (projX (pf64 P po (projI3 k * 4))
+        (pf64 P po (projI3 k * 4 + 4)) (pf64 P po (projI3 k * 4 + 8))
+        cx cy cz ux uy uz)))
+    (wo + projTwoK1 k * 8)
+    (encodeLE 8 (projY (pf64 P po (projI3 k * 4))
+      (pf64 P po (projI3 k * 4 + 4)) (pf64 P po (projI3 k * 4 + 8))
+      cx cy cz vx vy vz))
+
+def projWritesFrom (P : Block) (po wb wo : Nat)
+    (cx cy cz ux uy uz vx vy vz : Nat) : Nat → Nat → Block → Block
+  | k, 0, W => W
+  | k, m + 1, W =>
+      projWritesFrom P po wb wo cx cy cz ux uy uz vx vy vz (k + 1) m
+        (projOneWrite P po wb wo cx cy cz ux uy uz vx vy vz k W)
+
+def projWrites (P : Block) (po wb wo : Nat)
+    (cx cy cz ux uy uz vx vy vz n : Nat) (W : Block) : Block :=
+  projWritesFrom P po wb wo cx cy cz ux uy uz vx vy vz 0 n W
+
+def projectLoopBody : List Instr :=
+  projectIterBodyNoRet ++
+    [.const 42 (.int IntTy.u32 1),
+     .bin 12 .add (some IntTy.u32) 12 42,
+     .jump 1]
+
+def projectLoop : Func where
+  params := #[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  entry := 0
+  blocks := #[
+    [.const 12 (.int IntTy.u32 0), .jump 1].toArray,
+    [.bin 41 .lt (some IntTy.u32) 12 1, .branch 41 2 3].toArray,
+    projectLoopBody.toArray,
+    [.ret none].toArray
+  ]
+
+theorem projectLoopBody_eq : projectLoop.block 2 = projectLoopBody := rfl
+
 
 end Obj.C0
