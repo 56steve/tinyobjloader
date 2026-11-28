@@ -64,6 +64,7 @@ import Obj.C0.PolyDispatch
 import Obj.C0.PolyTop
 import Obj.C0.PolyRun2d
 import Obj.C0.N3Callable
+import Obj.C0.PolyN3Wire
 import Obj.C0.EarDecision
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
