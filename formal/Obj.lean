@@ -52,6 +52,7 @@ import Obj.C0.EarFinal
 import Obj.C0.EarRing
 import Obj.C0.EarReflex
 import Obj.C0.EarGuard
+import Obj.C0.EarGuardFlat
 import Obj.C0.EarDecision
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
