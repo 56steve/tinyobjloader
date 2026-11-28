@@ -33,6 +33,7 @@ import Obj.C0.ProjectPrefix
 import Obj.C0.CoordMax
 import Obj.C0.CoordMaxLoop
 import Obj.C0.ProjectPrefixMax
+import Obj.C0.ProjectionBasis
 import Obj.C0.NormalGiven
 import Obj.C0.Newell
 import Obj.C0.NormalSelect
