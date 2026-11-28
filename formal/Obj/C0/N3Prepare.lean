@@ -48,7 +48,8 @@ theorem load_p2d6_refines (s : State) (wb wo : Nat) (W : Block)
       sF.mem wb = some W ∧
       sF.ro = s.ro ∧
       (∀ r, r ≠ 8 → r ≠ 10 → r ≠ 11 → r ≠ 12 → r ≠ 13 → r ≠ 14 → r ≠ 15 →
-        sF.locals r = s.locals r) := by
+        sF.locals r = s.locals r) ∧
+      sF.mem = s.mem := by
   let u1 : State := { s with locals := s.locals.upd 8 (.ptr wb (wo + 0)) }
   let u2 : State := { u1 with locals := u1.locals.upd 10 (.f64 (pf64d W wo 0)) }
   let u3 : State := { u2 with locals := u2.locals.upd 8 (.ptr wb (wo + 8)) }
@@ -127,7 +128,7 @@ theorem load_p2d6_refines (s : State) (wb wo : Nat) (W : Block)
       RunsF.step hld8 <| RunsF.step hf16 <| RunsF.step hld16 <|
       RunsF.step hf24 <| RunsF.step hld24 <| RunsF.step hf32 <|
       RunsF.step hld32 <| RunsF.step hf40 <| RunsF.step hld40 RunsF.nil
-  refine ⟨u12, RunsF.toRunsCall hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨u12, RunsF.toRunsCall hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp [u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
   · simp [u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, Locals.upd]
   · simp [u12, u11, u10, u9, u8, u7, u6, u5, Locals.upd]
@@ -139,5 +140,6 @@ theorem load_p2d6_refines (s : State) (wb wo : Nat) (W : Block)
   · intro r hr8 hr10 hr11 hr12 hr13 hr14 hr15
     simp [u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd,
       hr8, hr10, hr11, hr12, hr13, hr14, hr15]
+  · rfl
 
 end Obj.C0
