@@ -17,7 +17,7 @@ of `earCoreFunc`'s remaining-only body.
 -/
 
 def fid_memIter : Nat := prog.size + 1
-def fid_memFinish : Nat := prog.size
+def fid_memFinish : Nat := earOneIterProg.size
 
 def earMemLoopFunc : Func where
   params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]
@@ -34,7 +34,7 @@ def earMemLoopFunc : Func where
      .ret none].toArray
   ]
 
-def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc]
+def earMemLoopProg : Prog := earOneIterProg ++ #[earFinalFunc, earMemLoopFunc]
 
 theorem ear_mem_body_step
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
@@ -64,7 +64,9 @@ theorem ear_mem_body_step
     (hro : s.ro = false) :
     ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 0) sF ∧
       sF.locals 12 = some (.int IntTy.u32 (rem - 1)) ∧
-      (rem - 1) < rem := by
+      (rem - 1) < rem ∧
+      (∃ OF KF NF PF, sF.mem ob = some OF ∧ sF.mem kb = some KF ∧
+        sF.mem nb = some NF ∧ sF.mem pb = some PF) := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
     .int IntTy.u32 rem, .int IntTy.u32 0, .int IntTy.u32 0,
@@ -96,8 +98,8 @@ theorem ear_mem_body_step
       (by simpa [frame] using hload) hb0 hb1 hb2 hbk hnidx hpidx
       hrem hrem32 hneOK hneON hneOP hneKN hneKP hneNP (by simp [frame, hro])
   have hBody' : BlockRunsCall earMemLoopProg frame earOneIterFunc 0 (.ret none) sB := by
-    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc]) frame earOneIterFunc 0 (.ret none) sB
-    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc]) hBody
+    change BlockRunsCall (earOneIterProg ++ #[earFinalFunc, earMemLoopFunc]) frame earOneIterFunc 0 (.ret none) sB
+    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earFinalFunc, earMemLoopFunc]) hBody
   have hcall : StepCall earMemLoopProg s
       (.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal
       { s with mem := sB.mem } := by
@@ -120,10 +122,14 @@ theorem ear_mem_body_step
     · exact u32_sub_eval rem 1 (rem - 1) (by omega) rfl (by omega)
   have hj0 : StepCall earMemLoopProg u3 (.jump 0) (.jump 0) u3 :=
     StepCall.lift (StepF.jump (target := 0))
-  refine ⟨u3, ?_, ?_, ?_⟩
+  refine ⟨u3, ?_, ?_, ?_, ?_⟩
   · exact RunsCall.step hcall (RunsCall.step hc32
       (RunsCall.step hsub (RunsCall.stop (rest := []) hj0 (by simp))))
   · rfl
   · exact Nat.sub_lt (by omega) (by decide)
+  · exact ⟨_, _, _, _, by simpa [u3, u2, u1] using hOf,
+      by simpa [u3, u2, u1] using hKf,
+      by simpa [u3, u2, u1] using hNf,
+      by simpa [u3, u2, u1] using hPf⟩
 
 end Obj.C0
