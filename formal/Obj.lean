@@ -47,6 +47,7 @@ import Obj.C0.Run2d
 import Obj.C0.Orient2d
 import Obj.C0.Run2dLoop
 import Obj.C0.Scale2d
+import Obj.C0.N3Prepare
 import Obj.C0.NormalGiven
 import Obj.C0.Newell
 import Obj.C0.NormalSelect
