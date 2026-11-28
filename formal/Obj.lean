@@ -68,6 +68,7 @@ import Obj.C0.PolyN3Wire
 import Obj.C0.N4Callable
 import Obj.C0.PolyN4Wire
 import Obj.C0.EarMemStep
+import Obj.C0.SpliceLen
 import Obj.C0.EarMemFinish
 import Obj.C0.EarMemGuard
 import Obj.C0.EarMemFold
