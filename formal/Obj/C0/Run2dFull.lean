@@ -174,4 +174,14 @@ theorem run2d_refines
       exact ⟨by simpa using hOF, by simpa using hKF⟩
     · intro hb; omega
 
+/-! Ear-branch triangle count: the folded loop performs `n - 3` clips and the
+finish block emits one survivor triangle, so the general branch emits `n - 2`
+triangles, matching the fan branch's postcondition. -/
+
+theorem run2d_ear_branch_triangles (n : Nat) (hn : 3 ≤ n) :
+    Ear.clipCount (fun _ => true) ⟨#[], #[], #[], n, 0, 0, 0, 0⟩ (n - 3) + 1 = n - 2 := by
+  rw [Ear.clipCount_eq]
+  · exact ear_triangle_count n hn
+  · intro _; rfl
+
 end Obj.C0
