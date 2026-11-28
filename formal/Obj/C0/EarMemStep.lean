@@ -49,6 +49,8 @@ structure EarIterResult (s sf : State) (ob oo kb ko nb no pb po : Nat)
     sf.mem nb = some NF ∧ sf.mem pb = some PF ∧
     ((sf.mem ob).getD ([] : Block)).length = O.length ∧
     ((sf.mem kb).getD ([] : Block)).length = K.length ∧
+    ((sf.mem nb).getD ([] : Block)).length = N.length ∧
+    ((sf.mem pb).getD ([] : Block)).length = P.length ∧
     Memory.load sf.mem (.int IntTy.u32) (.ptr kb ko) =
       .ok (.int IntTy.u32 (emitKN k))
   pres : LocalPres sf s
@@ -148,6 +150,10 @@ theorem ear_mem_body_step
            apply splice3_length <;> simp [encodeLE_length, hb0, hb1, hb2],
         by rw [show u3.mem kb = sB.mem kb by rfl, hKf]
            simpa [encodeLE_length] using splice_length K ko (encodeLE 4 (emitKN k)) hbk,
+        by rw [show u3.mem nb = sB.mem nb by rfl, hNf]
+           simpa [encodeLE_length] using splice_length N (no + prev * 4) (encodeLE 4 next) hnidx,
+        by rw [show u3.mem pb = sB.mem pb by rfl, hPf]
+           simpa [encodeLE_length] using splice_length P (po + next * 4) (encodeLE 4 prev) hpidx,
         by
           have hcell : Cell (splice K ko (encodeLE 4 (emitKN k))) ko 4 (emitKN k) := by
             refine ⟨?_, ?_, hk1lt⟩
