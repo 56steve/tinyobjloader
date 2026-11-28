@@ -60,7 +60,7 @@ def basisB3 : List Instr := [
 
 def basisB5 : List Instr := [
   .const 10 (.f64 0),
-  .const 11 (.f64 1),
+  .const 11 (.f64 (Memory.f64Bits (1.0 : Float))),
   .const 12 (.f64 0),
   .jump 4
 ]
@@ -68,7 +68,7 @@ def basisB5 : List Instr := [
 def basisB6 : List Instr := [
   .const 10 (.f64 0),
   .const 11 (.f64 0),
-  .const 12 (.f64 1),
+  .const 12 (.f64 (Memory.f64Bits (1.0 : Float))),
   .jump 4
 ]
 
@@ -211,4 +211,6 @@ theorem basis_b4_refines
   · simp [a18, a17, a16, a15, a14, a13, a12, a11, a10, a9, a8, a7, a6, a5, a4, a3, a2, a1, Locals.upd]
   · simp [a18, a17, a16, a15, a14, a13, a12, a11, a10, a9, a8, a7, a6, a5, a4, a3, a2, a1, Locals.upd]
   · simp [a18, a17, a16, a15, a14, a13, a12, a11, a10, a9, a8, a7, a6, a5, a4, a3, a2, a1]
+
+
 
