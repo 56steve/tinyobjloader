@@ -36,13 +36,15 @@ def polyDispatchFunc : Func where
     [.ret none].toArray
   ]
 
-def polyDispatchProg : Prog := prog ++ #[polyDispatchFunc]
+def polyDispatchProg : Prog := run2dFullProg ++ #[polyDispatchFunc]
 def fid_polyDispatch : Nat := prog.size
 
 theorem poly_dispatch_lt3 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : n < 3) :
     ∃ sD, RunsCall polyDispatchProg s (polyDispatchFunc.block 0) (.jump 1) sD ∧
-      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 := by
+      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 ∧
+      (∀ r, r ≠ 20 → r ≠ 21 → r ≠ 22 → r ≠ 23 → r ≠ 24 → r ≠ 25 →
+        sD.locals r = s.locals r) := by
   let u1 := { s with locals := s.locals.upd 20 (.int IntTy.u32 3) }
   have hc : StepCall polyDispatchProg s (.const 20 (.int IntTy.u32 3)) .normal u1 :=
     StepCall.lift StepF.const
@@ -59,12 +61,15 @@ theorem poly_dispatch_lt3 (s : State) (n : Nat)
     · rfl
     · simp [Memory.truthy]
   exact ⟨u2, RunsCall.step hc (RunsCall.step hlt
-    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl⟩
+    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl,
+    (by intro r h20 h21 h22 h23 h24 h25; simp [u2, u1, Locals.upd, h20, h21, h22, h23, h24, h25])⟩
 
 theorem poly_dispatch_ge3 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : 3 ≤ n) :
     ∃ sD, RunsCall polyDispatchProg s (polyDispatchFunc.block 0) (.jump 2) sD ∧
-      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 := by
+      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 ∧
+      (∀ r, r ≠ 20 → r ≠ 21 → r ≠ 22 → r ≠ 23 → r ≠ 24 → r ≠ 25 →
+        sD.locals r = s.locals r) := by
   let u1 := { s with locals := s.locals.upd 20 (.int IntTy.u32 3) }
   have hc : StepCall polyDispatchProg s (.const 20 (.int IntTy.u32 3)) .normal u1 :=
     StepCall.lift StepF.const
@@ -81,12 +86,15 @@ theorem poly_dispatch_ge3 (s : State) (n : Nat)
     · rfl
     · simp [Memory.truthy]
   exact ⟨u2, RunsCall.step hc (RunsCall.step hlt
-    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl⟩
+    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl,
+    (by intro r h20 h21 h22 h23 h24 h25; simp [u2, u1, Locals.upd, h20, h21, h22, h23, h24, h25])⟩
 
 theorem poly_dispatch_4 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : n = 4) :
     ∃ sD, RunsCall polyDispatchProg s (polyDispatchFunc.block 2) (.jump 3) sD ∧
-      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 := by
+      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 ∧
+      (∀ r, r ≠ 20 → r ≠ 21 → r ≠ 22 → r ≠ 23 → r ≠ 24 → r ≠ 25 →
+        sD.locals r = s.locals r) := by
   let u1 := { s with locals := s.locals.upd 22 (.int IntTy.u32 4) }
   have hc : StepCall polyDispatchProg s (.const 22 (.int IntTy.u32 4)) .normal u1 :=
     StepCall.lift StepF.const
@@ -104,12 +112,15 @@ theorem poly_dispatch_4 (s : State) (n : Nat)
     · rfl
     · simp [Memory.truthy]
   exact ⟨u2, RunsCall.step hc (RunsCall.step heq
-    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl⟩
+    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl,
+    (by intro r h20 h21 h22 h23 h24 h25; simp [u2, u1, Locals.upd, h20, h21, h22, h23, h24, h25])⟩
 
 theorem poly_dispatch_ge5 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : 5 ≤ n) :
     ∃ sD, RunsCall polyDispatchProg s (polyDispatchFunc.block 4) (.jump 5) sD ∧
-      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 := by
+      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 ∧
+      (∀ r, r ≠ 20 → r ≠ 21 → r ≠ 22 → r ≠ 23 → r ≠ 24 → r ≠ 25 →
+        sD.locals r = s.locals r) := by
   let u1 := { s with locals := s.locals.upd 24 (.int IntTy.u32 5) }
   have hc : StepCall polyDispatchProg s (.const 24 (.int IntTy.u32 5)) .normal u1 :=
     StepCall.lift StepF.const
@@ -126,12 +137,15 @@ theorem poly_dispatch_ge5 (s : State) (n : Nat)
     · rfl
     · simp [Memory.truthy]
   exact ⟨u2, RunsCall.step hc (RunsCall.step hlt
-    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl⟩
+    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl,
+    (by intro r h20 h21 h22 h23 h24 h25; simp [u2, u1, Locals.upd, h20, h21, h22, h23, h24, h25])⟩
 
 theorem poly_dispatch_ne4 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : n ≠ 4) :
     ∃ sD, RunsCall polyDispatchProg s (polyDispatchFunc.block 2) (.jump 4) sD ∧
-      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 := by
+      sD.mem = s.mem ∧ sD.ro = s.ro ∧ sD.locals 30 = s.locals 30 ∧
+      (∀ r, r ≠ 20 → r ≠ 21 → r ≠ 22 → r ≠ 23 → r ≠ 24 → r ≠ 25 →
+        sD.locals r = s.locals r) := by
   let u1 := { s with locals := s.locals.upd 22 (.int IntTy.u32 4) }
   have hc : StepCall polyDispatchProg s (.const 22 (.int IntTy.u32 4)) .normal u1 :=
     StepCall.lift StepF.const
@@ -148,6 +162,7 @@ theorem poly_dispatch_ne4 (s : State) (n : Nat)
     · rfl
     · simp [Memory.truthy]
   exact ⟨u2, RunsCall.step hc (RunsCall.step heq
-    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl⟩
+    (RunsCall.stop (rest := []) hbr (by simp))), rfl, rfl, rfl,
+    (by intro r h20 h21 h22 h23 h24 h25; simp [u2, u1, Locals.upd, h20, h21, h22, h23, h24, h25])⟩
 
 end Obj.C0

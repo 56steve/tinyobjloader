@@ -59,7 +59,7 @@ theorem poly_top_4 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : n = 4) :
     ∃ sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
       sF.mem = s.mem ∧ sF.ro = s.ro := by
-  obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1⟩ := poly_dispatch_ge3 s n h30 (by omega)
+  obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1, _⟩ := poly_dispatch_ge3 s n h30 (by omega)
   obtain ⟨sD, hD2, hmemD, hroD, h30D2⟩ := poly_dispatch_4 sD1 n (by simpa [h30D1] using h30) hn
   have hbody : BlockRunsCall polyTopProg sD polyTopFunc 3 (.ret none) sD := by
     have hret : StepCall polyTopProg sD (.ret none) (.ret none) sD :=
@@ -75,8 +75,8 @@ theorem poly_top_3 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : n = 3) :
     ∃ sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
       sF.mem = s.mem ∧ sF.ro = s.ro := by
-  obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1⟩ := poly_dispatch_ge3 s n h30 (by omega)
-  obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2⟩ := poly_dispatch_ne4 sD1 n (by rw [h30D1]; exact h30) (by omega : n ≠ 4)
+  obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1, _⟩ := poly_dispatch_ge3 s n h30 (by omega)
+  obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2, _⟩ := poly_dispatch_ne4 sD1 n (by rw [h30D1]; exact h30) (by omega : n ≠ 4)
   -- need a theorem for block 4's n==3 test; prove it inline
   let u1 := { sD2 with locals := sD2.locals.upd 24 (.int IntTy.u32 3) }
   have hc : StepCall polyTopProg sD2 (.const 24 (.int IntTy.u32 3)) .normal u1 :=
@@ -111,8 +111,8 @@ theorem poly_top_ge5 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : 5 ≤ n) :
     ∃ sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
       sF.mem = s.mem ∧ sF.ro = s.ro := by
-  obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1⟩ := poly_dispatch_ge3 s n h30 (by omega)
-  obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2⟩ := poly_dispatch_ne4 sD1 n (by rw [h30D1]; exact h30) (by omega : n ≠ 4)
+  obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1, _⟩ := poly_dispatch_ge3 s n h30 (by omega)
+  obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2, _⟩ := poly_dispatch_ne4 sD1 n (by rw [h30D1]; exact h30) (by omega : n ≠ 4)
   let u1 := { sD2 with locals := sD2.locals.upd 24 (.int IntTy.u32 3) }
   have hc : StepCall polyTopProg sD2 (.const 24 (.int IntTy.u32 3)) .normal u1 :=
     StepCall.lift StepF.const
