@@ -47,6 +47,15 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/CoordMaxLoop.lean` | `CoordMaxLoop` relation, soundness, completion returning `cmMax`, memory preservation, and generated call summary |
 | `Obj/C0/PolygonValidate.lean` | raw polygon-entry validation slices plus the caller-buffer selection chain up to the core-entry block |
 | `Obj/C0/PolygonCore.lean` | core-prefix early returns, scratch/bind setup, projection arguments, plus a scan-inserted core variant and success/failure dispatch |
+| `Obj/C0/ProjectionBasis.lean` | full in-plane basis refinement (normal, axis selection, `u`/`v`) |
+| `Obj/C0/ProjectionLoop.lean` | projection iteration and full loop with `p2d` writes |
+| `Obj/C0/BBoxFallback.lean` | bbox min/max update and full loop, span value |
+| `Obj/C0/BBoxFallback2.lean` | span/compare/ref call summaries and drop-axis selection refinement |
+| `Obj/C0/FallbackWrite.lean` | fallback `p2d` write iteration (all three drop axes) |
+| `Obj/C0/PolyCore3.lean` | polygon core `n == 3`: emit call summary and status write |
+| `Obj/C0/PolyCore4.lean` | polygon core `n == 4`: split-dispatch function |
+| `Obj/C0/PolyCore4Proof.lean` | polygon core `n == 4`: two-emit refinement and status write |
+| `Obj/C0/Run2d.lean` | run2d fan-path emit step refinement |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
