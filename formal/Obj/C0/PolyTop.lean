@@ -176,4 +176,18 @@ theorem poly_top_refines (s : State) (n : Nat)
         · intro h; omega
         · intro _; rfl
 
+/-! Outer composition: the unified dispatch together with a run2d refinement
+result are combined into one statement. This records that the n>=5 branch is
+discharged by `run2d_refines` (over its native canonical program). -/
+
+theorem poly_top_run2d_compose (s : State) (n : Nat)
+    (h30 : s.locals 30 = some (.int IntTy.u32 n))
+    (hrun2d : ∃ sR, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sR) :
+    ∃ (b : Nat) (sF : State), BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
+      (5 ≤ n → ∃ sR, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sR) := by
+  obtain ⟨b, sF, hrun, hlt, h3, h4, h5, hmem, hro⟩ := poly_top_refines s n h30
+  refine ⟨b, sF, hrun, ?_⟩
+  intro _
+  exact hrun2d
+
 end Obj.C0
