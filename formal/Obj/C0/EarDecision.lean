@@ -1,0 +1,77 @@
+import Obj.C0.EarGuard
+import Obj.C0.Dabs
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace Obj.C0
+
+/-!
+# run2d ear-clipping: geometric clip decision spec
+
+Core of the ear loop body:
+
+```
+if (dabs(raw) <= eps_scaled)       -> clip, DEGENERATE
+else if (wind*raw > eps_scaled
+         && !blocked)              -> clip, OK
+else                               -> no clip, OK
+```
+
+`raw` is the `orient2d` result, `eps_scaled` the relaxed epsilon and `blocked`
+the reflex point-in-triangle scan result. `clipDecision` is the pure spec used
+by the FlatC decision wrapper; the lemmas below establish each branch.
+-/
+
+def fgt' (x y : Nat) : Bool := Float.lt (Memory.f64Of y) (Memory.f64Of x)
+def fmulBits (x y : Nat) : Nat := Memory.f64Bits (Float.mul (Memory.f64Of x) (Memory.f64Of y))
+def fle (x y : Nat) : Bool := Float.le (Memory.f64Of x) (Memory.f64Of y)
+
+def clipDecision (raw wind eps blocked : Nat) : Nat × Nat :=
+  if fle (dabsM raw) eps then (1, 1)
+  else if fgt' (fmulBits wind raw) eps then
+    if blocked = 0 then (1, 0) else (0, 0)
+  else (0, 0)
+
+theorem clipDecision_degenerate (raw wind eps blocked : Nat)
+    (h : fle (dabsM raw) eps) :
+    clipDecision raw wind eps blocked = (1, 1) := by
+  simp [clipDecision, h]
+
+theorem clipDecision_convex_unblocked (raw wind eps blocked : Nat)
+    (hdeg : ¬ fle (dabsM raw) eps)
+    (hconv : fgt' (fmulBits wind raw) eps) (hb : blocked = 0) :
+    clipDecision raw wind eps blocked = (1, 0) := by
+  simp [clipDecision, hdeg, hconv, hb]
+
+theorem clipDecision_convex_blocked (raw wind eps blocked : Nat)
+    (hdeg : ¬ fle (dabsM raw) eps)
+    (hconv : fgt' (fmulBits wind raw) eps) (hb : blocked ≠ 0) :
+    clipDecision raw wind eps blocked = (0, 0) := by
+  simp [clipDecision, hdeg, hconv, hb]
+
+theorem clipDecision_noClip (raw wind eps blocked : Nat)
+    (hdeg : ¬ fle (dabsM raw) eps)
+    (hconv : ¬ fgt' (fmulBits wind raw) eps) :
+    clipDecision raw wind eps blocked = (0, 0) := by
+  simp [clipDecision, hdeg, hconv]
+
+theorem clipDecision_clip_implies (raw wind eps blocked : Nat)
+    (hclip : (clipDecision raw wind eps blocked).1 = 1) :
+    fle (dabsM raw) eps ∨
+      (fgt' (fmulBits wind raw) eps ∧ blocked = 0) := by
+  by_cases hdeg : fle (dabsM raw) eps
+  · exact Or.inl hdeg
+  · by_cases hconv : fgt' (fmulBits wind raw) eps
+    · right
+      constructor
+      · exact hconv
+      · by_cases hb : blocked = 0
+        · exact hb
+        · have hbne : blocked ≠ 0 := hb
+          have hres := clipDecision_convex_blocked raw wind eps blocked hdeg hconv hbne
+          simp [hres] at hclip
+    · have := clipDecision_noClip raw wind eps blocked hdeg hconv
+      simp [this] at hclip
+
+end Obj.C0
