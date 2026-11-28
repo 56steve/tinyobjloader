@@ -56,6 +56,9 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/PolyCore4.lean` | polygon core `n == 4`: split-dispatch function |
 | `Obj/C0/PolyCore4Proof.lean` | polygon core `n == 4`: two-emit refinement and status write |
 | `Obj/C0/Run2d.lean` | run2d fan-path emit step refinement |
+| `Obj/C0/Orient2d.lean` | full `tobj_orient2d` block and call-summary refinement |
+| `Obj/C0/Weaken.lean` | program-extension weakening for `StepCall`/`RunsCall`/`BlockRunsCall` |
+| `Obj/C0/FallbackLoop.lean` | full fallback `p2d` fill loop over `k = 0..n-1` |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
 
