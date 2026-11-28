@@ -91,7 +91,7 @@ theorem n3_compute_refines (s : State) (wb wo : Nat) (W : Block)
         r ≠ 16 → r ≠ 17 → r ≠ 18 → r ≠ 19 → r ≠ 20 → r ≠ 21 →
         sF.locals r = s.locals r) ∧
       sF.mem = s.mem := by
-  obtain ⟨u1, hload, hl10, hl11, hl12, hl13, hl14, hl15, huW, huro, hlother, hmemLoad⟩ :=
+  obtain ⟨u1, hload, hl10, hl11, hl12, hl13, hl14, hl15, huW, huro, hlother, hmemLoad, hroLoad⟩ :=
     load_p2d6_refines s wb wo W h2 hW hlen hro
   have hload2 : RunsCall n3FullProg s loadP2d6 .normal u1 :=
     runsCall_weaken_append (p := flatScaleProg2) (q := #[orient2dFunc, n3Func])
@@ -207,8 +207,9 @@ theorem n3_compute_prefix_refines (s : State) (wb wo : Nat) (W : Block)
       (∀ r, r ≠ 8 → r ≠ 10 → r ≠ 11 → r ≠ 12 → r ≠ 13 → r ≠ 14 → r ≠ 15 →
         r ≠ 16 → r ≠ 17 → r ≠ 18 → r ≠ 19 → r ≠ 20 → r ≠ 21 →
         sF.locals r = s.locals r) ∧
-      sF.mem = s.mem := by
-  obtain ⟨u1, hload, hl10, hl11, hl12, hl13, hl14, hl15, huW, huro, hlother, hmemLoad⟩ :=
+      sF.mem = s.mem ∧
+      sF.ro = s.ro := by
+  obtain ⟨u1, hload, hl10, hl11, hl12, hl13, hl14, hl15, huW, huro, hlother, hmemLoad, hroLoad⟩ :=
     load_p2d6_refines s wb wo W h2 hW hlen hro
   have hload2 : RunsCall n3FullProg s loadP2d6 .normal u1 :=
     runsCall_weaken_append (p := flatScaleProg2) (q := #[orient2dFunc, n3Func])
@@ -295,7 +296,7 @@ theorem n3_compute_prefix_refines (s : State) (wb wo : Nat) (W : Block)
     exact RunsCall.append_normal hload2
       (RunsCall.step hcallO (RunsCall.step hcallD (RunsCall.step hcallS
       (RunsCall.step hmul1 (RunsCall.step hc20 (RunsCall.step hmul2 RunsCall.nil))))))
-  refine ⟨u7, hrun, ?_, ?_, ?_, ?_⟩
+  refine ⟨u7, hrun, ?_, ?_, ?_, ?_, ?_⟩
   · change u7.locals 17 = some (.f64 ar)
     simp [u7, u6, u5, u4, u3, Locals.upd]
   · change u7.locals 21 = some (.f64 th)
@@ -305,5 +306,7 @@ theorem n3_compute_prefix_refines (s : State) (wb wo : Nat) (W : Block)
     exact hlother r hr8 hr10 hr11 hr12 hr13 hr14 hr15
   · rw [show u7.mem = u1.mem by simp [u7, u6, u5, u4, u3, u2]]
     exact hmemLoad
+  · rw [show u7.ro = u1.ro by simp [u7, u6, u5, u4, u3, u2]]
+    exact hroLoad
 
 end Obj.C0

@@ -61,6 +61,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/Scale2d.lean` | `fmax` helper and full six-value `scale2d` (n=3) call summary |
 | `Obj/C0/N3Prepare.lean` | six-value `w->p2d` load block for n3 arithmetic |
 | `Obj/C0/N3Full.lean` | combined-program full n==3 `ar`/`thresh` computation |
+| `Obj/C0/N3Compose.lean` | full n==3 emit+status with computed `ar`/`thresh` (no parameters) |
 | `Obj/C0/Weaken.lean` | program-extension weakening for `StepCall`/`RunsCall`/`BlockRunsCall` |
 | `Obj/C0/FallbackLoop.lean` | full fallback `p2d` fill loop over `k = 0..n-1` |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
