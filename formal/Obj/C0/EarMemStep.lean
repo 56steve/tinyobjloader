@@ -17,7 +17,6 @@ of `earCoreFunc`'s remaining-only body.
 -/
 
 def fid_memIter : Nat := prog.size + 1
-def fid_memFinish : Nat := earOneIterProg.size
 
 def earMemLoopFunc : Func where
   params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]
@@ -30,11 +29,16 @@ def earMemLoopFunc : Func where
      .const 32 (.int IntTy.u32 1),
      .bin 12 .sub (some IntTy.u32) 12 32,
      .jump 0].toArray,
-    [.call none fid_memFinish #[0, 1, 2, 15],
+    [.mov 20 15,
+     .index 30 2 20 4,
+     .load 21 (.int IntTy.u32) 30,
+     .index 31 2 21 4,
+     .load 22 (.int IntTy.u32) 31,
+     .call none 8 #[0, 1, 20, 21, 22],
      .ret none].toArray
   ]
 
-def earMemLoopProg : Prog := earOneIterProg ++ #[earFinalFunc, earMemLoopFunc]
+def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc]
 
 theorem ear_mem_body_step
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
@@ -98,8 +102,8 @@ theorem ear_mem_body_step
       (by simpa [frame] using hload) hb0 hb1 hb2 hbk hnidx hpidx
       hrem hrem32 hneOK hneON hneOP hneKN hneKP hneNP (by simp [frame, hro])
   have hBody' : BlockRunsCall earMemLoopProg frame earOneIterFunc 0 (.ret none) sB := by
-    change BlockRunsCall (earOneIterProg ++ #[earFinalFunc, earMemLoopFunc]) frame earOneIterFunc 0 (.ret none) sB
-    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earFinalFunc, earMemLoopFunc]) hBody
+    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc]) frame earOneIterFunc 0 (.ret none) sB
+    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc]) hBody
   have hcall : StepCall earMemLoopProg s
       (.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal
       { s with mem := sB.mem } := by
