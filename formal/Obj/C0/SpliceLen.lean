@@ -1,5 +1,10 @@
 import Obj.C0.Run2dLoop
 namespace Obj.C0
+
+structure LocalPres (t s : State) : Prop where
+  get : ∀ r, r ≠ 12 → r ≠ 32 → t.locals r = s.locals r
+structure GuardPres (t s : State) : Prop where
+  get : ∀ r, r ≠ 50 → r ≠ 51 → t.locals r = s.locals r
 theorem splice3_length (blk : Block) (o1 o2 o3 : Nat) (b1 b2 b3 : Block)
     (h1 : o1 + b1.length ≤ blk.length)
     (h2 : o2 + b2.length ≤ blk.length)

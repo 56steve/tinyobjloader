@@ -41,6 +41,18 @@ def earMemLoopFunc : Func where
 
 def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc]
 
+structure EarIterResult (s sf : State) (ob oo kb ko nb no pb po : Nat)
+    (O K N P : Block) (rem k : Nat) : Prop where
+  remLocal : sf.locals 12 = some (.int IntTy.u32 (rem - 1))
+  progress : (rem - 1) < rem
+  blocks : ∃ OF KF NF PF, sf.mem ob = some OF ∧ sf.mem kb = some KF ∧
+    sf.mem nb = some NF ∧ sf.mem pb = some PF ∧
+    ((sf.mem ob).getD ([] : Block)).length = O.length ∧
+    ((sf.mem kb).getD ([] : Block)).length = K.length ∧
+    Memory.load sf.mem (.int IntTy.u32) (.ptr kb ko) =
+      .ok (.int IntTy.u32 (emitKN k))
+  pres : LocalPres sf s
+
 theorem ear_mem_body_step
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
     (k prev cur next rem : Nat)
@@ -68,15 +80,7 @@ theorem ear_mem_body_step
     (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
     (hro : s.ro = false) :
     ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 0) sF ∧
-      sF.locals 12 = some (.int IntTy.u32 (rem - 1)) ∧
-      (rem - 1) < rem ∧
-      (∃ OF KF NF PF, sF.mem ob = some OF ∧ sF.mem kb = some KF ∧
-        sF.mem nb = some NF ∧ sF.mem pb = some PF ∧
-        ((sF.mem ob).getD ([] : Block)).length = O.length ∧
-        ((sF.mem kb).getD ([] : Block)).length = K.length ∧
-      Memory.load sF.mem (.int IntTy.u32) (.ptr kb ko) =
-        .ok (.int IntTy.u32 (emitKN k))) ∧
-      (∀ r, r ≠ 12 → r ≠ 32 → sF.locals r = s.locals r) := by
+      EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
     .int IntTy.u32 rem, .int IntTy.u32 0, .int IntTy.u32 0,
@@ -132,33 +136,32 @@ theorem ear_mem_body_step
     · exact u32_sub_eval rem 1 (rem - 1) (by omega) rfl (by omega)
   have hj0 : StepCall earMemLoopProg u3 (.jump 0) (.jump 0) u3 :=
     StepCall.lift (StepF.jump (target := 0))
-  refine ⟨u3, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨u3, ?_, ?_⟩
   · exact RunsCall.step hcall (RunsCall.step hc32
       (RunsCall.step hsub (RunsCall.stop (rest := []) hj0 (by simp))))
-  · rfl
-  · exact Nat.sub_lt (by omega) (by decide)
-  · exact ⟨_, _, _, _, by simpa [u3, u2, u1] using hOf,
-      by simpa [u3, u2, u1] using hKf,
-      by simpa [u3, u2, u1] using hNf,
-      by simpa [u3, u2, u1] using hPf,
-      by rw [show u3.mem ob = sB.mem ob by rfl, hOf]
-         apply splice3_length <;> simp [encodeLE_length, hb0, hb1, hb2],
-      by rw [show u3.mem kb = sB.mem kb by rfl, hKf]
-         simpa [encodeLE_length] using splice_length K ko (encodeLE 4 (emitKN k)) hbk,
-      by
-        have hcell : Cell (splice K ko (encodeLE 4 (emitKN k))) ko 4 (emitKN k) := by
-          refine ⟨?_, ?_, hk1lt⟩
-          · rw [splice_length _ _ _ hbk]; exact hbk
-          · simpa [encodeLE_length] using splice_inside K ko (encodeLE 4 (emitKN k)) hbk
-        have hrb : readBytes u3.mem kb ko IntTy.u32.bytes =
-            .ok (encodeLE IntTy.u32.bytes (emitKN k)) := by
-          simpa [u3, u2, u1] using readBytes_cell u1.mem kb ko IntTy.u32.bytes
-            (emitKN k) (splice K ko (encodeLE 4 (emitKN k)))
-            (by simpa [u1] using hKf) (by simpa [IntTy.u32, IntTy.bytes] using hcell)
-        rw [Memory.load, hrb]
-        simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
-        simpa using hk1lt⟩
-  · intro r h12' h32'
-    simp [u3, u2, u1, Locals.upd, h12', h32']
-
+  · refine ⟨rfl, Nat.sub_lt (by omega) (by decide), ?_, ?_⟩
+    · exact ⟨_, _, _, _, by simpa [u3, u2, u1] using hOf,
+        by simpa [u3, u2, u1] using hKf,
+        by simpa [u3, u2, u1] using hNf,
+        by simpa [u3, u2, u1] using hPf,
+        by rw [show u3.mem ob = sB.mem ob by rfl, hOf]
+           apply splice3_length <;> simp [encodeLE_length, hb0, hb1, hb2],
+        by rw [show u3.mem kb = sB.mem kb by rfl, hKf]
+           simpa [encodeLE_length] using splice_length K ko (encodeLE 4 (emitKN k)) hbk,
+        by
+          have hcell : Cell (splice K ko (encodeLE 4 (emitKN k))) ko 4 (emitKN k) := by
+            refine ⟨?_, ?_, hk1lt⟩
+            · rw [splice_length _ _ _ hbk]; exact hbk
+            · simpa [encodeLE_length] using splice_inside K ko (encodeLE 4 (emitKN k)) hbk
+          have hrb : readBytes u3.mem kb ko IntTy.u32.bytes =
+              .ok (encodeLE IntTy.u32.bytes (emitKN k)) := by
+            simpa [u3, u2, u1] using readBytes_cell u1.mem kb ko IntTy.u32.bytes
+              (emitKN k) (splice K ko (encodeLE 4 (emitKN k)))
+              (by simpa [u1] using hKf) (by simpa [IntTy.u32, IntTy.bytes] using hcell)
+          rw [Memory.load, hrb]
+          simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
+          simpa using hk1lt⟩
+    · exact ⟨by
+        intro r h12' h32'
+        simp [u3, u2, u1, Locals.upd, h12', h32']⟩
 end Obj.C0

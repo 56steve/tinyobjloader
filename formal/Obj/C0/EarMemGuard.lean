@@ -13,7 +13,7 @@ theorem ear_mem_guard_continue (s : State) (rem : Nat)
     (h12 : s.locals 12 = some (.int IntTy.u32 rem)) (hgt : 3 < rem) :
     ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 0) (.jump 1) sD ∧
       sD.locals 12 = s.locals 12 ∧
-      (∀ r, r ≠ 50 → r ≠ 51 → sD.locals r = s.locals r) ∧
+      (GuardPres sD s) ∧
       sD.mem = s.mem ∧ sD.ro = s.ro := by
   let u1 := { s with locals := s.locals.upd 50 (.int IntTy.u32 3) }
   have hc : StepCall earMemLoopProg s (.const 50 (.int IntTy.u32 3)) .normal u1 :=
@@ -30,10 +30,9 @@ theorem ear_mem_guard_continue (s : State) (rem : Nat)
     apply StepF.branch (v := .int IntTy.i32 1) (b := true)
     · rfl
     · simp [Memory.truthy]
-  have hlocP : ∀ r, r ≠ 50 → r ≠ 51 →
-      u2.locals r = s.locals r := by
+  have hlocP : GuardPres u2 s := ⟨by
     intro r h50 h51
-    simp [u2, u1, Locals.upd, h50, h51]
+    simp [u2, u1, Locals.upd, h50, h51]⟩
   exact ⟨u2, RunsCall.step hc (RunsCall.step hbin
     (RunsCall.stop (rest := []) hbr (by simp))), rfl, hlocP, rfl, rfl⟩
 
@@ -41,7 +40,7 @@ theorem ear_mem_guard_exit (s : State) (rem : Nat)
     (h12 : s.locals 12 = some (.int IntTy.u32 rem)) (hle : rem ≤ 3) :
     ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 0) (.jump 2) sD ∧
       sD.locals 12 = s.locals 12 ∧
-      (∀ r, r ≠ 50 → r ≠ 51 → sD.locals r = s.locals r) ∧
+      (GuardPres sD s) ∧
       sD.mem = s.mem ∧ sD.ro = s.ro := by
   let u1 := { s with locals := s.locals.upd 50 (.int IntTy.u32 3) }
   have hc : StepCall earMemLoopProg s (.const 50 (.int IntTy.u32 3)) .normal u1 :=
@@ -58,10 +57,9 @@ theorem ear_mem_guard_exit (s : State) (rem : Nat)
     apply StepF.branch (v := .int IntTy.i32 0) (b := false)
     · rfl
     · simp [Memory.truthy]
-  have hlocP : ∀ r, r ≠ 50 → r ≠ 51 →
-      u2.locals r = s.locals r := by
+  have hlocP : GuardPres u2 s := ⟨by
     intro r h50 h51
-    simp [u2, u1, Locals.upd, h50, h51]
+    simp [u2, u1, Locals.upd, h50, h51]⟩
   exact ⟨u2, RunsCall.step hc (RunsCall.step hbin
     (RunsCall.stop (rest := []) hbr (by simp))), rfl, hlocP, rfl, rfl⟩
 
