@@ -163,4 +163,22 @@ theorem clip_iterate_rem (decide : Ear → Bool) (e : Ear) (k : Nat)
       rw [ih (Ear.step decide e) hk']
       omega
 
+/-! Clip count: an always-clip decision emits one triangle per iteration,
+so after `k` iterations the count is exactly `k`. With `k = n - 3` and the
+final survivor triangle this gives `n - 2` emitted triangles. -/
+
+def Ear.clipCount (decide : Ear → Bool) (e : Ear) : Nat → Nat
+  | 0 => 0
+  | k + 1 => Ear.clipCount decide (Ear.step decide e) k + (if decide e = true then 1 else 0)
+
+theorem Ear.clipCount_eq (decide : Ear → Bool) (e : Ear) (k : Nat)
+    (hdec : ∀ e, decide e = true) : Ear.clipCount decide e k = k := by
+  induction k generalizing e with
+  | zero => rfl
+  | succ k ih =>
+      simp [Ear.clipCount, hdec e, ih]
+
+theorem ear_triangle_count (n : Nat) (hn : 3 ≤ n) :
+    (n - 3) + 1 = n - 2 := by omega
+
 end Obj.C0
