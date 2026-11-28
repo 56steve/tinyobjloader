@@ -70,7 +70,8 @@ theorem ear_mem_body_step
       sF.locals 12 = some (.int IntTy.u32 (rem - 1)) ∧
       (rem - 1) < rem ∧
       (∃ OF KF NF PF, sF.mem ob = some OF ∧ sF.mem kb = some KF ∧
-        sF.mem nb = some NF ∧ sF.mem pb = some PF) := by
+        sF.mem nb = some NF ∧ sF.mem pb = some PF) ∧
+      (∀ r, r ≠ 12 → r ≠ 32 → sF.locals r = s.locals r) := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
     .int IntTy.u32 rem, .int IntTy.u32 0, .int IntTy.u32 0,
@@ -126,7 +127,7 @@ theorem ear_mem_body_step
     · exact u32_sub_eval rem 1 (rem - 1) (by omega) rfl (by omega)
   have hj0 : StepCall earMemLoopProg u3 (.jump 0) (.jump 0) u3 :=
     StepCall.lift (StepF.jump (target := 0))
-  refine ⟨u3, ?_, ?_, ?_, ?_⟩
+  refine ⟨u3, ?_, ?_, ?_, ?_, ?_⟩
   · exact RunsCall.step hcall (RunsCall.step hc32
       (RunsCall.step hsub (RunsCall.stop (rest := []) hj0 (by simp))))
   · rfl
@@ -135,5 +136,7 @@ theorem ear_mem_body_step
       by simpa [u3, u2, u1] using hKf,
       by simpa [u3, u2, u1] using hNf,
       by simpa [u3, u2, u1] using hPf⟩
+  · intro r h12' h32'
+    simp [u3, u2, u1, Locals.upd, h12', h32']
 
 end Obj.C0
