@@ -61,6 +61,7 @@ import Obj.C0.EarLoopCore
 import Obj.C0.Run2dDispatch
 import Obj.C0.Run2dFull
 import Obj.C0.PolyDispatch
+import Obj.C0.PolyTop
 import Obj.C0.EarDecision
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
