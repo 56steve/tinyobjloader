@@ -69,6 +69,7 @@ import Obj.C0.N4Callable
 import Obj.C0.PolyN4Wire
 import Obj.C0.EarMemStep
 import Obj.C0.EarMemFinish
+import Obj.C0.EarMemGuard
 import Obj.C0.EarDecision
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
