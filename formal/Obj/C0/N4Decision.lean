@@ -357,4 +357,15 @@ theorem d02_call_summary (s : State) (dst : Reg) (o1 o2 eps : Nat)
     (s' := u10) hargs hf rfl hrun
   simpa [frame, hid, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd] using hstep
 
+/-! `d13` is the same decision applied to `(o123, o130, eps)`. -/
+
+theorem d13_call_summary (s : State) (dst : Reg) (o1 o2 eps : Nat)
+    (h0 : s.locals 0 = some (.f64 o1))
+    (h1 : s.locals 1 = some (.f64 o2))
+    (h2 : s.locals 2 = some (.f64 eps))
+    (hro : s.ro = false) :
+    StepCall d02Prog s (.call (some dst) fid_d02 #[0, 1, 2]) .normal
+      { s with locals := s.locals.upd dst (.int IntTy.i32 (convexDecision o1 o2 eps)) } :=
+  d02_call_summary s dst o1 o2 eps h0 h1 h2 hro
+
 end Obj.C0
