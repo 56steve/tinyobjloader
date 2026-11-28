@@ -49,7 +49,7 @@ theorem run2d_refines
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
       (b = 1 → sF.mem ob = some (fanFold O oo (n - 2)) ∧
                sF.mem kb = some (kFold K ko (n - 2))) ∧
-      (b = 2 → sF.mem ob ≠ none ∧ sF.mem kb ≠ none) := by
+      (b = 2 → sF.mem ob ≠ none ∧ sF.mem kb ≠ none) ∧ (b = 1 ∨ b = 2) := by
   let v := Nat.land flags mask
   by_cases hv0 : v = 0
   · -- dispatch to label 2
@@ -107,7 +107,7 @@ theorem run2d_refines
       unfold run2dTopFunc
       exact BlockRunsCall.jump hdis
         (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
-    refine ⟨{ u3 with mem := sEframe.mem }, 2, hrun, ?_, ?_⟩
+    refine ⟨{ u3 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl⟩
     · intro hb; omega
     · intro hb; exact ⟨by simp [hmemE, frame, u3, u2, u1, hO],
         by simp [hmemE, frame, u3, u2, u1, hK]⟩
@@ -169,7 +169,7 @@ theorem run2d_refines
       unfold run2dTopFunc
       exact BlockRunsCall.jump hdis
         (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
-    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_⟩
+    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, Or.inl rfl⟩
     · intro hb
       exact ⟨by simpa using hOF, by simpa using hKF⟩
     · intro hb; omega
