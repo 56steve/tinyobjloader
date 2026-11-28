@@ -60,7 +60,7 @@ theorem ear_mem_body_step
     (hb0 : oo + emitI k * 4 + 4 ≤ O.length)
     (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
     (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
-    (hbk : ko + 4 ≤ K.length)
+    (hbk : ko + 4 ≤ K.length) (hk1lt : emitKN k < 2 ^ 32)
     (hnidx : no + prev * 4 + 4 ≤ N.length)
     (hpidx : po + next * 4 + 4 ≤ P.length)
     (hrem : 3 < rem) (hrem32 : rem < 2 ^ 32)
@@ -73,7 +73,9 @@ theorem ear_mem_body_step
       (∃ OF KF NF PF, sF.mem ob = some OF ∧ sF.mem kb = some KF ∧
         sF.mem nb = some NF ∧ sF.mem pb = some PF ∧
         ((sF.mem ob).getD ([] : Block)).length = O.length ∧
-        ((sF.mem kb).getD ([] : Block)).length = K.length) ∧
+        ((sF.mem kb).getD ([] : Block)).length = K.length ∧
+      Memory.load sF.mem (.int IntTy.u32) (.ptr kb ko) =
+        .ok (.int IntTy.u32 (emitKN k))) ∧
       (∀ r, r ≠ 12 → r ≠ 32 → sF.locals r = s.locals r) := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
@@ -142,7 +144,20 @@ theorem ear_mem_body_step
       by rw [show u3.mem ob = sB.mem ob by rfl, hOf]
          apply splice3_length <;> simp [encodeLE_length, hb0, hb1, hb2],
       by rw [show u3.mem kb = sB.mem kb by rfl, hKf]
-         simpa [encodeLE_length] using splice_length K ko (encodeLE 4 (emitKN k)) hbk⟩
+         simpa [encodeLE_length] using splice_length K ko (encodeLE 4 (emitKN k)) hbk,
+      by
+        have hcell : Cell (splice K ko (encodeLE 4 (emitKN k))) ko 4 (emitKN k) := by
+          refine ⟨?_, ?_, hk1lt⟩
+          · rw [splice_length _ _ _ hbk]; exact hbk
+          · simpa [encodeLE_length] using splice_inside K ko (encodeLE 4 (emitKN k)) hbk
+        have hrb : readBytes u3.mem kb ko IntTy.u32.bytes =
+            .ok (encodeLE IntTy.u32.bytes (emitKN k)) := by
+          simpa [u3, u2, u1] using readBytes_cell u1.mem kb ko IntTy.u32.bytes
+            (emitKN k) (splice K ko (encodeLE 4 (emitKN k)))
+            (by simpa [u1] using hKf) (by simpa [IntTy.u32, IntTy.bytes] using hcell)
+        rw [Memory.load, hrb]
+        simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
+        simpa using hk1lt⟩
   · intro r h12' h32'
     simp [u3, u2, u1, Locals.upd, h12', h32']
 
