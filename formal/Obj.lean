@@ -41,6 +41,7 @@ import Obj.C0.FallbackWrite
 import Obj.C0.PolyCore3
 import Obj.C0.PolyCore4
 import Obj.C0.PolyCore4Proof
+import Obj.C0.Run2d
 import Obj.C0.NormalGiven
 import Obj.C0.Newell
 import Obj.C0.NormalSelect
