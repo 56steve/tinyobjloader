@@ -1,4 +1,4 @@
-import Obj.C0.EarMemStep
+import Obj.C0.Run2dLoop
 namespace Obj.C0
 theorem splice3_length (blk : Block) (o1 o2 o3 : Nat) (b1 b2 b3 : Block)
     (h1 : o1 + b1.length ≤ blk.length)

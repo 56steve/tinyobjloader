@@ -12,12 +12,13 @@ and emit the final triangle. All steps are lifts or the already-proved emit
 call, so no function conversion is needed. -/
 
 theorem ear_mem_finish_step
-    (s : State) (ob oo kb ko nb no : Nat) (O K N : Block) (k a b c : Nat)
+    (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block) (k a b c : Nat)
     (h0 : s.locals 0 = some (.ptr ob oo))
     (h1 : s.locals 1 = some (.ptr kb ko))
     (h2 : s.locals 2 = some (.ptr nb no))
     (h15 : s.locals 15 = some (.int IntTy.u32 a))
     (hO : s.mem ob = some O) (hK : s.mem kb = some K) (hN : s.mem nb = some N)
+    (hP : s.mem pb = some P)
     (hcellB : Cell N (no + a * 4) 4 b)
     (hcellC : Cell N (no + b * 4) 4 c)
     (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
@@ -25,14 +26,18 @@ theorem ear_mem_finish_step
     (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
     (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
     (hbk : ko + 4 ≤ K.length)
-    (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneKN : kb ≠ nb)
+    (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
+    (hneKN : kb ≠ nb) (hneKP : kb ≠ pb)
     (hro : s.ro = false) :
     ∃ sF, BlockRunsCall earMemLoopProg s earMemLoopFunc 2 (.ret none) sF ∧
       sF.mem ob = some (let O1 := splice O (oo + emitI k * 4) (encodeLE 4 a);
         let O2 := splice O1 (oo + emitI1 k * 4) (encodeLE 4 b);
         splice O2 (oo + emitI2 k * 4) (encodeLE 4 c)) ∧
       sF.mem kb = some (splice K ko (encodeLE 4 (emitKN k))) ∧
-      sF.mem nb = some N := by
+      sF.mem nb = some N ∧ sF.mem pb = some P ∧
+      ((sF.mem ob).getD ([] : Block)).length = O.length ∧
+      ((sF.mem kb).getD ([] : Block)).length = K.length ∧
+      ((sF.mem nb).getD ([] : Block)).length = N.length := by
   -- mov 20 15
   let u1 := { s with locals := s.locals.upd 20 (.int IntTy.u32 a) }
   have hmov : StepCall earMemLoopProg s (.mov 20 15) .normal u1 := by
@@ -122,10 +127,19 @@ theorem ear_mem_finish_step
     exact BlockRunsCall.ret (RunsCall.step hmov <| RunsCall.step hidxA <|
       RunsCall.step hldB <| RunsCall.step hidxB <| RunsCall.step hldC <|
       RunsCall.step hEmit2 (RunsCall.stop hret (by simp)))
-  refine ⟨w1, hrun, ?_, ?_, ?_⟩
+  refine ⟨w1, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa [u5, u4, u3, u2, u1, hneON, hneKN] using hO3
   · simpa [u5, u4, u3, u2, u1, hK1]
   · have hwN : w1.mem nb = s.mem nb := hother nb (Ne.symm hneON) (Ne.symm hneKN)
     simpa [hwN] using hN
+  · have hwP : w1.mem pb = s.mem pb := hother pb (Ne.symm hneOP) (Ne.symm hneKP)
+    simpa [hwP] using hP
+  · rw [hO3]
+    apply splice3_length <;> simp [encodeLE_length, hb0, hb1, hb2]
+  · rw [hK1]
+    simpa [encodeLE_length] using splice_length K ko (encodeLE 4 (emitKN k)) hbk
+  · have hwN : w1.mem nb = s.mem nb := hother nb (Ne.symm hneON) (Ne.symm hneKN)
+    rw [hwN, hN]
+    rfl
 
 end Obj.C0

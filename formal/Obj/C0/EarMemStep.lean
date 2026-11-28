@@ -1,3 +1,4 @@
+import Obj.C0.SpliceLen
 import Obj.C0.EarOneIter
 import Obj.C0.EarFinish
 
@@ -70,7 +71,9 @@ theorem ear_mem_body_step
       sF.locals 12 = some (.int IntTy.u32 (rem - 1)) ∧
       (rem - 1) < rem ∧
       (∃ OF KF NF PF, sF.mem ob = some OF ∧ sF.mem kb = some KF ∧
-        sF.mem nb = some NF ∧ sF.mem pb = some PF) ∧
+        sF.mem nb = some NF ∧ sF.mem pb = some PF ∧
+        ((sF.mem ob).getD ([] : Block)).length = O.length ∧
+        ((sF.mem kb).getD ([] : Block)).length = K.length) ∧
       (∀ r, r ≠ 12 → r ≠ 32 → sF.locals r = s.locals r) := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
@@ -135,7 +138,11 @@ theorem ear_mem_body_step
   · exact ⟨_, _, _, _, by simpa [u3, u2, u1] using hOf,
       by simpa [u3, u2, u1] using hKf,
       by simpa [u3, u2, u1] using hNf,
-      by simpa [u3, u2, u1] using hPf⟩
+      by simpa [u3, u2, u1] using hPf,
+      by rw [show u3.mem ob = sB.mem ob by rfl, hOf]
+         apply splice3_length <;> simp [encodeLE_length, hb0, hb1, hb2],
+      by rw [show u3.mem kb = sB.mem kb by rfl, hKf]
+         simpa [encodeLE_length] using splice_length K ko (encodeLE 4 (emitKN k)) hbk⟩
   · intro r h12' h32'
     simp [u3, u2, u1, Locals.upd, h12', h32']
 
