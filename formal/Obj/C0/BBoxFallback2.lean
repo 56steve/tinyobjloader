@@ -36,11 +36,44 @@ def bboxRefFunc : Func where
     [.ret (some 2)].toArray
   ]
 
-def bboxProg2 : Prog := prog ++
-  #[bboxSpanFunc, bboxLtFunc, bboxRefFunc]
 def fid_span : Nat := prog.size
 def fid_lt : Nat := prog.size + 1
 def fid_ref : Nat := prog.size + 2
+def fid_drop : Nat := prog.size + 3
+
+/-!
+Drop-axis selection. Params: span0 (reg 0), span1 (reg 1), span2 (reg 2).
+Registers: 3 = drop, 4/5/6 = temporaries. Mirrors the C:
+  int drop = 0;
+  if (span1 < span0) drop = 1;
+  if (span2 < (drop == 0 ? span0 : (drop == 1 ? span1 : span2))) drop = 2;
+-/
+def bboxDropFunc : Func where
+  params := #[0, 1, 2]
+  entry := 0
+  blocks := #[
+    [.const 3 (.int IntTy.u32 0), .call (some 4) fid_lt #[1, 0],
+     .branch 4 1 2].toArray,
+    [.const 3 (.int IntTy.u32 1), .jump 2].toArray,
+    [.call (some 5) fid_ref #[3, 0, 1],
+     .call (some 6) fid_lt #[2, 5],
+     .branch 6 3 4].toArray,
+    [.const 3 (.int IntTy.u32 2), .jump 4].toArray,
+    [.ret (some 3)].toArray
+  ]
+
+def bboxProg2 : Prog := prog ++
+  #[bboxSpanFunc, bboxLtFunc, bboxRefFunc, bboxDropFunc]
+
+theorem bboxDropFunc_eq0 : bboxDropFunc.block 0 =
+    [.const 3 (.int IntTy.u32 0), .call (some 4) fid_lt #[1, 0], .branch 4 1 2] := rfl
+theorem bboxDropFunc_eq1 : bboxDropFunc.block 1 =
+    [.const 3 (.int IntTy.u32 1), .jump 2] := rfl
+theorem bboxDropFunc_eq2 : bboxDropFunc.block 2 =
+    [.call (some 5) fid_ref #[3, 0, 1], .call (some 6) fid_lt #[2, 5], .branch 6 3 4] := rfl
+theorem bboxDropFunc_eq3 : bboxDropFunc.block 3 =
+    [.const 3 (.int IntTy.u32 2), .jump 4] := rfl
+theorem bboxDropFunc_eq4 : bboxDropFunc.block 4 = [.ret (some 3)] := rfl
 
 theorem span_call_summary (s : State) (dst mxreg mnreg : Reg) (mx mn : Nat)
     (hmx : s.locals mxreg = some (.f64 mx))
@@ -205,4 +238,221 @@ theorem ref_call_summary (s : State) (dst dreg s0reg s1reg : Reg) (d s0 s1 : Nat
       (by simp [readArgs, vs, hd, hs0, hs1]) (by simp [bboxProg2, fid_ref, Prog.getFunc]) rfl
       (BlockRuns.toCall hrun)
     simpa [frame, vs, hd0] using hstep
+
+/-! Drop-axis value: which axis has the smallest extent. -/
+def bboxDrop (s0 s1 s2 : Nat) : Nat :=
+  let d1 := if Float.lt (Memory.f64Of s1) (Memory.f64Of s0) = true then 1 else 0
+  if Float.lt (Memory.f64Of s2)
+       (Memory.f64Of (if d1 = 0 then s0 else s1)) = true then 2 else d1
+
+theorem drop_call_summary (s : State) (dst s0reg s1reg s2reg : Reg) (s0 s1 s2 : Nat)
+    (hs0 : s.locals s0reg = some (.f64 s0))
+    (hs1 : s.locals s1reg = some (.f64 s1))
+    (hs2 : s.locals s2reg = some (.f64 s2)) :
+    StepCall bboxProg2 s (.call (some dst) fid_drop #[s0reg, s1reg, s2reg]) .normal
+      { s with locals := s.locals.upd dst (.int IntTy.u32 (bboxDrop s0 s1 s2)) } := by
+  let vs : Array Val := #[.f64 s0, .f64 s1, .f64 s2]
+  let frame : State := ⟨frameLocals bboxDropFunc.params vs, s.mem, s.ro⟩
+  have h0 : frame.locals 0 = some (.f64 s0) := by
+    simp [frame, vs, bboxDropFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have h1 : frame.locals 1 = some (.f64 s1) := by
+    simp [frame, vs, bboxDropFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have h2 : frame.locals 2 = some (.f64 s2) := by
+    simp [frame, vs, bboxDropFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  by_cases hlt1 : Float.lt (Memory.f64Of s1) (Memory.f64Of s0) = true
+  · -- drop = 1 after the first test
+    let c1 : State := { frame with locals := frame.locals.upd 3 (.int IntTy.u32 0) }
+    have hc3 : StepCall bboxProg2 frame (.const 3 (.int IntTy.u32 0)) .normal c1 :=
+      StepCall.lift StepF.const
+    have hltcall := lt_call_summary c1 4 1 0 s1 s0
+      (by simpa [c1, Locals.upd] using h1) (by simpa [c1, Locals.upd] using h0)
+    let c2 : State := { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 1) }
+    have hltcall' : StepCall bboxProg2 c1 (.call (some 4) fid_lt #[1, 0]) .normal c2 := by
+      simpa [c2, hlt1] using hltcall
+    have hbr : StepCall bboxProg2 c2 (.branch 4 1 2) (.jump 1) c2 := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+      · simp [c2, c1, Locals.upd]
+      · simp [Memory.truthy]
+    have hb0 : RunsCall bboxProg2 frame (bboxDropFunc.block 0) (.jump 1) c2 := by
+      rw [bboxDropFunc_eq0]
+      exact RunsCall.step hc3 (RunsCall.step hltcall' (RunsCall.stop hbr (by simp)))
+    -- block 1: drop = 1, jump 2
+    let c3 : State := { c2 with locals := c2.locals.upd 3 (.int IntTy.u32 1) }
+    have hc3b : StepCall bboxProg2 c2 (.const 3 (.int IntTy.u32 1)) .normal c3 :=
+      StepCall.lift StepF.const
+    have hj2 : StepCall bboxProg2 c3 (.jump 2) (.jump 2) c3 :=
+      StepCall.lift (StepF.jump (target := 2))
+    have hb1 : RunsCall bboxProg2 c2 (bboxDropFunc.block 1) (.jump 2) c3 := by
+      rw [bboxDropFunc_eq1]
+      exact RunsCall.step hc3b (RunsCall.stop hj2 (by simp))
+    -- block 2 with drop = 1: ref = s1
+    have href := ref_call_summary c3 5 3 0 1 1 s0 s1
+      (by simp [c3, c2, c1, Locals.upd]) (by simpa [c3, c2, c1, Locals.upd] using h0)
+      (by simpa [c3, c2, c1, Locals.upd] using h1)
+    let c4 : State := { c3 with locals := c3.locals.upd 5 (.f64 s1) }
+    have href' : StepCall bboxProg2 c3 (.call (some 5) fid_ref #[3, 0, 1]) .normal c4 := by
+      simpa [c4] using href
+    have hlt2call := lt_call_summary c4 6 2 5 s2 s1
+      (by simpa [c4, c3, c2, c1, Locals.upd] using h2) (by simp [c4, c3, c2, c1, Locals.upd])
+    by_cases hlt2 : Float.lt (Memory.f64Of s2) (Memory.f64Of s1) = true
+    · let c5 : State := { c4 with locals := c4.locals.upd 6 (.int IntTy.i32 1) }
+      have hlt2' : StepCall bboxProg2 c4 (.call (some 6) fid_lt #[2, 5]) .normal c5 := by
+        simpa [c5, hlt2] using hlt2call
+      have hbr2 : StepCall bboxProg2 c5 (.branch 6 3 4) (.jump 3) c5 := by
+        apply StepCall.lift
+        apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+        · simp [c5, c4, c3, c2, c1, Locals.upd]
+        · simp [Memory.truthy]
+      have hb2 : RunsCall bboxProg2 c3 (bboxDropFunc.block 2) (.jump 3) c5 := by
+        rw [bboxDropFunc_eq2]
+        exact RunsCall.step href' (RunsCall.step hlt2' (RunsCall.stop hbr2 (by simp)))
+      let c6 : State := { c5 with locals := c5.locals.upd 3 (.int IntTy.u32 2) }
+      have hc3c : StepCall bboxProg2 c5 (.const 3 (.int IntTy.u32 2)) .normal c6 :=
+        StepCall.lift StepF.const
+      have hj4 : StepCall bboxProg2 c6 (.jump 4) (.jump 4) c6 :=
+        StepCall.lift (StepF.jump (target := 4))
+      have hb3 : RunsCall bboxProg2 c5 (bboxDropFunc.block 3) (.jump 4) c6 := by
+        rw [bboxDropFunc_eq3]
+        exact RunsCall.step hc3c (RunsCall.stop hj4 (by simp))
+      have hret : StepCall bboxProg2 c6 (.ret (some 3)) (.ret (some (.int IntTy.u32 2))) c6 := by
+        apply StepCall.lift
+        apply StepF.retSome
+        simp [c6, c5, c4, c3, c2, c1, Locals.upd]
+      have hb4 : RunsCall bboxProg2 c6 (bboxDropFunc.block 4)
+          (.ret (some (.int IntTy.u32 2))) c6 := by
+        rw [bboxDropFunc_eq4]
+        exact RunsCall.stop hret (by simp)
+      have hrun : BlockRunsCall bboxProg2 frame bboxDropFunc 0
+          (.ret (some (.int IntTy.u32 2))) c6 :=
+        BlockRunsCall.jump hb0 (BlockRunsCall.jump hb1
+          (BlockRunsCall.jump hb2 (BlockRunsCall.jump hb3 (BlockRunsCall.ret hb4))))
+      have hstep := StepCall.callSome (dst := dst) (f := fid_drop)
+        (args := #[s0reg, s1reg, s2reg]) (vs := vs) (fn := bboxDropFunc)
+        (v := .int IntTy.u32 2) (s' := c6)
+        (by simp [readArgs, vs, hs0, hs1, hs2])
+        (by simp [bboxProg2, fid_drop, Prog.getFunc]) rfl hrun
+      simpa [frame, vs, bboxDrop, hlt1, hlt2] using hstep
+    · let c5 : State := { c4 with locals := c4.locals.upd 6 (.int IntTy.i32 0) }
+      have hlt2' : StepCall bboxProg2 c4 (.call (some 6) fid_lt #[2, 5]) .normal c5 := by
+        simpa [c5, hlt2] using hlt2call
+      have hbr2 : StepCall bboxProg2 c5 (.branch 6 3 4) (.jump 4) c5 := by
+        apply StepCall.lift
+        apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+        · simp [c5, c4, c3, c2, c1, Locals.upd]
+        · simp [Memory.truthy]
+      have hb2 : RunsCall bboxProg2 c3 (bboxDropFunc.block 2) (.jump 4) c5 := by
+        rw [bboxDropFunc_eq2]
+        exact RunsCall.step href' (RunsCall.step hlt2' (RunsCall.stop hbr2 (by simp)))
+      have hret : StepCall bboxProg2 c5 (.ret (some 3)) (.ret (some (.int IntTy.u32 1))) c5 := by
+        apply StepCall.lift
+        apply StepF.retSome
+        simp [c5, c4, c3, c2, c1, Locals.upd]
+      have hb4 : RunsCall bboxProg2 c5 (bboxDropFunc.block 4)
+          (.ret (some (.int IntTy.u32 1))) c5 := by
+        rw [bboxDropFunc_eq4]
+        exact RunsCall.stop hret (by simp)
+      have hrun : BlockRunsCall bboxProg2 frame bboxDropFunc 0
+          (.ret (some (.int IntTy.u32 1))) c5 :=
+        BlockRunsCall.jump hb0 (BlockRunsCall.jump hb1
+          (BlockRunsCall.jump hb2 (BlockRunsCall.ret hb4)))
+      have hstep := StepCall.callSome (dst := dst) (f := fid_drop)
+        (args := #[s0reg, s1reg, s2reg]) (vs := vs) (fn := bboxDropFunc)
+        (v := .int IntTy.u32 1) (s' := c5)
+        (by simp [readArgs, vs, hs0, hs1, hs2])
+        (by simp [bboxProg2, fid_drop, Prog.getFunc]) rfl hrun
+      simpa [frame, vs, bboxDrop, hlt1, hlt2] using hstep
+  · -- drop = 0 after the first test
+    let c1 : State := { frame with locals := frame.locals.upd 3 (.int IntTy.u32 0) }
+    have hc3 : StepCall bboxProg2 frame (.const 3 (.int IntTy.u32 0)) .normal c1 :=
+      StepCall.lift StepF.const
+    have hltcall := lt_call_summary c1 4 1 0 s1 s0
+      (by simpa [c1, Locals.upd] using h1) (by simpa [c1, Locals.upd] using h0)
+    let c2 : State := { c1 with locals := c1.locals.upd 4 (.int IntTy.i32 0) }
+    have hltcall' : StepCall bboxProg2 c1 (.call (some 4) fid_lt #[1, 0]) .normal c2 := by
+      simpa [c2, hlt1] using hltcall
+    have hbr : StepCall bboxProg2 c2 (.branch 4 1 2) (.jump 2) c2 := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+      · simp [c2, c1, Locals.upd]
+      · simp [Memory.truthy]
+    have hb0 : RunsCall bboxProg2 frame (bboxDropFunc.block 0) (.jump 2) c2 := by
+      rw [bboxDropFunc_eq0]
+      exact RunsCall.step hc3 (RunsCall.step hltcall' (RunsCall.stop hbr (by simp)))
+    -- block 2 with drop = 0: ref = s0
+    have href := ref_call_summary c2 5 3 0 1 0 s0 s1
+      (by simp [c2, c1, Locals.upd]) (by simpa [c2, c1, Locals.upd] using h0)
+      (by simpa [c2, c1, Locals.upd] using h1)
+    let c4 : State := { c2 with locals := c2.locals.upd 5 (.f64 s0) }
+    have href' : StepCall bboxProg2 c2 (.call (some 5) fid_ref #[3, 0, 1]) .normal c4 := by
+      simpa [c4] using href
+    have hlt2call := lt_call_summary c4 6 2 5 s2 s0
+      (by simpa [c4, c2, c1, Locals.upd] using h2) (by simp [c4, c2, c1, Locals.upd])
+    by_cases hlt2 : Float.lt (Memory.f64Of s2) (Memory.f64Of s0) = true
+    · let c5 : State := { c4 with locals := c4.locals.upd 6 (.int IntTy.i32 1) }
+      have hlt2' : StepCall bboxProg2 c4 (.call (some 6) fid_lt #[2, 5]) .normal c5 := by
+        simpa [c5, hlt2] using hlt2call
+      have hbr2 : StepCall bboxProg2 c5 (.branch 6 3 4) (.jump 3) c5 := by
+        apply StepCall.lift
+        apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+        · simp [c5, c4, c2, c1, Locals.upd]
+        · simp [Memory.truthy]
+      have hb2 : RunsCall bboxProg2 c2 (bboxDropFunc.block 2) (.jump 3) c5 := by
+        rw [bboxDropFunc_eq2]
+        exact RunsCall.step href' (RunsCall.step hlt2' (RunsCall.stop hbr2 (by simp)))
+      let c6 : State := { c5 with locals := c5.locals.upd 3 (.int IntTy.u32 2) }
+      have hc3c : StepCall bboxProg2 c5 (.const 3 (.int IntTy.u32 2)) .normal c6 :=
+        StepCall.lift StepF.const
+      have hj4 : StepCall bboxProg2 c6 (.jump 4) (.jump 4) c6 :=
+        StepCall.lift (StepF.jump (target := 4))
+      have hb3 : RunsCall bboxProg2 c5 (bboxDropFunc.block 3) (.jump 4) c6 := by
+        rw [bboxDropFunc_eq3]
+        exact RunsCall.step hc3c (RunsCall.stop hj4 (by simp))
+      have hret : StepCall bboxProg2 c6 (.ret (some 3)) (.ret (some (.int IntTy.u32 2))) c6 := by
+        apply StepCall.lift
+        apply StepF.retSome
+        simp [c6, c5, c4, c2, c1, Locals.upd]
+      have hb4 : RunsCall bboxProg2 c6 (bboxDropFunc.block 4)
+          (.ret (some (.int IntTy.u32 2))) c6 := by
+        rw [bboxDropFunc_eq4]
+        exact RunsCall.stop hret (by simp)
+      have hrun : BlockRunsCall bboxProg2 frame bboxDropFunc 0
+          (.ret (some (.int IntTy.u32 2))) c6 :=
+        BlockRunsCall.jump hb0
+          (BlockRunsCall.jump hb2 (BlockRunsCall.jump hb3 (BlockRunsCall.ret hb4)))
+      have hstep := StepCall.callSome (dst := dst) (f := fid_drop)
+        (args := #[s0reg, s1reg, s2reg]) (vs := vs) (fn := bboxDropFunc)
+        (v := .int IntTy.u32 2) (s' := c6)
+        (by simp [readArgs, vs, hs0, hs1, hs2])
+        (by simp [bboxProg2, fid_drop, Prog.getFunc]) rfl hrun
+      simpa [frame, vs, bboxDrop, hlt1, hlt2] using hstep
+    · let c5 : State := { c4 with locals := c4.locals.upd 6 (.int IntTy.i32 0) }
+      have hlt2' : StepCall bboxProg2 c4 (.call (some 6) fid_lt #[2, 5]) .normal c5 := by
+        simpa [c5, hlt2] using hlt2call
+      have hbr2 : StepCall bboxProg2 c5 (.branch 6 3 4) (.jump 4) c5 := by
+        apply StepCall.lift
+        apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+        · simp [c5, c4, c2, c1, Locals.upd]
+        · simp [Memory.truthy]
+      have hb2 : RunsCall bboxProg2 c2 (bboxDropFunc.block 2) (.jump 4) c5 := by
+        rw [bboxDropFunc_eq2]
+        exact RunsCall.step href' (RunsCall.step hlt2' (RunsCall.stop hbr2 (by simp)))
+      have hret : StepCall bboxProg2 c5 (.ret (some 3)) (.ret (some (.int IntTy.u32 0))) c5 := by
+        apply StepCall.lift
+        apply StepF.retSome
+        simp [c5, c4, c2, c1, Locals.upd]
+      have hb4 : RunsCall bboxProg2 c5 (bboxDropFunc.block 4)
+          (.ret (some (.int IntTy.u32 0))) c5 := by
+        rw [bboxDropFunc_eq4]
+        exact RunsCall.stop hret (by simp)
+      have hrun : BlockRunsCall bboxProg2 frame bboxDropFunc 0
+          (.ret (some (.int IntTy.u32 0))) c5 :=
+        BlockRunsCall.jump hb0
+          (BlockRunsCall.jump hb2 (BlockRunsCall.ret hb4))
+      have hstep := StepCall.callSome (dst := dst) (f := fid_drop)
+        (args := #[s0reg, s1reg, s2reg]) (vs := vs) (fn := bboxDropFunc)
+        (v := .int IntTy.u32 0) (s' := c5)
+        (by simp [readArgs, vs, hs0, hs1, hs2])
+        (by simp [bboxProg2, fid_drop, Prog.getFunc]) rfl hrun
+      simpa [frame, vs, bboxDrop, hlt1, hlt2] using hstep
 end Obj.C0
