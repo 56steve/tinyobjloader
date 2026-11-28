@@ -234,4 +234,15 @@ theorem n4_split_result_eq (d02 d13 tie : Nat)
   all_goals subst_vars
   all_goals decide
 
+theorem n4_split_result_parts (d02 d13 tie : Nat)
+    (hd0 : d02 = 0 ∨ d02 = 1) (hd1 : d13 = 0 ∨ d13 = 1)
+    (ht : tie = 0 ∨ tie = 1) :
+    n4SplitResult d02 d13 tie % 2 = splitStatus d02 d13 tie ∧
+    n4SplitResult d02 d13 tie / 2 = degStatus d02 d13 := by
+  rcases hd0 with h02 | h02
+  all_goals rcases hd1 with h13 | h13
+  all_goals rcases ht with ht | ht
+  all_goals subst_vars
+  all_goals decide
+
 end Obj.C0
