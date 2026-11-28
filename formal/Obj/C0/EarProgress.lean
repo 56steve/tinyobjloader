@@ -149,4 +149,18 @@ theorem clip_loop_exact_bound (decide : Ear → Bool) (e : Ear)
         · omega
         · simpa [Ear.iterate_succ] using hkrem
 
+theorem clip_iterate_rem (decide : Ear → Bool) (e : Ear) (k : Nat)
+    (hdec : ∀ e, decide e = true) (hk : k ≤ e.rem - 3) :
+    (Ear.iterate decide k e).rem = e.rem - k := by
+  induction k generalizing e with
+  | zero => rfl
+  | succ k ih =>
+      have hgt : 3 < e.rem := by omega
+      have hsteprem : (Ear.step decide e).rem = e.rem - 1 := by
+        simp [Ear.step, Nat.not_le.mpr hgt, hdec e, Ear.clip]
+      have hk' : k ≤ (Ear.step decide e).rem - 3 := by omega
+      rw [Ear.iterate_succ]
+      rw [ih (Ear.step decide e) hk']
+      omega
+
 end Obj.C0
