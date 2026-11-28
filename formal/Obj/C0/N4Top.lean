@@ -20,7 +20,8 @@ def fid_bridge_top : Nat := n4BridgeProg.size + 1
 def fid_diagTie_top : Nat := n4BridgeProg.size + 2
 
 def n4TopFunc : Func where
-  params := #[0, 1, 2]
+  params := #[0, 1, 2, 10, 11, 12, 13, 14, 15, 16, 17, 30,
+    40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
   entry := 0
   blocks := #[
     [.call (some 60) fid_orient_top #[10, 11, 12, 13, 14, 15],
