@@ -65,6 +65,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/N4Decision.lean` | `gt`, branch-free combine, and `d02` decision call summaries |
 | `Obj/C0/N4Split.lean` | n==4 split/status decision with corrected arithmetic |
 | `Obj/C0/N4Bridge.lean` | n==4 packed split/status bridge into emit core |
+| `Obj/C0/N4Top.lean` | top-level n==4 four-orient2d computation prefix |
 | `Obj/C0/DiagTie.lean` | n==4 diagonal-length tiebreak (`s02`/`s13`) computation |
 | `Obj/C0/Weaken.lean` | program-extension weakening for `StepCall`/`RunsCall`/`BlockRunsCall` |
 | `Obj/C0/FallbackLoop.lean` | full fallback `p2d` fill loop over `k = 0..n-1` |
