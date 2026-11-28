@@ -59,6 +59,7 @@ import Obj.C0.EarFinish
 import Obj.C0.EarOneIter
 import Obj.C0.EarLoopCore
 import Obj.C0.Run2dDispatch
+import Obj.C0.Run2dFull
 import Obj.C0.EarDecision
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
