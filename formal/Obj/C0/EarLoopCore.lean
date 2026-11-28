@@ -34,7 +34,7 @@ def earCoreFunc : Func where
     [.ret none].toArray
   ]
 
-def earCoreProg : Prog := prog ++ #[earCoreFunc]
+def earCoreProg : Prog := prog ++ #[fanStepFunc, earCoreFunc]
 def fid_earCore : Nat := prog.size
 
 theorem ear_core_loop
