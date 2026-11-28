@@ -58,6 +58,7 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 | `Obj/C0/Run2d.lean` | run2d fan-path emit step refinement |
 | `Obj/C0/Orient2d.lean` | full `tobj_orient2d` block and call-summary refinement |
 | `Obj/C0/Run2dLoop.lean` | full run2d fan loop with `fanFold`/`kFold` invariants |
+| `Obj/C0/Scale2d.lean` | `fmax` helper and full six-value `scale2d` (n=3) call summary |
 | `Obj/C0/Weaken.lean` | program-extension weakening for `StepCall`/`RunsCall`/`BlockRunsCall` |
 | `Obj/C0/FallbackLoop.lean` | full fallback `p2d` fill loop over `k = 0..n-1` |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
