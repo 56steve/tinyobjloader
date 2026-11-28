@@ -796,6 +796,9 @@ inductive NewellLoop (P : Block) (pb po n : Nat) :
 theorem newell_loop_sound {P : Block} {pb po n k nx ny nz : Nat} {s : State}
     (h : NewellLoop P pb po n k nx ny nz s) :
     ∃ sF : State, BlockRunsCall prog s newellLoopFunc 1 (.ret none) sF ∧
+      sF.locals 4 = some (.f64 (newellFoldX P po n n 0)) ∧
+      sF.locals 5 = some (.f64 (newellFoldY P po n n 0)) ∧
+      sF.locals 6 = some (.f64 (newellFoldZ P po n n 0)) ∧
       sF.mem = s.mem := by
   induction h with
   | @done k nx ny nz s h1 h3 h4 h5 h6 hk hinvx hinvy hinvz =>
@@ -825,11 +828,14 @@ theorem newell_loop_sound {P : Block} {pb po n k nx ny nz : Nat} {s : State}
       refine ⟨u1, BlockRunsCall.jump (s := s) (l := 1) (l' := 3) (s' := u1)
         hrun1b
         (BlockRunsCall.ret (s := u1) (l := 3)
-          (by simpa [newellExitList_eq.symm] using hrun3)), ?_⟩
-      simp [u1]
+          (by simpa [newellExitList_eq.symm] using hrun3)), ?_, ?_, ?_, ?_⟩
+      · simpa [u1, Locals.upd, h4, hk, hinvx] using rfl
+      · simpa [u1, Locals.upd, h5, hk, hinvy] using rfl
+      · simpa [u1, Locals.upd, h6, hk, hinvz] using rfl
+      · simp [u1]
   | @step k nx ny nz s sB h0 h1 h3 h4 h5 h6 hP hlen hprod hro hk
       hinvx hinvy hinvz hsB0 hsB1 hsB3 hsB4 hsB5 hsB6 hsBmem hsBro hrunBody next ih =>
-      obtain ⟨sF, hF, hmem⟩ := ih
+      obtain ⟨sF, hF, hloc4, hloc5, hloc6, hmem⟩ := ih
       let uA : State := nwTestState s
       have hlt : StepCall prog s (.bin 7 .lt (some IntTy.u32) 3 1) .normal uA := by
         apply StepCall.lift
@@ -855,7 +861,7 @@ theorem newell_loop_sound {P : Block} {pb po n k nx ny nz : Nat} {s : State}
         hrun1b
         (BlockRunsCall.jump (s := uA) (l := 2) (l' := 1) (s' := sB)
           hrunBodyb
-          hF), ?_⟩
+          hF), hloc4, hloc5, hloc6, ?_⟩
       simpa [hsBmem] using hmem
 
 theorem newell_loop_build (m : Nat) :
@@ -1059,7 +1065,7 @@ theorem newell_loop_build (m : Nat) :
         exact NewellLoop.done h1 h3 (by simpa [hk0] using h4)
           (by simpa [hk0] using h5) (by simpa [hk0] using h6) hk0 rfl rfl rfl
 
-theorem newell_loop_complete (FO : FloatOrder)
+theorem newell_loop_complete
     (s : State) (pb po n : Nat) (P : Block)
     (h0 : s.locals 0 = some (.ptr pb po))
     (h1 : s.locals 1 = some (.int IntTy.u32 n))
@@ -1069,6 +1075,9 @@ theorem newell_loop_complete (FO : FloatOrder)
     (hlen : po + 12 * n ≤ P.length)
     (hro : s.ro = false) :
     ∃ sF : State, BlockRunsCall prog s newellLoopFunc 0 (.ret none) sF ∧
+      sF.locals 4 = some (.f64 (newellFoldX P po n n 0)) ∧
+      sF.locals 5 = some (.f64 (newellFoldY P po n n 0)) ∧
+      sF.locals 6 = some (.f64 (newellFoldZ P po n n 0)) ∧
       sF.mem = s.mem := by
   let s1 : State := { locals := (((s.locals.upd 3 (.int IntTy.u32 0)).upd 4 (.f64 0)).upd 5 (.f64 0)).upd 6 (.f64 0), mem := s.mem, ro := s.ro }
   have hrun0 : RunsCall prog s newellInitList (.jump 1) s1 := by
@@ -1091,11 +1100,11 @@ theorem newell_loop_complete (FO : FloatOrder)
     newell_loop_build (n - 0) 0 n s1 pb po P rfl hn32 hprod
       (by simp [s1, Locals.upd, h0]) (by simp [s1, Locals.upd, h1])
       (by simp [s1, Locals.upd]) (by rfl) (by rfl) (by rfl) hP hlen (by omega) hro
-  obtain ⟨sF, hF, hmem⟩ := newell_loop_sound hloop
+  obtain ⟨sF, hF, hloc4, hloc5, hloc6, hmem⟩ := newell_loop_sound hloop
   have hrun0b : RunsCall prog s (newellLoopFunc.block 0) (.jump 1) s1 := by
     rw [newellInitList_eq]; exact hrun0
   refine ⟨sF, BlockRunsCall.jump (s := s) (l := 0) (l' := 1) (s' := s1)
-    hrun0b hF, ?_⟩
+    hrun0b hF, hloc4, hloc5, hloc6, ?_⟩
   simpa [s1] using hmem
 
 end Obj.C0

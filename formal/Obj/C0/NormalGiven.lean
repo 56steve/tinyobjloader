@@ -1,4 +1,6 @@
-import Obj.C0.ProjectPrefixMax
+
+import Obj.C0.ProjectPrefix
+import Obj.C0.Generated
 
 set_option linter.unusedSimpArgs false
 
@@ -6,6 +8,8 @@ set_option linter.unusedSimpArgs false
 # `NORMAL_GIVEN` branch of the projection normal selection
 -/
 namespace Obj.C0
+
+open Obj.C0.Gen
 
 open Obj.C0.Gen
 
