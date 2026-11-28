@@ -35,6 +35,7 @@ import Obj.C0.CoordMaxLoop
 import Obj.C0.ProjectPrefixMax
 import Obj.C0.NormalGiven
 import Obj.C0.Newell
+import Obj.C0.NormalSelect
 import Obj.EmitFace
 import Obj.Polygon
 import Obj.Tests
