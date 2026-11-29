@@ -440,4 +440,17 @@ theorem ear_mem_body_step_forced
     hbk hk1lt hnidx hcellCur hcellNext hposA hposB hpidx hrem hrem32
     hneOK hneON hneOP hneKN hneKP hneNP hro
 
+
+
+/-! The executed decision register equals the pure `clipDecision` clip bit for
+the degenerate inputs used by the canonical loop. -/
+
+theorem ear_mem_decision_matches_clipDecision (s : State) (hro : s.ro = false)
+    (hclip : (clipDecision 0 0 0 0).1 = 1) :
+    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 3) sD ∧
+      sD.locals 38 = some (.int IntTy.i32 (clipDecision 0 0 0 0).1) := by
+  obtain ⟨sD, hRun, h38, _, _, _⟩ := ear_mem_decision_step s hro
+  refine ⟨sD, hRun, ?_⟩
+  simpa [hclip] using h38
+
 end Obj.C0
