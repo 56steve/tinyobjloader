@@ -68,7 +68,11 @@ provably identical (`earMemLoopFunc_forced_body_eq`). Geometric clip decisions
 0 because the model uses the always-clip path.
 `ear_guard_counter_matches_guardBits` (`EarGuardCounterRun.lean`) connects the
 executed chain's outputs to the pure C guard model `guardBits` /
-`guardOutcome` in `EarGuard.lean`.
+`guardOutcome` in `EarGuard.lean`. `ear_orient2d_call` (`EarMemStep.lean`)
+provides a callable `orient2d` in the canonical program, and
+`EarDecision.lean` connects the pure `clipDecision` bit to `Ear.step`'s
+`decide` predicate. These are the building blocks for wiring the geometric
+decision; the decision block itself is not yet executed.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.
