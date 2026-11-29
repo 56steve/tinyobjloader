@@ -69,7 +69,8 @@ theorem run2d_refines
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
       (b = 1 → sF.mem ob = some (fanFold O oo (n - 2)) ∧
                sF.mem kb = some (kFold K ko (n - 2))) ∧
-      (b = 2 → sF.mem ob ≠ none ∧ sF.mem kb ≠ none) ∧ (b = 1 ∨ b = 2) ∧
+      (b = 2 → sF.mem ob ≠ none ∧ sF.mem kb = some (kFold K ko (n - 2))) ∧
+      (b = 1 ∨ b = 2) ∧
       (b = 2 → (n - 3) + 1 = n - 2) := by
   let v := Nat.land flags mask
   by_cases hv0 : v = 0
@@ -207,7 +208,7 @@ theorem run2d_refines
         rw [hE]
       · have hj1 : (j - 1) + 1 = j := by omega
         rw [← hj1, hkn (j - 1) (by omega)]
-    obtain ⟨sEframe, hEarFrame, OF, KF, NF, PF, hOfE, hKfE, hNfE, hPfE⟩ :=
+    obtain ⟨sEframe, hEarFrame, OF, NF, PF, hOfE, hKfE, hNfE, hPfE⟩ :=
       ear_mem_loop (n - 3) n frame ob oo kb ko nb no pb po O K N P
         1 prev 0 d cc n (by omega)
         hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22
@@ -236,9 +237,13 @@ theorem run2d_refines
         (BlockRunsCall.ret (RunsCall.step hmov20 (RunsCall.step hmov21
           (RunsCall.step hmov22 (RunsCall.step hmov2 (RunsCall.step hmov3
             (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp)))))))))
+    have hKfE' : sEframe.mem kb = some (earKSplice K ko 1 (n - 2)) := by
+      simpa [ear_triangle_count n (by omega)] using hKfE
+    have hKFfinal : sEframe.mem kb = some (kFold K ko (n - 2)) := by
+      simpa [earKSplice_eq_kFold K ko n (n - 2) (by omega) hkn] using hKfE' 
     refine ⟨{ w2 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_⟩
     · intro hb; omega
-    · intro hb; exact ⟨by simpa [hOfE], by simpa [hKfE]⟩
+    · intro hb; exact ⟨by simpa [hOfE], hKFfinal⟩
     · intro hb; exact ear_triangle_count n (by omega)
   · -- dispatch to label 1
     let u1 := { s with locals := s.locals.upd 40 (.int IntTy.u32 v) }

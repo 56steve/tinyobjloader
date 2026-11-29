@@ -6,6 +6,42 @@ set_option linter.unusedVariables false
 namespace Obj.C0
 open Obj.C0.Gen
 
+def kIter (k : Nat) : Nat → Nat
+  | 0 => k
+  | d + 1 => emitKN (kIter k d)
+
+theorem kIter_succ (k d : Nat) : kIter (emitKN k) d = kIter k (d + 1) := by
+  induction d with
+  | zero => rfl
+  | succ d ih => simp [kIter, ih]
+
+def earKSplice (K : Block) (ko k0 : Nat) : Nat → Block
+  | 0 => K
+  | d + 1 => splice (earKSplice K ko k0 d) ko (encodeLE 4 (kIter k0 (d + 1)))
+
+theorem earKSplice_succ (K : Block) (ko k d : Nat) :
+    earKSplice (splice K ko (encodeLE 4 (emitKN k))) ko (emitKN k) d =
+      earKSplice K ko k (d + 1) := by
+  induction d with
+  | zero => simp [earKSplice, kIter]
+  | succ d ih => simp [earKSplice, kIter_succ, ih]
+
+
+
+theorem kIter_one (n d : Nat) (hd : d ≤ n)
+    (hkn : ∀ j ≤ n, emitKN (j + 1) = j + 2) : kIter 1 d = d + 1 := by
+  induction d with
+  | zero => rfl
+  | succ d ih => simp [kIter, ih (by omega), hkn d (by omega)]
+
+theorem earKSplice_eq_kFold (K : Block) (ko n d : Nat) (hd : d ≤ n)
+    (hkn : ∀ j ≤ n, emitKN (j + 1) = j + 2) :
+    earKSplice K ko 1 d = kFold K ko d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+      simp [earKSplice, kFold, ih (by omega), kIter_one n (d + 1) (by omega) hkn]
+
 theorem ear_mem_loop
     (m n : Nat) (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
     (k prev cur b c rem : Nat)
@@ -42,7 +78,8 @@ theorem ear_mem_loop
     (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
     (hro : s.ro = false) :
     ∃ sF, BlockRunsCall earMemLoopProg s earMemLoopFunc 0 (.ret none) sF ∧
-      ∃ OF KF NF PF, sF.mem ob = some OF ∧ sF.mem kb = some KF ∧
+      ∃ OF NF PF, sF.mem ob = some OF ∧
+        sF.mem kb = some (earKSplice K ko k (m + 1)) ∧
         sF.mem nb = some NF ∧ sF.mem pb = some PF := by
   induction m generalizing s O K N P k prev cur b c rem with
   | zero =>
@@ -81,7 +118,8 @@ theorem ear_mem_loop
           (by simpa [hmD] using hload)
           (hb0 k hk) (hb1 k hk) (hb2 k hk) hbk
           hneOK hneON hneOP hneKN hneKP (by simpa [hroD] using hro)
-      exact ⟨sF, BlockRunsCall.jump hG hF, _, _, _, _, hOf, hKf, hNf, hPf⟩
+      exact ⟨sF, BlockRunsCall.jump hG hF, _, _, _, hOf,
+        (by simpa [earKSplice, kIter] using hKf), hNf, hPf⟩
   | succ m ih =>
       have hgt : 3 < rem := by omega
       obtain ⟨sD, hG, hl12, hlocG, hmD, hroD⟩ := ear_mem_guard_continue s rem h12 hgt
@@ -109,7 +147,8 @@ theorem ear_mem_loop
       have hres : EarIterResult sD sB ob oo kb ko nb no pb po O K N P rem k cur b c := hBodySpec.2
       have hl12B : sB.locals 12 = some (.int IntTy.u32 (rem - 1)) := hres.remLocal
       have hloc : LocalPres sB sD := hres.pres
-      obtain ⟨OF, KF, NF, PF, hOF, hKF, hNF, hPF, hOFlRaw, hKFlRaw, hNFlRaw, hPFlRaw, hloadB, hcellAnext, hcellBnext⟩ := hres.blocks
+      let KF : Block := splice K ko (encodeLE 4 (emitKN k))
+      obtain ⟨OF, NF, PF, hOF, hKF, hNF, hPF, hOFlRaw, hKFlRaw, hNFlRaw, hPFlRaw, hloadB, hcellAnext, hcellBnext⟩ := hres.blocks
       have hOFl' : OF.length = O.length := by
         have h := congrArg (fun x : Option Block => (x.getD ([] : Block)).length) hOF
         simpa using h.symm.trans hOFlRaw
@@ -155,8 +194,10 @@ theorem ear_mem_loop
       let sF := Classical.choose hEx
       have hExSpec := Classical.choose_spec hEx
       have hTail := hExSpec.1
-      obtain ⟨OF', KF', NF', PF', hOF', hKF', hNF', hPF'⟩ := hExSpec.2
+      obtain ⟨OF', NF', PF', hOF', hKF', hNF', hPF'⟩ := hExSpec.2
       exact ⟨sF, BlockRunsCall.jump hG (BlockRunsCall.jump hBody hTail),
-        OF', KF', NF', PF', hOF', hKF', hNF', hPF'⟩
+        OF', NF', PF', hOF', (by
+          rw [show sF.mem kb = some (earKSplice KF ko (emitKN k) (m + 1)) from hKF']
+          simp [KF, earKSplice_succ]), hNF', hPF'⟩
 
 end Obj.C0

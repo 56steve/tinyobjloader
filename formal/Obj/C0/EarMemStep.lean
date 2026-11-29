@@ -45,7 +45,8 @@ structure EarIterResult (s sf : State) (ob oo kb ko nb no pb po : Nat)
     (O K N P : Block) (rem k cur b c : Nat) : Prop where
   remLocal : sf.locals 12 = some (.int IntTy.u32 (rem - 1))
   progress : (rem - 1) < rem
-  blocks : ∃ OF KF NF PF, sf.mem ob = some OF ∧ sf.mem kb = some KF ∧
+  blocks : ∃ OF NF PF, sf.mem ob = some OF ∧
+    sf.mem kb = some (splice K ko (encodeLE 4 (emitKN k))) ∧
     sf.mem nb = some NF ∧ sf.mem pb = some PF ∧
     ((sf.mem ob).getD ([] : Block)).length = O.length ∧
     ((sf.mem kb).getD ([] : Block)).length = K.length ∧
@@ -145,7 +146,7 @@ theorem ear_mem_body_step
   · exact RunsCall.step hcall (RunsCall.step hc32
       (RunsCall.step hsub (RunsCall.stop (rest := []) hj0 (by simp))))
   · refine ⟨rfl, Nat.sub_lt (by omega) (by decide), ?_, ?_, ?_⟩
-    · exact ⟨_, _, _, _, by simpa [u3, u2, u1] using hOf,
+    · exact ⟨_, _, _, by simpa [u3, u2, u1] using hOf,
         by simpa [u3, u2, u1] using hKf,
         by simpa [u3, u2, u1] using hNf,
         by simpa [u3, u2, u1] using hPf,
