@@ -44,7 +44,20 @@ def earMemLoopFunc : Func where
      .const 50 (.int IntTy.u32 3),
      .bin 51 .gt (some IntTy.u32) 12 50,
      .branch 51 1 2].toArray,
-    [.branch 38 3 4].toArray,
+    [.const 65 (.f64 0),
+     .const 66 (.f64 0),
+     .const 67 (.f64 0),
+     .const 68 (.int IntTy.i32 0),
+     .call (some 70) 9 #[65],
+     .fbin 71 .mul .f64 66 65,
+     .fbin 72 .le .f64 70 67,
+     .fbin 73 .gt .f64 71 67,
+     .const 74 (.int IntTy.i32 1),
+     .bin 75 .sub (some IntTy.i32) 74 68,
+     .bin 76 .band (some IntTy.i32) 73 75,
+     .bin 77 .bor (some IntTy.i32) 72 76,
+     .mov 38 77,
+     .branch 38 3 4].toArray,
     [.mov 20 15,
      .index 30 2 20 4,
      .load 21 (.int IntTy.u32) 30,
@@ -128,7 +141,7 @@ theorem ear_mem_body_step
     (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
     (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
     (hro : s.ro = false) :
-    ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 4) (.jump 0) sF ∧
+    ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 3) (.jump 0) sF ∧
       EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k prev cur next d := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
@@ -230,47 +243,113 @@ theorem ear_mem_body_step
     · rfl
 
 
-/-! The new label-1 dispatcher selects the forced-clip body (label 3) when the
-guard bit is set, and the normal body (label 4) otherwise. -/
+/-! The label-1 decision block computes the geometric clip bit from
+degenerate inputs (`raw = wind = eps = 0`, `blocked = 0`), so the pure
+`clipDecision` gives a clip. The executed flat instructions produce the same
+bit, and the branch selects the clip body (label 3). -/
 
-theorem ear_mem_dispatch_step (s : State) (forced : Nat)
-    (h38 : s.locals 38 = some (.int IntTy.u32 forced))
-    (hbit : forced = 0 ∨ forced = 1) :
-    (if forced = 1 then
-       ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 3) sD ∧ sD = s
-     else
-       ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 4) sD ∧ sD = s) := by
-  rcases hbit with h0 | h1
-  · simp [h0]
-    have hbr : StepCall earMemLoopProg s (.branch 38 3 4) (.jump 4) s := by
-      apply StepCall.lift
-      apply StepF.branch (v := .int IntTy.u32 0) (b := false)
-      · simpa [h0] using h38
-      · simp [Memory.truthy]
-    change RunsCall earMemLoopProg s [.branch 38 3 4] (.jump 4) s
-    exact RunsCall.stop (rest := []) hbr (by simp)
-  · simp [h1]
-    have hbr : StepCall earMemLoopProg s (.branch 38 3 4) (.jump 3) s := by
-      apply StepCall.lift
-      apply StepF.branch (v := .int IntTy.u32 1) (b := true)
-      · simpa [h1] using h38
-      · simp [Memory.truthy]
-    change RunsCall earMemLoopProg s [.branch 38 3 4] (.jump 3) s
-    exact RunsCall.stop (rest := []) hbr (by simp)
-
-
-theorem ear_mem_dispatch_step_or (s : State) (forced : Nat)
-    (h38 : s.locals 38 = some (.int IntTy.u32 forced))
-    (hbit : forced = 0 ∨ forced = 1) :
-    (∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 3) sD ∧ sD = s) ∨
-    (∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 4) sD ∧ sD = s) := by
-  rcases hbit with h0 | h1
-  · right
-    simpa [h0] using ear_mem_dispatch_step s forced h38 (Or.inl h0)
-  · left
-    simpa [h1] using ear_mem_dispatch_step s forced h38 (Or.inr h1)
-
-
+theorem ear_mem_decision_step (s : State) (hro : s.ro = false) :
+    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 3) sD ∧
+      sD.locals 38 = some (.int IntTy.i32 1) ∧
+      (∀ r, r ≠ 38 → r ≠ 65 → r ≠ 66 → r ≠ 67 → r ≠ 68 →
+        r ≠ 70 → r ≠ 71 → r ≠ 72 → r ≠ 73 → r ≠ 74 → r ≠ 75 → r ≠ 76 → r ≠ 77 →
+        sD.locals r = s.locals r) ∧ sD.mem = s.mem ∧ sD.ro = s.ro := by
+  let u1 := { s with locals := s.locals.upd 65 (.f64 0) }
+  have hc65 : StepCall earMemLoopProg s (.const 65 (.f64 0)) .normal u1 := StepCall.lift StepF.const
+  let u2 := { u1 with locals := u1.locals.upd 66 (.f64 0) }
+  have hc66 : StepCall earMemLoopProg u1 (.const 66 (.f64 0)) .normal u2 := StepCall.lift StepF.const
+  let u3 := { u2 with locals := u2.locals.upd 67 (.f64 0) }
+  have hc67 : StepCall earMemLoopProg u2 (.const 67 (.f64 0)) .normal u3 := StepCall.lift StepF.const
+  let u4 := { u3 with locals := u3.locals.upd 68 (.int IntTy.i32 0) }
+  have hc68 : StepCall earMemLoopProg u3 (.const 68 (.int IntTy.i32 0)) .normal u4 := StepCall.lift StepF.const
+  let u5 := { u4 with locals := u4.locals.upd 70 (.f64 (dabsM 0)) }
+  have hDabs0 : StepCall prog u4 (.call (some 70) 9 #[65]) .normal u5 := by
+    simpa [u5] using tobj_dabs_call_summary u4 70 65 0 (by simp [u4, u3, u2, u1, Locals.upd]) (by simpa [u4, u3, u2, u1] using hro)
+  have hDabs : StepCall earMemLoopProg u4 (.call (some 70) 9 #[65]) .normal u5 := by
+    change StepCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc])
+      u4 (.call (some 70) 9 #[65]) .normal u5
+    exact stepCall_weaken_append (p := prog)
+      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hDabs0
+  let u6 := { u5 with locals := u5.locals.upd 71 (.f64 (fmulBits 0 0)) }
+  have hmul : StepCall earMemLoopProg u5 (.fbin 71 .mul .f64 66 65) .normal u6 := by
+    apply StepCall.lift
+    apply StepF.fbin (va := .f64 0) (vb := .f64 0) (v := .f64 (fmulBits 0 0))
+    · simp [u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFBin, fmulBits]
+  let deg : Nat := if fle (dabsM 0) 0 = true then 1 else 0
+  have hlt00 : ¬ Float.lt (Memory.f64Of 0) (Memory.f64Of 0) := by decide
+  have hdabs0 : dabsM 0 = 0 := by simp [dabsM, hlt00]
+  have hfle00 : fle 0 0 = true := by decide
+  have hle00 : (Memory.f64Of 0).le (Memory.f64Of 0) = true := by decide
+  have hdeg : deg = 1 := by simp [deg, hdabs0, hfle00]
+  let u7 := { u6 with locals := u6.locals.upd 72 (.int IntTy.i32 deg) }
+  have hle : StepCall earMemLoopProg u6 (.fbin 72 .le .f64 70 67) .normal u7 := by
+    apply StepCall.lift
+    apply StepF.fbin (va := .f64 (dabsM 0)) (vb := .f64 0) (v := .int IntTy.i32 deg)
+    · simp [u7, u6, u5, Locals.upd]
+    · simp [u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalFBin, Memory.fcmp, Memory.boolVal, hdabs0, hdeg]
+      exact hle00
+  let convex : Nat := if fgt' (fmulBits 0 0) 0 = true then 1 else 0
+  have hgt00 : ¬ Float.lt (Memory.f64Of 0) (Memory.f64Of 0) := by decide
+  have hmul0 : fmulBits 0 0 = 0 := by decide
+  have hconv : convex = 0 := by simp [convex, fgt', hmul0, hgt00]
+  let u8 := { u7 with locals := u7.locals.upd 73 (.int IntTy.i32 convex) }
+  have hgt : StepCall earMemLoopProg u7 (.fbin 73 .gt .f64 71 67) .normal u8 := by
+    apply StepCall.lift
+    apply StepF.fbin (va := .f64 (fmulBits 0 0)) (vb := .f64 0) (v := .int IntTy.i32 convex)
+    · simp [u8, u7, u6, u5, Locals.upd]
+    · simp [u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · rfl
+  let u9 := { u8 with locals := u8.locals.upd 74 (.int IntTy.i32 1) }
+  have hc74 : StepCall earMemLoopProg u8 (.const 74 (.int IntTy.i32 1)) .normal u9 := StepCall.lift StepF.const
+  let u10 := { u9 with locals := u9.locals.upd 75 (.int IntTy.i32 (1 - 0)) }
+  have hsub : StepCall earMemLoopProg u9 (.bin 75 .sub (some IntTy.i32) 74 68) .normal u10 := by
+    apply StepCall.lift
+    apply StepF.bin (va := .int IntTy.i32 1) (vb := .int IntTy.i32 0) (v := .int IntTy.i32 (1 - 0))
+    · simp [u10, u9, Locals.upd]
+    · simp [u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalBin, Memory.arith, IntTy.toInt, IntTy.wrap, IntTy.modulus, IntTy.i32, IntTy.inRange, IntTy.minVal, IntTy.maxVal]
+  let u11 := { u10 with locals := u10.locals.upd 76 (.int IntTy.i32 (Nat.land convex (1 - 0))) }
+  have hband : StepCall earMemLoopProg u10 (.bin 76 .band (some IntTy.i32) 73 75) .normal u11 := by
+    apply StepCall.lift
+    apply StepF.bin (va := .int IntTy.i32 convex) (vb := .int IntTy.i32 (1 - 0))
+      (v := .int IntTy.i32 (Nat.land convex (1 - 0)))
+    · simp [u11, u10, u9, u8, Locals.upd]
+    · simp [u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalBin, IntTy.i32]
+  let u12 := { u11 with locals := u11.locals.upd 77 (.int IntTy.i32 (Nat.lor deg (Nat.land convex (1 - 0)))) }
+  have hbor : StepCall earMemLoopProg u11 (.bin 77 .bor (some IntTy.i32) 72 76) .normal u12 := by
+    apply StepCall.lift
+    apply StepF.bin (va := .int IntTy.i32 deg) (vb := .int IntTy.i32 (Nat.land convex (1 - 0)))
+      (v := .int IntTy.i32 (Nat.lor deg (Nat.land convex (1 - 0))))
+    · simp [u12, u11, u10, u9, u8, u7, Locals.upd]
+    · simp [u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd]
+    · simp [Memory.evalBin, IntTy.i32]
+  let u13 := { u12 with locals := u12.locals.upd 38 (.int IntTy.i32 (Nat.lor deg (Nat.land convex (1 - 0)))) }
+  have hmov : StepCall earMemLoopProg u12 (.mov 38 77) .normal u13 := by
+    apply StepCall.lift
+    apply StepF.mov
+    simp [u13, u12, Locals.upd]
+  have hbr : StepCall earMemLoopProg u13 (.branch 38 3 4) (.jump 3) u13 := by
+    apply StepCall.lift
+    apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+    · simp [u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd, hdeg, hconv]
+    · simp [Memory.truthy]
+  refine ⟨u13, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold earMemLoopFunc
+    exact RunsCall.step hc65 <| RunsCall.step hc66 <| RunsCall.step hc67 <|
+      RunsCall.step hc68 <| RunsCall.step hDabs <| RunsCall.step hmul <|
+      RunsCall.step hle <| RunsCall.step hgt <| RunsCall.step hc74 <|
+      RunsCall.step hsub <| RunsCall.step hband <| RunsCall.step hbor <|
+      RunsCall.step hmov <| RunsCall.stop (rest := []) hbr (by simp)
+  · simp [u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd, hdeg, hconv]
+  · intro r h38 h65 h66 h67 h68 h70 h71 h72 h73 h74 h75 h76 h77
+    simp [u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, Locals.upd,
+      h38, h65, h66, h67, h68, h70, h71, h72, h73, h74, h75, h76, h77]
+  · simp [u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1]
+  · simp [u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1]
 
 /-! Callable `orient2d` in the canonical ear program, ready for a future
 geometric decision block. -/

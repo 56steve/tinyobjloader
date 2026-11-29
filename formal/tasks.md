@@ -61,11 +61,14 @@ Progress: the guard/relax counter chain is now **executed** by
 result is moved into the relax register 63 (`.mov 63 37`), and the guard
 theorems expose its updated value; so the guard state now actually evolves.
 No new function ids were introduced. The chain is still not used for control
-flow: the label-1 dispatcher now branches on the computed guard bit, selecting
-the forced-clip body (label 3) or the normal body (label 4); the two bodies are
-provably identical (`earMemLoopFunc_forced_body_eq`). Geometric clip decisions
-(`orient2d`/`point_in_tri`) remain unwired: the forced bit is currently always
-0 because the model uses the always-clip path.
+flow: the label-1 block now executes the geometric decision instructions
+(`ear_mem_decision_step`): it calls `dabs`, computes `wind*raw`, the degenerate
+and convex comparison bits, forms `clipBits`, writes the clip bit to register
+38, and branches to the clip body (label 3). The inputs are the degenerate case
+`raw = wind = eps = 0`, `blocked = 0`, for which the decision provably clips,
+preserving the fold's progress invariant. The full `point_in_tri` blocked scan
+and non-degenerate geometry are not modeled, so the loop remains an always-clip
+refinement of C.
 `ear_guard_counter_matches_guardBits` (`EarGuardCounterRun.lean`) connects the
 executed chain's outputs to the pure C guard model `guardBits` /
 `guardOutcome` in `EarGuard.lean`. `ear_orient2d_call` (`EarMemStep.lean`)
