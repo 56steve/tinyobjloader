@@ -99,6 +99,7 @@ theorem ear_mem_loop
     ∃ sF, BlockRunsCall earMemLoopProg s earMemLoopFunc 0 (.ret none) sF ∧
       sF.mem ob = some (earOFinal (earOFoldFrom O oo k prev cur b m) oo (k + m) cur b c) ∧
       sF.mem kb = some (earKSplice K ko k (m + 1)) ∧
+      sF.locals 63 = some (.int IntTy.u32 0) ∧
       ∃ NF PF, sF.mem nb = some NF ∧ sF.mem pb = some PF := by
   induction m generalizing s O K N P k prev cur b c rem with
   | zero =>
@@ -125,7 +126,7 @@ theorem ear_mem_loop
         rw [Memory.load, hrb]
         simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
         simpa [IntTy.u32, IntTy.bytes] using hcellBD.2.2
-      obtain ⟨sF, hF, hOf, hKf, hNf, hPf, hlenO, hlenK, hlenN⟩ :=
+      obtain ⟨sF, hF, hOf, hKf, hNf, hPf, hlenO, hlenK, hlenN, hloc63F⟩ :=
         ear_mem_finish_step sD ob oo kb ko nb no pb po O K N P k cur b c
           (by simpa [hlocG 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h0)
           (by simpa [hlocG 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h1)
@@ -139,7 +140,7 @@ theorem ear_mem_loop
           hneOK hneON hneOP hneKN hneKP (by simpa [hroD] using hro)
       exact ⟨sF, BlockRunsCall.jump hG hF,
         (by simpa [earOFinal, earOFoldFrom] using hOf),
-        (by simpa [earKSplice, kIter] using hKf), _, _, hNf, hPf⟩
+        (by simpa [earKSplice, kIter] using hKf), (by rw [hloc63F]; simpa using h63new), _, _, hNf, hPf⟩
   | succ m ih =>
       have hgt : 3 < rem := by omega
       obtain ⟨sD, hG, hl12, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_continue_canon s rem 0 0 0 0 h12 hgt h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
@@ -219,7 +220,7 @@ theorem ear_mem_loop
       let sF := Classical.choose hEx
       have hExSpec := Classical.choose_spec hEx
       have hTail := hExSpec.1
-      obtain ⟨hOF', hKF', NF', PF', hNF', hPF'⟩ := hExSpec.2
+      obtain ⟨hOF', hKF', hloc63', NF', PF', hNF', hPF'⟩ := hExSpec.2
       exact ⟨sF, BlockRunsCall.jump hG (BlockRunsCall.jump hBody hTail),
         (by
           have hk1 : emitKN k = k + 1 := hkEqFn k (by omega)
@@ -232,6 +233,6 @@ theorem ear_mem_loop
             omega
           simpa [sF, hidx, hOFeq] using hOF'), (by
           rw [show sF.mem kb = some (earKSplice KF ko (emitKN k) (m + 1)) from hKF']
-          simp [KF, earKSplice_succ]), NF', PF', hNF', hPF'⟩
+          simp [KF, earKSplice_succ]), (by simpa [sF] using hloc63'), NF', PF', hNF', hPF'⟩
 
 end Obj.C0
