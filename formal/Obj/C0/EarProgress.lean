@@ -181,4 +181,25 @@ theorem Ear.clipCount_eq (decide : Ear → Bool) (e : Ear) (k : Nat)
 theorem ear_triangle_count (n : Nat) (hn : 3 ≤ n) :
     (n - 3) + 1 = n - 2 := by omega
 
+
+
+/-! The executed ear-body step always clips (emits a triangle, relinks nxt/prv
+and decrements remaining). This is exactly `Ear.step` under an always-clip
+decision, so the abstract progress lemmas apply to the executed loop. -/
+
+theorem ear_step_always_clip (e : Ear) (hgt : 3 < e.rem) :
+    (Ear.step (fun _ => true) e).rem = e.rem - 1 := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  simp [Ear.step, hn, Ear.clip]
+
+theorem ear_step_always_clip_cur (e : Ear) (hgt : 3 < e.rem) :
+    (Ear.step (fun _ => true) e).cur = e.nxt.getD e.cur e.cur := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  simp [Ear.step, hn, Ear.clip]
+
+theorem ear_step_always_clip_grd (e : Ear) (hgt : 3 < e.rem) :
+    (Ear.step (fun _ => true) e).grd = 0 := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  simp [Ear.step, hn, Ear.clip]
+
 end Obj.C0
