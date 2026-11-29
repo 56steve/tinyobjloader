@@ -180,6 +180,19 @@ theorem stepCall_weaken_prog_to_unified {s ins o s'} (h : StepCall prog s ins o 
   exact stepCall_weaken_append (p := n4CallableProg)
     (q := n3CallableProgU ++ unifiedTail) h7
 
+theorem runsCall_weaken_prog_to_unified {s xs o s'} (h : RunsCall prog s xs o s') :
+    RunsCall unifiedProg s xs o s' := by
+  have h1 := runsCall_weaken_append (p := prog) (q := #[gtFunc]) h
+  have h2 := runsCall_weaken_append (p := gtProg) (q := #[combineFunc]) h1
+  have h3 := runsCall_weaken_append (p := n4DecisionProg) (q := #[d02Func]) h2
+  have h4 := runsCall_weaken_append (p := d02Prog) (q := #[n4SplitFunc]) h3
+  have h5 := runsCall_weaken_append (p := n4SplitProg) (q := #[n4Func, n4BridgeFunc]) h4
+  have h6 := runsCall_weaken_append (p := n4BridgeProg)
+    (q := #[orient2dFunc, n4BridgeFunc, diagTieFunc]) h5
+  have h7 := runsCall_weaken_append (p := n4TopProg) (q := #[n4TopFunc]) h6
+  exact runsCall_weaken_append (p := n4CallableProg)
+    (q := n3CallableProgU ++ unifiedTail) h7
+
 theorem orient2d_full_call_summaryU (s : State) (dst r0 r1 r2 r3 r4 r5 : Reg)
     (a0 a1 b0 b1 c0 c1 : Nat)
     (h0 : s.locals r0 = some (.f64 a0))
@@ -396,6 +409,124 @@ theorem scale6_call_summaryU (s : State) (dst r0 r1 r2 r3 r4 r5 : Reg)
     (v := .f64 (scale6 a b c d e f)) (s' := s16)
     (by simp [readArgs, vs, h0, h1, h2, h3, h4, h5]) hf rfl hrun
   simpa [scale6, frame, s16, s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, Locals.upd] using hstep
+
+
+theorem n3_compute_prefix_refinesU (s : State) (wb wo : Nat) (W : Block)
+    (h2 : s.locals 2 = some (.ptr wb wo))
+    (hW : s.mem wb = some W)
+    (hlen : wo + 48 ≤ W.length)
+    (hro : s.ro = false) :
+    ∃ sF, RunsCall unifiedProg s n3ComputeNoRetU .normal sF ∧
+      sF.locals 17 = some (.f64
+        (dabsM (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+          (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)))) ∧
+      sF.locals 21 = some (.f64
+        (nwMul (nwMul (scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+          (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))
+          (scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+          (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))) relBits)) ∧
+      (∀ r, r ≠ 8 → r ≠ 10 → r ≠ 11 → r ≠ 12 → r ≠ 13 → r ≠ 14 → r ≠ 15 →
+        r ≠ 16 → r ≠ 17 → r ≠ 18 → r ≠ 19 → r ≠ 20 → r ≠ 21 →
+        sF.locals r = s.locals r) ∧
+      sF.mem = s.mem ∧
+      sF.ro = s.ro := by
+  obtain ⟨u1, hload, hl10, hl11, hl12, hl13, hl14, hl15, huW, huro, hlother, hmemLoad, hroLoad⟩ :=
+    load_p2d6_refines s wb wo W h2 hW hlen hro
+  have hload2 : RunsCall unifiedProg s loadP2d6 .normal u1 :=
+    runsCall_weaken_prog_to_unified hload
+  -- orient2d
+  let sc := scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+    (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)
+  let ar := dabsM (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+    (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))
+  let sc2 := nwMul sc sc
+  let th := nwMul sc2 relBits
+  let u2 := { u1 with locals := u1.locals.upd 16 (.f64
+      (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+        (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))) }
+  have hcallO := orient2d_full_call_summaryU u1 16 10 11 12 13 14 15
+      (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+      (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)
+      hl10 hl11 hl12 hl13 hl14 hl15
+  have hlocO : u2.locals 16 = some (.f64
+      (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+        (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))) := by simp [u2, Locals.upd]
+  -- dabs
+  have hcallD : StepCall unifiedProg u2 (.call (some 17) 9 #[16]) .normal
+      { u2 with locals := u2.locals.upd 17 (.f64
+          (dabsM (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+            (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)))) } := by
+    have hbase := tobj_dabs_call_summary u2 17 16
+      (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+        (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))
+      (by rw [hlocO]) (by rw [huro]; exact hro)
+    exact stepCall_weaken_prog_to_unified hbase
+  let u3 := { u2 with locals := u2.locals.upd 17 (.f64 ar) }
+  -- scale6
+  have hcallS : StepCall unifiedProg u3 (.call (some 18) (n4CallableProg.size + fid_scale6_full) #[10,11,12,13,14,15])
+      .normal { u3 with locals := u3.locals.upd 18 (.f64
+        (scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+          (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))) } := by
+    have hbase := scale6_call_summaryU u3 18 10 11 12 13 14 15
+      (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+      (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)
+      (by
+        change u1.locals 10 = some (.f64 (pf64d W wo 0))
+        exact hl10)
+      (by
+        change u1.locals 11 = some (.f64 (pf64d W wo 8))
+        exact hl11)
+      (by
+        change u1.locals 12 = some (.f64 (pf64d W wo 16))
+        exact hl12)
+      (by
+        change u1.locals 13 = some (.f64 (pf64d W wo 24))
+        exact hl13)
+      (by
+        change u1.locals 14 = some (.f64 (pf64d W wo 32))
+        exact hl14)
+      (by
+        change u1.locals 15 = some (.f64 (pf64d W wo 40))
+        exact hl15)
+      (by rw [huro, hro])
+    exact hbase
+  let u4 := { u3 with locals := u3.locals.upd 18 (.f64 sc) }
+  let u5 := { u4 with locals := u4.locals.upd 19 (.f64 sc2) }
+  have hmul1 : StepCall unifiedProg u4 (.fbin 19 .mul .f64 18 18) .normal u5 := by
+    apply StepCall.lift
+    apply StepF.fbin (va := .f64 sc) (vb := .f64 sc) (v := .f64 sc2)
+    · simp [u5, u4, Locals.upd]
+    · simp [u5, u4, Locals.upd]
+    · simp [sc2, nwMul, Memory.evalFBin]
+  let u6 := { u5 with locals := u5.locals.upd 20 (.f64 relBits) }
+  have hc20 : StepCall unifiedProg u5 (.const 20 (.f64 relBits)) .normal u6 :=
+    StepCall.lift StepF.const
+  let u7 := { u6 with locals := u6.locals.upd 21 (.f64 th) }
+  have hmul2 : StepCall unifiedProg u6 (.fbin 21 .mul .f64 19 20) .normal u7 := by
+    apply StepCall.lift
+    apply StepF.fbin (va := .f64 sc2) (vb := .f64 relBits) (v := .f64 th)
+    · simp [u7, u6, u5, Locals.upd]
+    · simp [u7, u6, Locals.upd]
+    · simp [th, nwMul, Memory.evalFBin]
+  have hret : StepCall unifiedProg u7 (.ret none) (.ret none) u7 := StepCall.lift StepF.retNone
+  have hrun : RunsCall unifiedProg s n3ComputeNoRetU .normal u7 := by
+    unfold n3ComputeNoRetU
+    exact RunsCall.append_normal hload2
+      (RunsCall.step hcallO (RunsCall.step hcallD (RunsCall.step hcallS
+      (RunsCall.step hmul1 (RunsCall.step hc20 (RunsCall.step hmul2 RunsCall.nil))))))
+  refine ⟨u7, hrun, ?_, ?_, ?_, ?_, ?_⟩
+  · change u7.locals 17 = some (.f64 ar)
+    simp [u7, u6, u5, u4, u3, Locals.upd]
+  · change u7.locals 21 = some (.f64 th)
+    simp [u7, u6, Locals.upd]
+  · intro r hr8 hr10 hr11 hr12 hr13 hr14 hr15 hr16 hr17 hr18 hr19 hr20 hr21
+    simp [u7, u6, u5, u4, u3, u2, Locals.upd, hr16, hr17, hr18, hr19, hr20, hr21]
+    exact hlother r hr8 hr10 hr11 hr12 hr13 hr14 hr15
+  · rw [show u7.mem = u1.mem by simp [u7, u6, u5, u4, u3, u2]]
+    exact hmemLoad
+  · rw [show u7.ro = u1.ro by simp [u7, u6, u5, u4, u3, u2]]
+    exact hroLoad
+
 
 end Obj.C0
 
