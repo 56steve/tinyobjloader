@@ -60,7 +60,7 @@ theorem earKSplice_eq_kFold (K : Block) (ko n d : Nat) (hd : d ≤ n)
 
 theorem ear_mem_loop
     (m n : Nat) (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
-    (k prev cur b c rem : Nat) (raw wind eps blocked deg convex clip : Nat)
+    (k prev cur b c rem : Nat) (g raw wind eps blocked deg convex clip : Nat)
     (hkm : m + 3 = rem)
     (h0 : s.locals 0 = some (.ptr ob oo))
     (h1 : s.locals 1 = some (.ptr kb ko))
@@ -75,7 +75,7 @@ theorem ear_mem_loop
     (h22 : s.locals 22 = some (.int IntTy.u32 b))
     (h60 : s.locals 60 = some (.int IntTy.u32 0))
     (h61 : s.locals 61 = some (.int IntTy.u32 0))
-    (h62 : s.locals 62 = some (.int IntTy.u32 1))
+    (h62 : s.locals 62 = some (.int IntTy.u32 g)) (hg32 : g < 2 ^ 32)
     (h63 : s.locals 63 = some (.int IntTy.u32 0))
     (h65 : s.locals 65 = some (.f64 raw)) (h66 : s.locals 66 = some (.f64 wind))
     (h67 : s.locals 67 = some (.f64 eps)) (h68 : s.locals 68 = some (.int IntTy.i32 blocked))
@@ -108,14 +108,14 @@ theorem ear_mem_loop
       sF.mem ob = some (earOFinal (earOFoldFrom O oo k prev cur b m) oo (k + m) cur b c) ∧
       sF.mem kb = some (earKSplice K ko k (m + 1)) ∧
       sF.locals 63 = some (.int IntTy.u32 0) ∧
-      sF.locals 32 = some (.int IntTy.u32 1) ∧
+      sF.locals 32 = some (.int IntTy.u32 g) ∧
       sF.locals 38 = some (.int IntTy.u32 0) ∧
       ∃ NF PF, sF.mem nb = some NF ∧ sF.mem pb = some PF := by
   induction m generalizing s O K N P k prev cur b c rem with
   | zero =>
       have hrem : rem = 3 := by omega
       subst rem
-      obtain ⟨sD, hG, hl12, h32new, h38new, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_exit_canon s 3 0 0 1 0 h12 (by omega) h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
+      obtain ⟨sD, hG, hl12, h32new, h38new, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_exit_canon s 3 0 0 g 0 h12 (by omega) h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
       have hcellAD : Cell N (no + cur * 4) 4 b := by simpa [hmD] using hcellA
       have hcellBD : Cell N (no + b * 4) 4 c := by simpa [hmD] using hcellB
       have hloadA : Memory.load sD.mem (.int IntTy.u32) (.ptr nb (no + cur * 4)) =
@@ -155,7 +155,7 @@ theorem ear_mem_loop
         _, _, hNf, hPf⟩
   | succ m ih =>
       have hgt : 3 < rem := by omega
-      obtain ⟨sD, hG, hl12, h32new, h38new, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_continue_canon s rem 0 0 1 0 h12 hgt h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
+      obtain ⟨sD, hG, hl12, h32new, h38new, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_continue_canon s rem 0 0 g 0 h12 hgt h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
       obtain ⟨sD', hDisp, h38D, hlocD', hmemD', hroD'⟩ :=
         ear_mem_decision_step_general sD raw wind eps blocked deg convex clip
           (by rw [hlocG 65 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h65)

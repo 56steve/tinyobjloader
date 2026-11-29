@@ -72,9 +72,12 @@ connects the executed clip bit to the pure decision. The values passed at
 `run2d_refines` are still the degenerate case `raw = wind = eps = 0`,
 `blocked = 0`, for which the decision provably clips, preserving the fold's
 progress invariant. A genuine no-clip body (label 4:
-advance `cur`, increment guard, no emit) is now in `earMemLoopFunc` with
+advance `cur` to the stored next vertex, load the following vertex from `N`,
+increment guard, no emit) is now in `earMemLoopFunc` with
 `ear_mem_no_clip_step` proving its refinement, and `noClip_then_clip_bounded`
-supplies the termination budget. At the abstract level,
+supplies the termination budget. `ear_mem_loop` is also parameterised by the
+guard register value so a no-clip iteration can be followed by further loop
+steps. At the abstract level,
 `clip_loop_terminates_any` (`EarProgress.lean`) now proves termination for an
 arbitrary clip decision (clip, guard advance, relax escalation, backstop) using
 the lexicographic `(remaining, budget)` measure, together with invariant

@@ -67,6 +67,8 @@ def earMemLoopFunc : Func where
      .bin 12 .sub (some IntTy.u32) 12 64,
      .jump 0].toArray,
     [.mov 21 22,
+     .index 30 2 21 4,
+     .load 22 (.int IntTy.u32) 30,
      .const 64 (.int IntTy.u32 1),
      .bin 62 .add (some IntTy.u32) 62 64,
      .jump 0].toArray
@@ -411,58 +413,81 @@ theorem ear_mem_decision_matches_clipDecision (s : State) (hro : s.ro = false)
 /-! The no-clip body (label 4): advance `cur` to `next` and increment the
 guard counter, without emitting a triangle or changing the buffers. -/
 
-theorem ear_mem_no_clip_step (s : State) (cur next guard : Nat)
+theorem ear_mem_no_clip_step (s : State) (nb no : Nat) (N : Block)
+    (cur next d guard : Nat)
+    (h2 : s.locals 2 = some (.ptr nb no))
     (h21 : s.locals 21 = some (.int IntTy.u32 cur))
     (h22 : s.locals 22 = some (.int IntTy.u32 next))
     (h62 : s.locals 62 = some (.int IntTy.u32 guard))
-    (hguard32 : guard + 1 < 2 ^ 32) :
+    (hN : s.mem nb = some N)
+    (hcell : Cell N (no + next * 4) 4 d)
+    (hg32 : guard + 1 < 2 ^ 32) :
     ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 4) (.jump 0) sF ∧
       sF.locals 21 = some (.int IntTy.u32 next) ∧
+      sF.locals 22 = some (.int IntTy.u32 d) ∧
       sF.locals 62 = some (.int IntTy.u32 (guard + 1)) ∧
-      sF.mem = s.mem := by
+      sF.mem = s.mem ∧ sF.ro = s.ro ∧
+      (∀ r, r ≠ 21 → r ≠ 22 → r ≠ 30 → r ≠ 62 → r ≠ 64 → sF.locals r = s.locals r) := by
+  have hnonext : no + next * 4 ≤ N.length := by
+    obtain ⟨h1, _, _⟩ := hcell
+    omega
   let u1 := { s with locals := s.locals.upd 21 (.int IntTy.u32 next) }
-  have hmov : StepCall earMemLoopProg s (.mov 21 22) .normal u1 := by
-    exact StepCall.lift (StepF.mov h22)
-  let u2 := { u1 with locals := u1.locals.upd 64 (.int IntTy.u32 1) }
-  have hc64 : StepCall earMemLoopProg u1 (.const 64 (.int IntTy.u32 1)) .normal u2 :=
+  have hmov : StepCall earMemLoopProg s (.mov 21 22) .normal u1 :=
+    StepCall.lift (StepF.mov h22)
+  have hptr : Memory.ptrAddN u1.mem (.ptr nb no) (next * 4) =
+      .ok (.ptr nb (no + next * 4)) := by
+    simpa [u1] using ptrAddN_eq (m := s.mem) (b := nb) (o := no) (R := N)
+      (q := next * 4) hN hnonext
+  let u2 := { u1 with locals := u1.locals.upd 30 (.ptr nb (no + next * 4)) }
+  have hidx : StepCall earMemLoopProg u1 (.index 30 2 21 4) .normal u2 := by
+    apply StepCall.lift
+    apply StepF.index (pb := .ptr nb no) (t := IntTy.u32) (n := next)
+      (p' := .ptr nb (no + next * 4))
+    · simpa [u2, u1, Locals.upd] using h2
+    · simp [u2, u1, Locals.upd]
+    · simpa [u2, Locals.upd] using hptr
+  have hload : Memory.load u2.mem (.int IntTy.u32) (.ptr nb (no + next * 4)) =
+      .ok (.int IntTy.u32 d) := by
+    have hcells : Cell N (no + next * 4) IntTy.u32.bytes d := by
+      simpa [IntTy.u32, IntTy.bytes] using hcell
+    have hrb : readBytes u2.mem nb (no + next * 4) IntTy.u32.bytes =
+        .ok (encodeLE IntTy.u32.bytes d) := by
+      simpa [u2, u1] using readBytes_cell u1.mem nb (no + next * 4) IntTy.u32.bytes d N
+        (by simpa [u1] using hN) hcells
+    rw [Memory.load, hrb]
+    simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
+    obtain ⟨_, _, hv⟩ := hcell
+    simpa using hv
+  let u3 := { u2 with locals := u2.locals.upd 22 (.int IntTy.u32 d) }
+  have hld22 : StepCall earMemLoopProg u2 (.load 22 (.int IntTy.u32) 30) .normal u3 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr nb (no + next * 4)) (v := .int IntTy.u32 d)
+    · simp [u3, u2, Locals.upd]
+    · simpa [u3, u2, Locals.upd] using hload
+  let u4 := { u3 with locals := u3.locals.upd 64 (.int IntTy.u32 1) }
+  have hc64 : StepCall earMemLoopProg u3 (.const 64 (.int IntTy.u32 1)) .normal u4 :=
     StepCall.lift StepF.const
-  let u3 := { u2 with locals := u2.locals.upd 62 (.int IntTy.u32 (guard + 1)) }
-  have hadd : StepCall earMemLoopProg u2 (.bin 62 .add (some IntTy.u32) 62 64) .normal u3 := by
+  let u5 := { u4 with locals := u4.locals.upd 62 (.int IntTy.u32 (guard + 1)) }
+  have hadd : StepCall earMemLoopProg u4 (.bin 62 .add (some IntTy.u32) 62 64) .normal u5 := by
     apply StepCall.lift
     apply StepF.bin (va := .int IntTy.u32 guard) (vb := .int IntTy.u32 1)
       (v := .int IntTy.u32 (guard + 1))
-    · simpa [u3, u2, u1, Locals.upd] using h62
+    · simpa [u5, u4, u3, u2, u1, Locals.upd] using h62
     · rfl
-    · exact u32_add_eval guard 1 (guard + 1) rfl hguard32
-  have hj : StepCall earMemLoopProg u3 (.jump 0) (.jump 0) u3 :=
+    · exact u32_add_eval guard 1 (guard + 1) rfl hg32
+  have hj : StepCall earMemLoopProg u5 (.jump 0) (.jump 0) u5 :=
     StepCall.lift (StepF.jump (target := 0))
-  refine ⟨u3, ?_, ?_, ?_, ?_⟩
+  refine ⟨u5, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · unfold earMemLoopFunc
-    exact RunsCall.step hmov (RunsCall.step hc64
-      (RunsCall.step hadd (RunsCall.stop (rest := []) hj (by simp))))
+    exact RunsCall.step hmov (RunsCall.step hidx (RunsCall.step hld22
+      (RunsCall.step hc64 (RunsCall.step hadd (RunsCall.stop (rest := []) hj (by simp))))))
   · rfl
-  · simp [u3, u2, u1, Locals.upd]
   · rfl
+  · simp [u5, u4, u3, u2, u1, Locals.upd]
+  · rfl
+  · rfl
+  · intro r h21' h22' h30 h62' h64
+    simp [u5, u4, u3, u2, u1, Locals.upd, h21', h22', h30, h62', h64]
 
-
-
-/-! The two executed body paths correspond to the two abstract `Ear.step`
-branches: the clip body decreases `remaining`, while the no-clip body advances
-the guard and leaves `remaining` unchanged. -/
-
-theorem ear_mem_bodies_match_ear_step (e : Ear) (prev cur next : Nat)
-    (hgt : 3 < e.rem) :
-    (Ear.step (fun _ => true) e).rem = e.rem - 1 ∧
-    (Ear.step (fun _ => false) e).grd =
-      (if e.grd + 1 ≤ e.rem then e.grd + 1 else 0) := by
-  constructor
-  · simpa [Ear.step, Nat.not_le.mpr hgt, Ear.clip]
-  · by_cases hg : e.grd + 1 ≤ e.rem
-    · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
-      simp [Ear.step, Nat.not_le.mpr hgt, hng]
-    · have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
-      by_cases hr : e.rlx < 2
-      · simp [Ear.step, Nat.not_le.mpr hgt, hglt, hr, hg, Ear.clip]
-      · simp [Ear.step, Nat.not_le.mpr hgt, hglt, hr, hg, Ear.clip]
 
 end Obj.C0

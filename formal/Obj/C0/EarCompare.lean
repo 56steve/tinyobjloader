@@ -231,4 +231,35 @@ theorem ear_mem_decision_step_general (s : State)
   · exact hmemD.trans hmemC
   · exact hroD.trans hroC
 
+
+theorem ear_mem_decision_step_noclip (s : State)
+    (raw wind eps blocked deg convex clip : Nat)
+    (h65 : s.locals 65 = some (.f64 raw))
+    (h66 : s.locals 66 = some (.f64 wind))
+    (h67 : s.locals 67 = some (.f64 eps))
+    (h68 : s.locals 68 = some (.int IntTy.i32 blocked))
+    (hblocked : blocked = 0 ∨ blocked = 1)
+    (hdeg : deg = if fle (dabsM raw) eps then 1 else 0)
+    (hconv : convex = if fgt' (fmulBits wind raw) eps then 1 else 0)
+    (hclip : clip = Nat.lor deg (Nat.land convex (1 - blocked)))
+    (hclip0 : clip = 0)
+    (hro : s.ro = false) :
+    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 4) sD ∧
+      sD.locals 38 = some (.int IntTy.i32 clip) ∧
+      (∀ r, r ≠ 38 → r ≠ 70 → r ≠ 71 → r ≠ 72 → r ≠ 73 → r ≠ 74 → r ≠ 75 → r ≠ 76 → r ≠ 77 →
+        sD.locals r = s.locals r) ∧ sD.mem = s.mem ∧ sD.ro = s.ro := by
+  obtain ⟨sC, hC, h72, h73, hmemC, hroC, hlocC⟩ :=
+    ear_compare_step s raw wind eps deg convex h65 h66 h67 hdeg hconv hro
+  have h68C : sC.locals 68 = some (.int IntTy.i32 blocked) := by
+    simpa [hlocC 68 (by decide) (by decide) (by decide) (by decide)] using h68
+  obtain ⟨sD, hD, hv, hlocD, hmemD, hroD⟩ :=
+    (ear_decision_tail sC deg convex blocked clip h72 h73 h68C hblocked hclip).2 hclip0
+  refine ⟨sD, ?_, hv, ?_, ?_, ?_⟩
+  · unfold earMemLoopFunc
+    exact RunsCall.append_normal hC hD
+  · intro r h38 h70 h71 h72' h73' h74 h75 h76 h77
+    exact (hlocD r h38 h74 h75 h76 h77).trans (hlocC r h70 h71 h72' h73')
+  · exact hmemD.trans hmemC
+  · exact hroD.trans hroC
+
 end Obj.C0
