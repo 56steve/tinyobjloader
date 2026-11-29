@@ -222,4 +222,68 @@ theorem ear_iterate_rem_n_minus_three (n : Nat) (hn3 : 3 ≤ n) :
   have h2 : n - (n - 3) = 3 := by omega
   rw [h, h2]
 
+/-! General-decision progress: with a bounded guard/relax state, within a finite
+budget a clip happens, so `remaining` eventually decreases. -/
+
+def noClipBudget (e : Ear) : Nat :=
+  (2 - e.rlx) * (e.rem + 2) + (e.rem + 1 - e.grd)
+
+theorem noClipBudget_step (decide : Ear → Bool) (e : Ear)
+    (hgt : 3 < e.rem) (hdec : decide e = false)
+    (hrl : e.rlx ≤ 2) (hgrd : e.grd ≤ e.rem + 1)
+    (hflow : e.grd + 1 ≤ e.rem ∨ e.rlx < 2) :
+    noClipBudget (Ear.step decide e) < noClipBudget e := by
+  have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
+  by_cases hg : e.grd + 1 ≤ e.rem
+  · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+    simp [Ear.step, hn, hdec, hng, noClipBudget]
+    omega
+  · by_cases hr : e.rlx < 2
+    · have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+      have h2l : 2 - e.rlx = (1 - e.rlx) + 1 := by omega
+      simp [Ear.step, hn, hdec, hglt, hr, noClipBudget, h2l, Nat.add_mul]
+      omega
+    · exact False.elim (Or.elim hflow (fun h => hg h) (fun h => hr h))
+
+theorem noClip_then_clip_bounded : ∀ e : Ear,
+    3 < e.rem → e.rlx ≤ 2 → e.grd ≤ e.rem + 1 →
+    ∃ k, k ≤ noClipBudget e + 1 ∧
+      (Ear.iterate (fun _ => false) k e).rem < e.rem := by
+  intro e
+  induction hb : noClipBudget e using Nat.strongRecOn generalizing e with
+  | ind b ih =>
+      intro hgt hrl hgrd
+      by_cases hg : e.grd + 1 ≤ e.rem
+      · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+        have hbdec := noClipBudget_step (fun _ => false) e hgt rfl hrl hgrd (Or.inl hg)
+        obtain ⟨k, hk, hkrem⟩ := ih (noClipBudget (Ear.step (fun _ => false) e))
+          (by rw [← hb]; exact hbdec) (Ear.step (fun _ => false) e) rfl
+          (by simpa [Ear.step, Nat.not_le.mpr hgt, hng] using hgt)
+          (by simp [Ear.step, Nat.not_le.mpr hgt, hng]; exact hrl)
+          (by simp [Ear.step, Nat.not_le.mpr hgt, hng]; omega)
+        have hsteprem : (Ear.step (fun _ => false) e).rem = e.rem := by
+          simp [Ear.step, Nat.not_le.mpr hgt, hng]
+        refine ⟨k + 1, ?_, ?_⟩
+        · omega
+        · simpa [Ear.iterate_succ, hsteprem] using hkrem
+      · by_cases hr : e.rlx < 2
+        · have hbdec := noClipBudget_step (fun _ => false) e hgt rfl hrl hgrd (Or.inr hr)
+          have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+          obtain ⟨k, hk, hkrem⟩ := ih (noClipBudget (Ear.step (fun _ => false) e))
+            (by rw [← hb]; exact hbdec) (Ear.step (fun _ => false) e) rfl
+            (by simpa [Ear.step, Nat.not_le.mpr hgt, hglt, hr] using hgt)
+            (by simp [Ear.step, Nat.not_le.mpr hgt, hglt, hr]; omega)
+            (by simp [Ear.step, Nat.not_le.mpr hgt, hglt, hr])
+          have hsteprem : (Ear.step (fun _ => false) e).rem = e.rem := by
+            simp [Ear.step, Nat.not_le.mpr hgt, hglt, hr]
+          refine ⟨k + 1, ?_, ?_⟩
+          · omega
+          · simpa [Ear.iterate_succ, hsteprem] using hkrem
+        · have hglt : e.grd + 1 > e.rem := Nat.lt_of_not_ge hg
+          have hlt : (Ear.step (fun _ => false) e).rem < e.rem :=
+            Ear.step_backstop (fun _ => false) e hgt rfl hglt hrl hr
+          refine ⟨1, ?_, ?_⟩
+          · simp [noClipBudget]
+          · simpa [Ear.iterate_succ, Ear.iterate] using hlt
+
 end Obj.C0
