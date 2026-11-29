@@ -104,6 +104,11 @@ structure Run2dCtx (s : State) (n : Nat) where
   h6 : s.locals 6 = some (.ptr p2b p2o)
   hP2 : s.mem p2b = some P2
   hp2idx : ∀ j ≤ n, p2o + j * 8 + 12 ≤ P2.length
+  hneOP2 : ob ≠ p2b
+  hneKP2 : kb ≠ p2b
+  hneNP2 : nb ≠ p2b
+  hnePP2 : pb ≠ p2b
+  hrawEq : 0 = earRaw P2 p2o prev 0 d
   hN : s.mem nb = some N
   hP : s.mem pb = some P
   hcellA0 : Cell N (no + 0 * 4) 4 d
@@ -149,7 +154,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       (b = 2 → (earOFinal (earOFoldFrom c.O c.oo 1 c.prev 0 c.d (n - 3))
         c.oo (n - 2) 0 c.d c.cc).length = c.O.length) ∧
       (kFold c.K c.ko (n - 2)).length = c.K.length := by
-  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h0, h1, h2, h12, h15, h31, h32, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn3, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3, h4, h5, h13, h14, h26, h27, h28, h60, h61, h62, h63, h65, h66, h67, h68, p2b, p2o, P2, h6, hP2, hp2idx, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
+  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h0, h1, h2, h12, h15, h31, h32, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn3, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3, h4, h5, h13, h14, h26, h27, h28, h60, h61, h62, h63, h65, h66, h67, h68, p2b, p2o, P2, h6, hP2, hp2idx, hneOP2, hneKP2, hneNP2, hnePP2, hrawEq, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
 
   let v := Nat.land flags mask
   by_cases hv0 : v = 0
@@ -306,7 +311,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     obtain ⟨sEframe, hEarFrame, hOfE, hKfE, hloc63E, hloc32E, hloc38E, NF, PF, hNfE, hPfE⟩ :=
       ear_mem_loop (n - 3) n frame ob oo kb ko nb no pb po O K N P
         1 prev 0 d cc n 1 0 0 0 0 1 0 1 p2b p2o P2 (by omega)
-        hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22 hfr60 hfr61 hfr62 (by decide) hfr63 hfr81 hfr65 hfr66 hfr67 hfr68
+        hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22 hfr60 hfr61 hfr62 (by decide) hfr63 hfr81 hP2f hp2idx hneOP2 hneKP2 hneNP2 hnePP2 hrawEq hfr65 hfr66 hfr67 hfr68
         (Or.inl rfl) (by decide) (by decide) (by decide) rfl
         hOfFrame hKfFrame hNfFrame hPfFrame hloadFrame
         hcellAFrame hcellBFrame hb0e hb1e hb2e hbk (by omega) hkIter hkEqFn (by omega)

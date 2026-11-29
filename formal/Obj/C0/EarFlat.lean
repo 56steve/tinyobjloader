@@ -84,6 +84,7 @@ theorem ear_clip_step_refines
       sF.locals 15 = some (.int IntTy.u32 next) ∧
       sF.locals 13 = some (.int IntTy.u32 0) ∧
       sF.locals 14 = some (.int IntTy.u32 0) ∧
+      (∀ b, b ≠ ob → b ≠ kb → b ≠ nb → b ≠ pb → sF.mem b = s.mem b) ∧
       (rem - 1) < rem := by
   dsimp only
   -- 1. emit triangle (over the extended program)
@@ -226,7 +227,7 @@ theorem ear_clip_step_refines
       RunsCall.step hstP <| RunsCall.step hc33 <| RunsCall.step hsub <|
       RunsCall.step hmov15 <| RunsCall.step hg0 <|
       RunsCall.step hr0 (RunsCall.stop hret (by simp)))
-  refine ⟨u11, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨u11, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- ob
     simpa [u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, hneON, hneOP] using hO3
   · -- kb
@@ -239,6 +240,9 @@ theorem ear_clip_step_refines
   · simp [u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, Locals.upd]
   · simp [u11, u10, u9, Locals.upd]
   · simp [u11, u10, Locals.upd]
+  · intro b hbo hbk hbn hbp
+    simp [u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1, hbo, hbk, hbn, hbp]
+    exact hother1 b hbo hbk
   · exact Nat.sub_lt hrem (by decide)
 
 end Obj.C0

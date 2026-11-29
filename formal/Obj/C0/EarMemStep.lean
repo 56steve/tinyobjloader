@@ -46,7 +46,7 @@ def earMemLoopFunc : Func where
      .mov 63 37,
      .const 50 (.int IntTy.u32 3),
      .bin 51 .gt (some IntTy.u32) 12 50,
-     .branch 51 1 2].toArray,
+     .branch 51 5 2].toArray,
     [.call (some 70) 9 #[65],
      .fbin 71 .mul .f64 66 65,
      .fbin 72 .le .f64 70 67,
@@ -185,6 +185,7 @@ structure EarIterResult (s sf : State) (ob oo kb ko nb no pb po : Nat)
     Cell NF (no + cur * 4) 4 b ∧ Cell NF (no + b * 4) 4 c
   pres : LocalPres sf s
   roSame : sf.ro = s.ro
+  memOther : ∀ b, b ≠ ob → b ≠ kb → b ≠ nb → b ≠ pb → sf.mem b = s.mem b
 
 theorem ear_mem_body_step
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
@@ -236,7 +237,7 @@ theorem ear_mem_body_step
   have hf20 : frame.locals 20 = some (.int IntTy.u32 prev) := by simp [frame, vs, earOneIterFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf21 : frame.locals 21 = some (.int IntTy.u32 cur) := by simp [frame, vs, earOneIterFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf22 : frame.locals 22 = some (.int IntTy.u32 next) := by simp [frame, vs, earOneIterFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
-  obtain ⟨sB, hBody, hOf, hKf, hNf, hPf, hLt⟩ :=
+  obtain ⟨sB, hBody, hOf, hKf, hNf, hPf, hOther, hLt⟩ :=
     ear_one_iter_refines frame ob oo kb ko nb no pb po O K N P k prev cur next rem
       hf0 hf1 hf2 hf3 hf12 (by simp [frame, vs, earOneIterFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go])
       (by simp [frame, vs, earOneIterFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go])
@@ -273,7 +274,7 @@ theorem ear_mem_body_step
   refine ⟨u3, ?_, ?_⟩
   · exact RunsCall.step hcall (RunsCall.step hc32
       (RunsCall.step hsub (RunsCall.stop (rest := []) hj0 (by simp))))
-  · refine ⟨rfl, Nat.sub_lt (by omega) (by decide), ?_, ?_, ?_⟩
+  · refine ⟨rfl, Nat.sub_lt (by omega) (by decide), ?_, ?_, ?_, ?_⟩
     · exact ⟨_, _, by simpa [earOFoldStep, u3, u2, u1] using hOf,
         by simpa [u3, u2, u1] using hKf,
         by simpa [u3, u2, u1] using hNf,
@@ -315,6 +316,8 @@ theorem ear_mem_body_step
         intro r h12' h32'
         simp [u3, u2, u1, Locals.upd, h12', h32']⟩
     · rfl
+    · intro b hbo hbk hbn hbp
+      simpa [u3, u2, u1] using hOther b hbo hbk hbn hbp
 
 
 /-! The label-1 decision block computes the geometric clip bit from

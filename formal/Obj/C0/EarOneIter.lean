@@ -69,6 +69,7 @@ theorem ear_one_iter_refines
     ∃ sF, BlockRunsCall earOneIterProg s earOneIterFunc 0 (.ret none) sF ∧
       sF.mem ob = some O3 ∧ sF.mem kb = some K1 ∧
       sF.mem nb = some N1 ∧ sF.mem pb = some P1 ∧
+      (∀ b, b ≠ ob → b ≠ kb → b ≠ nb → b ≠ pb → sF.mem b = s.mem b) ∧
       (rem - 1) < rem := by
   dsimp only
   -- clip step through a call
@@ -88,7 +89,7 @@ theorem ear_one_iter_refines
   have hf20 : frame.locals 20 = some (.int IntTy.u32 prev) := by simp [frame, vs, earClipStepFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf21 : frame.locals 21 = some (.int IntTy.u32 cur) := by simp [frame, vs, earClipStepFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf22 : frame.locals 22 = some (.int IntTy.u32 next) := by simp [frame, vs, earClipStepFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
-  obtain ⟨w1, hBody, hOf, hKf, hNf, hPf, hLoc12, hLoc15, hLoc13, hLoc14, hLt⟩ :=
+  obtain ⟨w1, hBody, hOf, hKf, hNf, hPf, hLoc12, hLoc15, hLoc13, hLoc14, hOther, hLt⟩ :=
     ear_clip_step_refines frame ob oo kb ko nb no pb po O K N P k prev cur next rem
       hf0 hf1 hf2 hf3 hf20 hf21 hf22 hf12
       (by simp [frame, hneON, hneKN, hO]) (by simp [frame, hneKN, hneKP, hK])
@@ -115,11 +116,13 @@ theorem ear_one_iter_refines
     unfold earOneIterFunc
     exact BlockRunsCall.ret (RunsCall.step hStep2
       (RunsCall.stop (rest := []) hret (by simp)))
-  refine ⟨w2, hrun, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨w2, hrun, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa [w2] using hOf
   · simpa [w2] using hKf
   · simpa [w2] using hNf
   · simpa [w2] using hPf
+  · intro b hbo hbk hbn hbp
+    simpa [w2] using hOther b hbo hbk hbn hbp
   · simpa using hLt
 
 end Obj.C0

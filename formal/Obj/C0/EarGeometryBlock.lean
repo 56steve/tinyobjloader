@@ -38,7 +38,9 @@ theorem ear_geometry_step (s : State)
       sF.locals 65 = some (.f64 raw) ∧
       sF.locals 0 = some (.ptr ob oo) ∧ sF.locals 1 = some (.ptr kb ko) ∧
       sF.locals 2 = some (.ptr nb no) ∧ sF.locals 3 = some (.ptr pb po) ∧
-      sF.mem = s.mem ∧ sF.ro = s.ro := by
+      sF.mem = s.mem ∧ sF.ro = s.ro ∧
+      (∀ r, r ≠ 4 → r ≠ 5 → r ≠ 65 → r ≠ 82 → r ≠ 83 → r ≠ 84 → r ≠ 85 → r ≠ 86 → r ≠ 87 → r ≠ 88 →
+        sF.locals r = s.locals r) := by
   let u1 := { s with locals := s.locals.upd 82 (.ptr ob oo) }
   have hm82 : StepCall earMemLoopProg s (.mov 82 0) .normal u1 :=
     StepCall.lift (StepF.mov h0)
@@ -230,7 +232,7 @@ theorem ear_geometry_step (s : State)
     simpa [u20, u19, u18, u17, Locals.upd, hraw] using hOraw
   have hj : StepCall earMemLoopProg u21 (.jump 1) (.jump 1) u21 :=
     StepCall.lift (StepF.jump (target := 1))
-  refine ⟨u21, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨u21, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [earMemLoopFunc_block5]
     exact RunsCall.step hm82 <| RunsCall.step hm83 <| RunsCall.step hm84 <|
       RunsCall.step hm85 <| RunsCall.step hixa <| RunsCall.step hlda0 <|
@@ -245,8 +247,17 @@ theorem ear_geometry_step (s : State)
   · simp [u21, u20, u19, u18, Locals.upd]
   · simp [u21, u20, u19, Locals.upd]
   · simp [u21, u20, Locals.upd]
+  · simpa [u21, u20, u19, u18, u17, u16, u15, u14, u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1] using hOmem
   · constructor
-    · simpa [u21, u20, u19, u18, u17, u16, u15, u14, u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1] using hOmem
     · simpa [u21, u20, u19, u18, u17, u16, u15, u14, u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1] using hOro
+    · intro r h4 h5 h65 h82 h83 h84 h85 h86 h87 h88
+      by_cases hr0 : r = 0 <;> by_cases hr1 : r = 1 <;> by_cases hr2 : r = 2 <;>
+        by_cases hr3 : r = 3 <;>
+        simp [u21, u20, u19, u18, u17, Locals.upd, h4, h5, h65, h82, h83, h84, h85, h86,
+          h87, h88, hr0, hr1, hr2, hr3, h0, h1, h2, h3]
+      rw [hOloc r (by omega)]
+      simp [u16, u15, u14, u13, u12, u11, u10, u9, u8, u7, u6, u5, u4, u3, u2, u1,
+        Locals.upd, h4, h5, h65, h82, h83, h84, h85, h86, h87, h88,
+        hr0, hr1, hr2, hr3]
 
 end Obj.C0

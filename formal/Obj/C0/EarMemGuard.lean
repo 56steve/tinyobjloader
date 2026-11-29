@@ -9,7 +9,7 @@ open Obj.C0.Gen
 def earLoopGuardOldInstrs : List Instr :=
   [.const 50 (.int IntTy.u32 3),
    .bin 51 .gt (some IntTy.u32) 12 50,
-   .branch 51 1 2]
+   .branch 51 5 2]
 
 open Obj.C0.Gen
 
@@ -17,7 +17,7 @@ open Obj.C0.Gen
 
 theorem ear_mem_guard_continue (s : State) (rem : Nat)
     (h12 : s.locals 12 = some (.int IntTy.u32 rem)) (hgt : 3 < rem) :
-    ∃ sD, RunsCall earMemLoopProg s (earLoopGuardOldInstrs) (.jump 1) sD ∧
+    ∃ sD, RunsCall earMemLoopProg s (earLoopGuardOldInstrs) (.jump 5) sD ∧
       sD.locals 12 = s.locals 12 ∧
       (GuardPres sD s) ∧
       sD.mem = s.mem ∧ sD.ro = s.ro := by
@@ -31,7 +31,7 @@ theorem ear_mem_guard_continue (s : State) (rem : Nat)
     · simpa [u2, u1, Locals.upd] using h12
     · rfl
     · simp [Memory.evalBin, Memory.fcmp, Memory.boolVal, IntTy.toInt, IntTy.u32, hgt] <;> omega
-  have hbr : StepCall earMemLoopProg u2 (.branch 51 1 2) (.jump 1) u2 := by
+  have hbr : StepCall earMemLoopProg u2 (.branch 51 5 2) (.jump 5) u2 := by
     apply StepCall.lift
     apply StepF.branch (v := .int IntTy.i32 1) (b := true)
     · rfl
@@ -58,7 +58,7 @@ theorem ear_mem_guard_exit (s : State) (rem : Nat)
     · simpa [u2, u1, Locals.upd] using h12
     · rfl
     · simp [Memory.evalBin, Memory.fcmp, Memory.boolVal, IntTy.toInt, IntTy.u32, hle] <;> omega
-  have hbr : StepCall earMemLoopProg u2 (.branch 51 1 2) (.jump 2) u2 := by
+  have hbr : StepCall earMemLoopProg u2 (.branch 51 5 2) (.jump 2) u2 := by
     apply StepCall.lift
     apply StepF.branch (v := .int IntTy.i32 0) (b := false)
     · rfl

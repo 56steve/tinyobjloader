@@ -54,7 +54,7 @@ theorem ear_mem_guard_continue_canon (s : State) (rem over under g relax : Nat)
     (h63 : s.locals 63 = some (.int IntTy.u32 relax))
     (hover : over = 0 ∨ over = 1) (hunder : under = 0 ∨ under = 1)
     (hg32 : g < 2 ^ 32) (hrl : relax ≤ 2) (hro : s.ro = false) :
-    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 0) (.jump 1) sD ∧
+    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 0) (.jump 5) sD ∧
       sD.locals 12 = s.locals 12 ∧
       sD.locals 32 = some (.int IntTy.u32 (g * (1 - over))) ∧
       sD.locals 38 = some (.int IntTy.u32 (over &&& (1 - under))) ∧

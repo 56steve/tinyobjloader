@@ -96,9 +96,10 @@ provides a callable `orient2d` in the canonical program, and
 registered as `fid_p2dPointCanon`. `ear_geometry_step` (`EarGeometryBlock.lean`)
 moreover proves that a dedicated loop block can load the three p2d points, call
 `orient2d`, and write the raw value into register 65 while saving/restoring the
-pointer registers. That block is not yet on the executed path: making it run on
-every iteration requires a memory-persistence hypothesis for the p2d block
-across clip bodies, which the body-refinement theorems do not currently expose;
+pointer registers. That block is now on the executed path: the guard branch selects label 5, and
+`ear_mem_loop` composes guard, geometry, decision, and clip body each iteration.
+Memory preservation for the p2d block across clip bodies is now exposed by the
+body-refinement theorems;
 `EarDecision.lean` connects the pure `clipDecision` bit to `Ear.step`'s
 `decide` predicate. Both `orient2dFunc` and `earFlatDecisionFunc` are now
 registered in the canonical `earMemLoopProg` with `getFunc` sanity theorems
