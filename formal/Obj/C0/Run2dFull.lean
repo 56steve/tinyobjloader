@@ -14,6 +14,7 @@ def fid_earTop : Nat := prog.size + 3
 def fid_fanTop : Nat := earMemLoopProg.size
 def fid_run2dTop : Nat := earMemLoopProg.size + 1
 
+
 def run2dTopFunc : Func where
   params := #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15]
   entry := 0
@@ -28,6 +29,20 @@ def run2dTopFunc : Func where
   ]
 
 def run2dFullProg : Prog := earMemLoopProg ++ #[fanLoop, run2dTopFunc]
+
+theorem fid_earTop_correct :
+    run2dFullProg.getFunc fid_earTop = some earMemLoopFunc := by
+  simp [run2dFullProg, earMemLoopProg, earOneIterProg, earClipStepProg,
+    fid_earTop, fid_memIter, Prog.getFunc]
+
+theorem fid_fanTop_correct :
+    run2dFullProg.getFunc fid_fanTop = some fanLoop := by
+  simp [run2dFullProg, fid_fanTop, Prog.getFunc]
+
+theorem fid_run2dTop_correct :
+    run2dFullProg.getFunc fid_run2dTop = some run2dTopFunc := by
+  simp [run2dFullProg, fid_run2dTop, Prog.getFunc]
+
 
 structure Run2dCtx (s : State) (n : Nat) where
   ob : Nat

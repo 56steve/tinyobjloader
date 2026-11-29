@@ -19,6 +19,11 @@ of `earCoreFunc`'s remaining-only body.
 
 def fid_memIter : Nat := prog.size + 2
 
+theorem fid_memIter_correct :
+    earOneIterProg.getFunc fid_memIter = some earOneIterFunc := by
+  simp [earOneIterProg, earClipStepProg, fid_memIter, Prog.getFunc]
+
+
 def earMemLoopFunc : Func where
   params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]
   entry := 0

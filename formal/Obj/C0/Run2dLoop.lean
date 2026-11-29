@@ -11,6 +11,11 @@ open Obj.C0.Gen
 def fanStepProg : Prog := prog ++ #[fanStepFunc]
 def fid_fanStep : Nat := prog.size
 
+theorem fid_fanStep_correct :
+    fanStepProg.getFunc fid_fanStep = some fanStepFunc := by
+  simp [fanStepProg, fid_fanStep, Prog.getFunc]
+
+
 theorem fan_step_call_summary (s : State) (ob oo kb ko k : Nat) (O K : Block)
     (h0 : s.locals 0 = some (.ptr ob oo))
     (h1 : s.locals 1 = some (.ptr kb ko))

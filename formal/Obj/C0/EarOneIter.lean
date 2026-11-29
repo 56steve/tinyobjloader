@@ -29,6 +29,11 @@ def earOneIterProg : Prog := earClipStepProg ++ #[earOneIterFunc]
 def fid_earOneIter : Nat := earClipStepProg.size
 def fid_clip_in_iter : Nat := prog.size + 1
 
+theorem fid_clip_in_iter_correct :
+    earClipStepProg.getFunc fid_clip_in_iter = some earClipStepFunc := by
+  simp [earClipStepProg, fid_clip_in_iter, Prog.getFunc]
+
+
 theorem ear_one_iter_refines
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
     (k prev cur next rem : Nat)
