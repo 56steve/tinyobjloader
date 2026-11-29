@@ -57,9 +57,11 @@ Progress: the guard/relax counter chain is now **executed** by
 `earMemLoopFunc`'s guard block (`EarMemStep.lean`), using guard-state registers
 60-63 and temporaries 30-37. `EarGuardCanon.lean` proves the composed guard
 (`RunsCall.append_normal` of `ear_guard_counter_run` and the old branch), and
-`ear_mem_loop` / `run2d_refines` thread the new register facts. No new function
-ids were introduced. The chain is still not used for control flow: clip
-decisions and forced-clip escalation remain to be wired.
+`ear_mem_loop` / `run2d_refines` thread the new register facts. The chain's
+result is moved into the relax register 63 (`.mov 63 37`), and the guard
+theorems expose its updated value; so the guard state now actually evolves.
+No new function ids were introduced. The chain is still not used for control
+flow: clip decisions and forced-clip escalation remain to be wired.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.

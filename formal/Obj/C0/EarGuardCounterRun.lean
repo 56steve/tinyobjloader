@@ -30,7 +30,7 @@ theorem ear_guard_counter_run
       sF.locals 37 = some (.int IntTy.u32
         (((relax + 1) * (over &&& under)) ||| (relax * (1 - over)))) ∧
       sF.mem = s.mem ∧ sF.ro = s.ro ∧
-      (∀ r, r ≠ 30 → r ≠ 31 → r ≠ 32 → r ≠ 33 → r ≠ 34 → r ≠ 35 → r ≠ 36 → r ≠ 37 →
+      (∀ r, r ≠ 30 → r ≠ 31 → r ≠ 32 → r ≠ 33 → r ≠ 34 → r ≠ 35 → r ≠ 36 → r ≠ 37 → r ≠ 63 →
         sF.locals r = s.locals r) := by
   let hno : 1 - over = 0 ∨ 1 - over = 1 := by
     rcases hover with h0 | h1
@@ -115,7 +115,7 @@ theorem ear_guard_counter_run
   · simp [u1, u2, u3, u4, u5, u6, u7, u8, Locals.upd, rn, rp1ou, rno, rp1, ou, no]
   · simp [u1, u2, u3, u4, u5, u6, u7, u8]
   · simp [u1, u2, u3, u4, u5, u6, u7, u8, hro]
-  · intro r h30 h31 h32 h33 h34 h35 h36 h37
-    simp [u1, u2, u3, u4, u5, u6, u7, u8, Locals.upd, h30, h31, h32, h33, h34, h35, h36, h37]
+  · intro r h30 h31 h32 h33 h34 h35 h36 h37 h63
+    simp [u1, u2, u3, u4, u5, u6, u7, u8, Locals.upd, h30, h31, h32, h33, h34, h35, h36, h37, h63]
 
 end Obj.C0

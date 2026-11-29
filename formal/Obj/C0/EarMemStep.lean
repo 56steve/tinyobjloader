@@ -36,6 +36,7 @@ def earMemLoopFunc : Func where
      .bin 35 .mul (some IntTy.u32) 34 33,
      .bin 36 .mul (some IntTy.u32) 63 31,
      .bin 37 .bor (some IntTy.u32) 35 36,
+     .mov 63 37,
      .const 50 (.int IntTy.u32 3),
      .bin 51 .gt (some IntTy.u32) 12 50,
      .branch 51 1 2].toArray,
