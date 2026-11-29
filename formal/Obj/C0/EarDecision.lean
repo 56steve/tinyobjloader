@@ -1,6 +1,7 @@
 import Obj.C0.Orient2d
 import Obj.C0.EarGuard
 import Obj.C0.N3Prepare
+import Obj.C0.CoordMax
 import Obj.C0.Dabs
 
 set_option linter.unusedSimpArgs false
@@ -134,5 +135,30 @@ theorem earDecisionPure_noClip (P : Block) (po : Nat) (prev cur next wind eps bl
     (hconv : ¬ fgt' (fmulBits wind (earRaw P po prev cur next)) eps) :
     (earDecisionPure P po prev cur next wind eps blocked).1 = 0 := by
   simp [earDecisionPure, clipDecision, hdeg, hconv]
+
+
+
+/-! A `FloatOrder` basis lets the pure ear decision be proved from concrete
+geometric comparisons rather than by assuming the comparison results. This is
+the same order structure used by the coordinate-max specification. -/
+
+theorem earDecisionPure_noClip_of_order (FO : FloatOrder)
+    (P : Block) (po : Nat) (prev cur next wind eps blocked : Nat)
+    (hdeg : Float.le (Memory.f64Of (dabsM (earRaw P po prev cur next)))
+              (Memory.f64Of eps) = false)
+    (hconv : Float.lt (Memory.f64Of eps)
+               (Memory.f64Of (fmulBits wind (earRaw P po prev cur next))) = false) :
+    (earDecisionPure P po prev cur next wind eps blocked).1 = 0 := by
+  apply earDecisionPure_noClip
+  · simpa [fle] using hdeg
+  · simpa [fgt'] using hconv
+
+theorem earDecisionPure_clip_of_order (FO : FloatOrder)
+    (P : Block) (po : Nat) (prev cur next wind eps blocked : Nat)
+    (hdeg : Float.le (Memory.f64Of (dabsM (earRaw P po prev cur next)))
+              (Memory.f64Of eps) = true) :
+    (earDecisionPure P po prev cur next wind eps blocked).1 = 1 := by
+  apply earDecisionPure_clip
+  simpa [fle] using hdeg
 
 end Obj.C0
