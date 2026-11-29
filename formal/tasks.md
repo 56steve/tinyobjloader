@@ -64,8 +64,9 @@ No new function ids were introduced. The chain is still not used for control
 flow: the label-1 block now executes the geometric decision instructions
 (`ear_mem_decision_step`): it calls `dabs`, computes `wind*raw`, the degenerate
 and convex comparison bits, forms `clipBits`, writes the clip bit to register
-38, and branches to the clip body (label 3). The inputs are the degenerate case
-`raw = wind = eps = 0`, `blocked = 0`, for which the decision provably clips,
+38, and branches to the clip body (label 3). The decision inputs are now data-driven from registers 65-68 threaded through
+`Run2dCtx`, `run2d_refines` and the fold (the values passed are the degenerate
+case `raw = wind = eps = 0`, `blocked = 0`), for which the decision provably clips,
 preserving the fold's progress invariant. The full `point_in_tri` blocked scan
 and non-degenerate geometry are not modeled, so the loop remains an always-clip
 refinement of C. As a prerequisite for a no-clip body path,
