@@ -36,7 +36,7 @@ theorem n3_full_call
     (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb)
     (hro : s.ro = false) :
     ∃ sF, StepCall n3CallableProg s (.call none fid_n3Callable #[0, 1, 2, 30]) .normal sF ∧
-      sF.mem ob ≠ none ∧ sF.mem kb ≠ none ∧ sF.mem rb ≠ none := by
+      ∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB := by
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr wb wo, .ptr rb rof]
   have hf : n3CallableProg.getFunc fid_n3Callable = some n3FullFunc := by
     simp [n3CallableProg, Prog.getFunc, fid_n3Callable]
@@ -66,9 +66,12 @@ theorem n3_full_call
     exact StepCall.callNone (p := n3CallableProg) (f := fid_n3Callable)
       (args := #[0, 1, 2, 30]) (vs := vs) (fn := n3FullFunc) (v := none)
       (s' := sB) hargs hf rfl hBody'
-  refine ⟨{ s with mem := sB.mem }, hstep, ?_, ?_, ?_⟩
-  · simp [hOf]
-  · simp [hKf]
-  · simp [hRf]
+  let OB : Block := (sB.mem ob).getD []
+  let KB : Block := (sB.mem kb).getD []
+  let RB : Block := (sB.mem rb).getD []
+  refine ⟨{ s with mem := sB.mem }, hstep, OB, KB, RB, ?_, ?_, ?_⟩
+  · simpa [OB, hOf]
+  · simpa [KB, hKf]
+  · simpa [RB, hRf]
 
 end Obj.C0

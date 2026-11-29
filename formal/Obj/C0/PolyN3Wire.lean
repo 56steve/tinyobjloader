@@ -115,9 +115,10 @@ theorem poly_n3wire_branch
     (hbk : ko + 4 ≤ K.length) (hRoff : rof + 12 + 4 ≤ R.length)
     (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb)
     (hro : s.ro = false) :
-    ∃ sF, BlockRunsCall polyTopN3WireProg s polyTopN3WireFunc 0 (.ret none) sF := by
+    ∃ sF, BlockRunsCall polyTopN3WireProg s polyTopN3WireFunc 0 (.ret none) sF ∧
+      ∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB := by
   obtain ⟨sD, hD1, sE, hD2, sF1, hD3, hloc, hmem, hroD⟩ := poly_n3wire_dispatch s n h40 hn
-  obtain ⟨sB, hCall, hOf, hKf, hRf⟩ :=
+  obtain ⟨sB, hCall, OB, KB, RB, hOf, hKf, hRf⟩ :=
     n3_full_call sF1 ob oo kb ko wb wo rb rof O K R W k
       (by rw [hloc 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h0)
       (by rw [hloc 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h1)
@@ -136,6 +137,6 @@ theorem poly_n3wire_branch
     exact BlockRunsCall.ret (RunsCall.step hCall'
       (RunsCall.stop (rest := []) hret (by simp)))
   exact ⟨sB, BlockRunsCall.jump hD1
-    (BlockRunsCall.jump hD2 (BlockRunsCall.jump hD3 hbody5))⟩
+    (BlockRunsCall.jump hD2 (BlockRunsCall.jump hD3 hbody5)), OB, KB, RB, hOf, hKf, hRf⟩
 
 end Obj.C0

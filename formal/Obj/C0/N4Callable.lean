@@ -50,7 +50,7 @@ theorem n4_full_call
           diagTie p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 = 1)
     (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb) (hro : s.ro = false) :
     ∃ sF, StepCall n4CallableProg s (.call none fid_n4Callable n4TopFunc.params) .normal sF ∧
-      sF.mem ob ≠ none ∧ sF.mem kb ≠ none ∧ sF.mem rb ≠ none := by
+      ∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB := by
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr rb rof,
     .f64 q0, .f64 q1, .f64 q2, .f64 q3, .f64 q4, .f64 q5, .f64 q6, .f64 q7,
     .f64 eps,
@@ -102,9 +102,12 @@ theorem n4_full_call
     exact StepCall.callNone (p := n4CallableProg) (f := fid_n4Callable)
       (args := n4TopFunc.params) (vs := vs) (fn := n4TopFunc) (v := none)
       (s' := sB) hargs hf rfl hBody'
-  refine ⟨{ s with mem := sB.mem }, hstep, ?_, ?_, ?_⟩
-  · simp [hOf]
-  · simp [hKf]
-  · simp [hRf]
+  let OB : Block := (sB.mem ob).getD []
+  let KB : Block := (sB.mem kb).getD []
+  let RB : Block := (sB.mem rb).getD []
+  refine ⟨{ s with mem := sB.mem }, hstep, OB, KB, RB, ?_, ?_, ?_⟩
+  · simpa [OB, hOf]
+  · simpa [KB, hKf]
+  · simpa [RB, hRf]
 
 end Obj.C0
