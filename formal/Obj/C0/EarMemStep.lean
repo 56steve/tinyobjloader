@@ -42,7 +42,7 @@ def earMemLoopFunc : Func where
 def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc]
 
 structure EarIterResult (s sf : State) (ob oo kb ko nb no pb po : Nat)
-    (O K N P : Block) (rem k : Nat) : Prop where
+    (O K N P : Block) (rem k cur b c : Nat) : Prop where
   remLocal : sf.locals 12 = some (.int IntTy.u32 (rem - 1))
   progress : (rem - 1) < rem
   blocks : ∃ OF KF NF PF, sf.mem ob = some OF ∧ sf.mem kb = some KF ∧
@@ -52,12 +52,14 @@ structure EarIterResult (s sf : State) (ob oo kb ko nb no pb po : Nat)
     ((sf.mem nb).getD ([] : Block)).length = N.length ∧
     ((sf.mem pb).getD ([] : Block)).length = P.length ∧
     Memory.load sf.mem (.int IntTy.u32) (.ptr kb ko) =
-      .ok (.int IntTy.u32 (emitKN k))
+      .ok (.int IntTy.u32 (emitKN k)) ∧
+    Cell NF (no + cur * 4) 4 b ∧ Cell NF (no + b * 4) 4 c
   pres : LocalPres sf s
+  roSame : sf.ro = s.ro
 
 theorem ear_mem_body_step
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
-    (k prev cur next rem : Nat)
+    (k prev cur next d rem : Nat)
     (h0 : s.locals 0 = some (.ptr ob oo))
     (h1 : s.locals 1 = some (.ptr kb ko))
     (h2 : s.locals 2 = some (.ptr nb no))
@@ -75,14 +77,15 @@ theorem ear_mem_body_step
     (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
     (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
     (hbk : ko + 4 ≤ K.length) (hk1lt : emitKN k < 2 ^ 32)
-    (hnidx : no + prev * 4 + 4 ≤ N.length)
+    (hnidx : no + prev * 4 + 4 ≤ N.length) (hcellCur : Cell N (no + cur * 4) 4 next)
+    (hcellNext : Cell N (no + next * 4) 4 d) (hprevcur : prev < cur) (hprevnext : prev < next)
     (hpidx : po + next * 4 + 4 ≤ P.length)
     (hrem : 3 < rem) (hrem32 : rem < 2 ^ 32)
     (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
     (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
     (hro : s.ro = false) :
     ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 0) sF ∧
-      EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k := by
+      EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k cur next d := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
     .int IntTy.u32 rem, .int IntTy.u32 0, .int IntTy.u32 0,
@@ -141,7 +144,7 @@ theorem ear_mem_body_step
   refine ⟨u3, ?_, ?_⟩
   · exact RunsCall.step hcall (RunsCall.step hc32
       (RunsCall.step hsub (RunsCall.stop (rest := []) hj0 (by simp))))
-  · refine ⟨rfl, Nat.sub_lt (by omega) (by decide), ?_, ?_⟩
+  · refine ⟨rfl, Nat.sub_lt (by omega) (by decide), ?_, ?_, ?_⟩
     · exact ⟨_, _, _, _, by simpa [u3, u2, u1] using hOf,
         by simpa [u3, u2, u1] using hKf,
         by simpa [u3, u2, u1] using hNf,
@@ -166,8 +169,21 @@ theorem ear_mem_body_step
               (by simpa [u1] using hKf) (by simpa [IntTy.u32, IntTy.bytes] using hcell)
           rw [Memory.load, hrb]
           simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
-          simpa using hk1lt⟩
+          simpa using hk1lt,
+        by
+          have hsp : no + prev * 4 + 4 ≤ N.length := by simpa [encodeLE_length] using hnidx
+          apply cell_splice_other N (no + prev * 4) (encodeLE 4 next) (no + cur * 4) 4 next
+          · simpa [encodeLE_length] using hsp
+          · exact hcellCur
+          · exact Or.inr (by simp [encodeLE_length]; omega),
+        by
+          have hsp : no + prev * 4 + 4 ≤ N.length := by simpa [encodeLE_length] using hnidx
+          apply cell_splice_other N (no + prev * 4) (encodeLE 4 next) (no + next * 4) 4 d
+          · simpa [encodeLE_length] using hsp
+          · exact hcellNext
+          · exact Or.inr (by simp [encodeLE_length]; omega)⟩
     · exact ⟨by
         intro r h12' h32'
         simp [u3, u2, u1, Locals.upd, h12', h32']⟩
+    · rfl
 end Obj.C0

@@ -1,0 +1,159 @@
+import Obj.C0.EarMemFold
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
+namespace Obj.C0
+open Obj.C0.Gen
+
+theorem ear_mem_loop
+    (m n : Nat) (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
+    (k prev cur b c rem : Nat)
+    (hkm : m + 3 = rem)
+    (h0 : s.locals 0 = some (.ptr ob oo))
+    (h1 : s.locals 1 = some (.ptr kb ko))
+    (h2 : s.locals 2 = some (.ptr nb no))
+    (h3 : s.locals 3 = some (.ptr pb po))
+    (h12 : s.locals 12 = some (.int IntTy.u32 rem))
+    (h13 : s.locals 13 = some (.int IntTy.u32 0))
+    (h14 : s.locals 14 = some (.int IntTy.u32 0))
+    (h15 : s.locals 15 = some (.int IntTy.u32 cur))
+    (h20 : s.locals 20 = some (.int IntTy.u32 prev))
+    (h21 : s.locals 21 = some (.int IntTy.u32 cur))
+    (h22 : s.locals 22 = some (.int IntTy.u32 b))
+    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
+    (hN : s.mem nb = some N) (hP : s.mem pb = some P)
+    (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
+    (hcellA : Cell N (no + cur * 4) 4 b)
+    (hcellB : Cell N (no + b * 4) 4 c)
+    (hb0 : ∀ j ≤ n, oo + emitI j * 4 + 4 ≤ O.length)
+    (hb1 : ∀ j ≤ n, oo + emitI1 j * 4 + 4 ≤ O.length)
+    (hb2 : ∀ j ≤ n, oo + emitI2 j * 4 + 4 ≤ O.length)
+    (hbk : ko + 4 ≤ K.length) (hk : k ≤ n)
+    (hkIter : ∀ j, emitKN j < 2 ^ 32) (hkIterN : ∀ j, emitKN j ≤ n)
+    (hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length)
+    (hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length)
+    (hcur : cur ≤ n) (hbnd : b ≤ n) (hprev : prev ≤ n)
+    (hprevA : prev < cur) (hprevB : prev < b)
+    (hrem32 : rem < 2 ^ 32) (hremn : rem ≤ n)
+    (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
+    (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
+    (hro : s.ro = false) :
+    ∃ sF, BlockRunsCall earMemLoopProg s earMemLoopFunc 0 (.ret none) sF ∧
+      ∃ OF KF NF PF, sF.mem ob = some OF ∧ sF.mem kb = some KF ∧
+        sF.mem nb = some NF ∧ sF.mem pb = some PF := by
+  induction m generalizing s O K N P k prev cur b c rem with
+  | zero =>
+      have hrem : rem = 3 := by omega
+      subst rem
+      obtain ⟨sD, hG, hl12, hlocG, hmD, hroD⟩ := ear_mem_guard_exit s 3 h12 (by omega)
+      have hcellAD : Cell N (no + cur * 4) 4 b := by simpa [hmD] using hcellA
+      have hcellBD : Cell N (no + b * 4) 4 c := by simpa [hmD] using hcellB
+      have hloadA : Memory.load sD.mem (.int IntTy.u32) (.ptr nb (no + cur * 4)) =
+          .ok (.int IntTy.u32 b) := by
+        have hrb : readBytes sD.mem nb (no + cur * 4) IntTy.u32.bytes =
+            .ok (encodeLE IntTy.u32.bytes b) := by
+          exact readBytes_cell sD.mem nb (no + cur * 4) IntTy.u32.bytes b N
+            (by simpa [hmD] using hN) hcellAD
+        rw [Memory.load, hrb]
+        simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
+        simpa [IntTy.u32, IntTy.bytes] using hcellAD.2.2
+      have hloadBc : Memory.load sD.mem (.int IntTy.u32) (.ptr nb (no + b * 4)) =
+          .ok (.int IntTy.u32 c) := by
+        have hrb : readBytes sD.mem nb (no + b * 4) IntTy.u32.bytes =
+            .ok (encodeLE IntTy.u32.bytes c) := by
+          exact readBytes_cell sD.mem nb (no + b * 4) IntTy.u32.bytes c N
+            (by simpa [hmD] using hN) hcellBD
+        rw [Memory.load, hrb]
+        simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
+        simpa [IntTy.u32, IntTy.bytes] using hcellBD.2.2
+      obtain ⟨sF, hF, hOf, hKf, hNf, hPf, hlenO, hlenK, hlenN⟩ :=
+        ear_mem_finish_step sD ob oo kb ko nb no pb po O K N P k cur b c
+          (by simpa [hlocG.get 0 (by decide) (by decide)] using h0)
+          (by simpa [hlocG.get 1 (by decide) (by decide)] using h1)
+          (by simpa [hlocG.get 2 (by decide) (by decide)] using h2)
+          (by simpa [hlocG.get 15 (by decide) (by decide)] using h15)
+          (by simpa [hmD] using hO) (by simpa [hmD] using hK) (by simpa [hmD] using hN)
+          (by simpa [hmD] using hP)
+          hcellAD.1 hcellBD.1 hloadA hloadBc
+          (by simpa [hmD] using hload)
+          (hb0 k hk) (hb1 k hk) (hb2 k hk) hbk
+          hneOK hneON hneOP hneKN hneKP (by simpa [hroD] using hro)
+      exact ⟨sF, BlockRunsCall.jump hG hF, _, _, _, _, hOf, hKf, hNf, hPf⟩
+  | succ m ih =>
+      have hgt : 3 < rem := by omega
+      obtain ⟨sD, hG, hl12, hlocG, hmD, hroD⟩ := ear_mem_guard_continue s rem h12 hgt
+      let hBodyEx := ear_mem_body_step sD ob oo kb ko nb no pb po O K N P k prev cur b c rem
+          (by simpa [hlocG.get 0 (by decide) (by decide)] using h0)
+          (by simpa [hlocG.get 1 (by decide) (by decide)] using h1)
+          (by simpa [hlocG.get 2 (by decide) (by decide)] using h2)
+          (by simpa [hlocG.get 3 (by decide) (by decide)] using h3)
+          (by simpa [hlocG.get 12 (by decide) (by decide)] using h12)
+          (by simpa [hlocG.get 13 (by decide) (by decide)] using h13)
+          (by simpa [hlocG.get 14 (by decide) (by decide)] using h14)
+          (by simpa [hlocG.get 20 (by decide) (by decide)] using h20)
+          (by simpa [hlocG.get 21 (by decide) (by decide)] using h21)
+          (by simpa [hlocG.get 22 (by decide) (by decide)] using h22)
+          (by simpa [hmD] using hO) (by simpa [hmD] using hK)
+          (by simpa [hmD] using hN) (by simpa [hmD] using hP)
+          (by simpa [hmD] using hload)
+          (hb0 k hk) (hb1 k hk) (hb2 k hk) hbk (hkIter k)
+          (hnidx prev hprev) hcellA hcellB hprevA hprevB (hpidx b hbnd)
+          hgt hrem32 hneOK hneON hneOP hneKN hneKP hneNP
+          (by simpa [hroD] using hro)
+      let sB := Classical.choose hBodyEx
+      have hBodySpec := Classical.choose_spec hBodyEx
+      have hBody : RunsCall earMemLoopProg sD (earMemLoopFunc.block 1) (.jump 0) sB := hBodySpec.1
+      have hres : EarIterResult sD sB ob oo kb ko nb no pb po O K N P rem k cur b c := hBodySpec.2
+      have hl12B : sB.locals 12 = some (.int IntTy.u32 (rem - 1)) := hres.remLocal
+      have hloc : LocalPres sB sD := hres.pres
+      obtain ⟨OF, KF, NF, PF, hOF, hKF, hNF, hPF, hOFlRaw, hKFlRaw, hNFlRaw, hPFlRaw, hloadB, hcellAnext, hcellBnext⟩ := hres.blocks
+      have hOFl' : OF.length = O.length := by
+        have h := congrArg (fun x : Option Block => (x.getD ([] : Block)).length) hOF
+        simpa using h.symm.trans hOFlRaw
+      have hKFl' : KF.length = K.length := by
+        have h := congrArg (fun x : Option Block => (x.getD ([] : Block)).length) hKF
+        simpa using h.symm.trans hKFlRaw
+      have hNFl' : NF.length = N.length := by
+        have h := congrArg (fun x : Option Block => (x.getD ([] : Block)).length) hNF
+        simpa using h.symm.trans hNFlRaw
+      have hPFl' : PF.length = P.length := by
+        have h := congrArg (fun x : Option Block => (x.getD ([] : Block)).length) hPF
+        simpa using h.symm.trans hPFlRaw
+      have hb0' : ∀ j ≤ n, oo + emitI j * 4 + 4 ≤ OF.length := by
+        intro j hj; rw [hOFl']; exact hb0 j hj
+      have hb1' : ∀ j ≤ n, oo + emitI1 j * 4 + 4 ≤ OF.length := by
+        intro j hj; rw [hOFl']; exact hb1 j hj
+      have hb2' : ∀ j ≤ n, oo + emitI2 j * 4 + 4 ≤ OF.length := by
+        intro j hj; rw [hOFl']; exact hb2 j hj
+      have hbk' : ko + 4 ≤ KF.length := by rw [hKFl']; exact hbk
+      have hnidx' : ∀ j ≤ n, no + j * 4 + 4 ≤ NF.length := by
+        intro j hj; rw [hNFl']; exact hnidx j hj
+      have hpidx' : ∀ j ≤ n, po + j * 4 + 4 ≤ PF.length := by
+        intro j hj; rw [hPFl']; exact hpidx j hj
+      have hkm' : m + 3 = rem - 1 := by omega
+      let hEx := ih sB OF KF NF PF (emitKN k) prev cur b c (rem - 1) hkm'
+          (by rw [hloc.get 0 (by decide) (by decide), hlocG.get 0 (by decide) (by decide)]; exact h0)
+          (by rw [hloc.get 1 (by decide) (by decide), hlocG.get 1 (by decide) (by decide)]; exact h1)
+          (by rw [hloc.get 2 (by decide) (by decide), hlocG.get 2 (by decide) (by decide)]; exact h2)
+          (by rw [hloc.get 3 (by decide) (by decide), hlocG.get 3 (by decide) (by decide)]; exact h3)
+          hl12B
+          (by rw [hloc.get 13 (by decide) (by decide), hlocG.get 13 (by decide) (by decide)]; exact h13)
+          (by rw [hloc.get 14 (by decide) (by decide), hlocG.get 14 (by decide) (by decide)]; exact h14)
+          (by rw [hloc.get 15 (by decide) (by decide), hlocG.get 15 (by decide) (by decide)]; exact h15)
+          (by rw [hloc.get 20 (by decide) (by decide), hlocG.get 20 (by decide) (by decide)]; exact h20)
+          (by rw [hloc.get 21 (by decide) (by decide), hlocG.get 21 (by decide) (by decide)]; exact h21)
+          (by rw [hloc.get 22 (by decide) (by decide), hlocG.get 22 (by decide) (by decide)]; exact h22)
+          hOF hKF hNF hPF hloadB hcellAnext hcellBnext
+          hb0' hb1' hb2' hbk' (hkIterN k)
+          hnidx' hpidx' hcur hbnd hprev hprevA hprevB
+          (by omega) (by omega)
+          (by rw [hres.roSame, hroD]; exact hro)
+      let sF := Classical.choose hEx
+      have hExSpec := Classical.choose_spec hEx
+      have hTail := hExSpec.1
+      obtain ⟨OF', KF', NF', PF', hOF', hKF', hNF', hPF'⟩ := hExSpec.2
+      exact ⟨sF, BlockRunsCall.jump hG (BlockRunsCall.jump hBody hTail),
+        OF', KF', NF', PF', hOF', hKF', hNF', hPF'⟩
+
+end Obj.C0

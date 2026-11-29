@@ -19,8 +19,11 @@ theorem ear_mem_finish_step
     (h15 : s.locals 15 = some (.int IntTy.u32 a))
     (hO : s.mem ob = some O) (hK : s.mem kb = some K) (hN : s.mem nb = some N)
     (hP : s.mem pb = some P)
-    (hcellB : Cell N (no + a * 4) 4 b)
-    (hcellC : Cell N (no + b * 4) 4 c)
+    (hnbA : no + a * 4 + 4 ≤ N.length) (hnbB : no + b * 4 + 4 ≤ N.length)
+    (hloadB0 : Memory.load s.mem (.int IntTy.u32) (.ptr nb (no + a * 4)) =
+      .ok (.int IntTy.u32 b))
+    (hloadC0 : Memory.load s.mem (.int IntTy.u32) (.ptr nb (no + b * 4)) =
+      .ok (.int IntTy.u32 c))
     (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
     (hb0 : oo + emitI k * 4 + 4 ≤ O.length)
     (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
@@ -45,7 +48,7 @@ theorem ear_mem_finish_step
   -- &nxt[a]
   have hptrA : Memory.ptrAddN u1.mem (.ptr nb no) (a * 4) = .ok (.ptr nb (no + a * 4)) := by
     simpa [u1] using ptrAddN_eq (m := s.mem) (b := nb) (o := no) (R := N)
-      (q := a * 4) hN (by obtain ⟨h, _, _⟩ := hcellB; omega)
+      (q := a * 4) hN (by omega)
   let u2 := { u1 with locals := u1.locals.upd 30 (.ptr nb (no + a * 4)) }
   have hidxA : StepCall earMemLoopProg u1 (.index 30 2 20 4) .normal u2 := by
     apply StepCall.lift
@@ -57,16 +60,7 @@ theorem ear_mem_finish_step
   -- b = nxt[a]
   have hloadB : Memory.load u2.mem (.int IntTy.u32) (.ptr nb (no + a * 4)) =
       .ok (.int IntTy.u32 b) := by
-    have hcells : Cell N (no + a * 4) IntTy.u32.bytes b := by
-      simpa [IntTy.u32, IntTy.bytes] using hcellB
-    have hrb : readBytes u2.mem nb (no + a * 4) IntTy.u32.bytes =
-        .ok (encodeLE IntTy.u32.bytes b) := by
-      simpa [u2, u1] using readBytes_cell u1.mem nb (no + a * 4) IntTy.u32.bytes b N
-        (by simpa [u1] using hN) hcells
-    rw [Memory.load, hrb]
-    simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
-    obtain ⟨_, _, hv⟩ := hcellB
-    simpa using hv
+    simpa [u2, u1] using hloadB0
   let u3 := { u2 with locals := u2.locals.upd 21 (.int IntTy.u32 b) }
   have hldB : StepCall earMemLoopProg u2 (.load 21 (.int IntTy.u32) 30) .normal u3 := by
     apply StepCall.lift
@@ -76,7 +70,7 @@ theorem ear_mem_finish_step
   -- &nxt[b]
   have hptrB : Memory.ptrAddN u3.mem (.ptr nb no) (b * 4) = .ok (.ptr nb (no + b * 4)) := by
     simpa [u3, u2, u1] using ptrAddN_eq (m := s.mem) (b := nb) (o := no) (R := N)
-      (q := b * 4) hN (by obtain ⟨h, _, _⟩ := hcellC; omega)
+      (q := b * 4) hN (by omega)
   let u4 := { u3 with locals := u3.locals.upd 31 (.ptr nb (no + b * 4)) }
   have hidxB : StepCall earMemLoopProg u3 (.index 31 2 21 4) .normal u4 := by
     apply StepCall.lift
@@ -88,16 +82,7 @@ theorem ear_mem_finish_step
   -- c = nxt[b]
   have hloadC : Memory.load u4.mem (.int IntTy.u32) (.ptr nb (no + b * 4)) =
       .ok (.int IntTy.u32 c) := by
-    have hcells : Cell N (no + b * 4) IntTy.u32.bytes c := by
-      simpa [IntTy.u32, IntTy.bytes] using hcellC
-    have hrc : readBytes u4.mem nb (no + b * 4) IntTy.u32.bytes =
-        .ok (encodeLE IntTy.u32.bytes c) := by
-      simpa [u4, u3, u2, u1] using readBytes_cell u1.mem nb (no + b * 4) IntTy.u32.bytes c N
-        (by simpa [u1] using hN) hcells
-    rw [Memory.load, hrc]
-    simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
-    obtain ⟨_, _, hv⟩ := hcellC
-    simpa using hv
+    simpa [u4, u3, u2, u1] using hloadC0
   let u5 := { u4 with locals := u4.locals.upd 22 (.int IntTy.u32 c) }
   have hldC : StepCall earMemLoopProg u4 (.load 22 (.int IntTy.u32) 31) .normal u5 := by
     apply StepCall.lift
