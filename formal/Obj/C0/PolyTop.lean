@@ -175,7 +175,8 @@ structure PolyMemCtx (s : State) (n : Nat) where
   hneNP : nb ≠ pb
 
 theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) :
-    ∃ sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧ sF.ro = s.ro := by
+    ∃ sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧ sF.ro = s.ro ∧
+      sF.mem c.kb = some (kFold c.K c.ko (n - 2)) := by
   rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
   obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1, hlocD1⟩ := poly_dispatch_ge3 s n h30 (by omega)
   obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2, hlocD2⟩ :=
@@ -314,49 +315,59 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
   have hbody6 : BlockRunsCall polyTopProg u2 polyTopFunc 6 (.ret none)
       { u2 with mem := sR.mem } := by
     exact BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp)))
-  refine ⟨{ u2 with mem := sR.mem }, ?_, ?_⟩
+  refine ⟨{ u2 with mem := sR.mem }, ?_, ?_, ?_⟩
   · exact BlockRunsCall.jump hD1' (BlockRunsCall.jump hD2'
       (BlockRunsCall.jump hD3 hbody6))
   · simp [u2, u1, hroD2, hroD1]
+  · have hkR : sR.mem kb = some (kFold K ko (n - 2)) := by
+      rcases hbR12 with hb1 | hb2
+      · exact (hfanPost hb1).2
+      · exact (hearPost hb2).2
+    simpa using hkR
 
 theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
     ∃ b sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
       (n < 3 → b = 0) ∧ (n = 3 → b = 3) ∧ (n = 4 → b = 4) ∧
-      (5 ≤ n → b = 5) ∧ (n < 5 → sF.mem = s.mem) ∧ sF.ro = s.ro := by
+      (5 ≤ n → b = 5) ∧ (n < 5 → sF.mem = s.mem) ∧ sF.ro = s.ro ∧
+      (5 ≤ n → sF.mem c.kb = some (kFold c.K c.ko (n - 2))) := by
   rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
 
   by_cases hlt : n < 3
   · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_lt3 s n h30 hlt
-    refine ⟨0, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro⟩
+    refine ⟨0, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_⟩
     · intro _; rfl
     · intro h3; omega
     · intro h4; omega
     · intro h5; omega
     · intro _; exact hmem
+    · intro h; omega
   · have hge3 : 3 ≤ n := by omega
     by_cases h4 : n = 4
     · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_4 s n h30 h4
-      refine ⟨4, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro⟩
+      refine ⟨4, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_⟩
       · intro h; omega
       · intro h; omega
       · intro _; rfl
       · intro h5; omega
       · intro _; exact hmem
+      · intro h; omega
     · by_cases h3 : n = 3
       · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_3 s n h30 h3
-        refine ⟨3, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro⟩
+        refine ⟨3, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_⟩
         · intro h; omega
         · intro _; rfl
         · intro h; omega
         · intro h5; omega
         · intro _; exact hmem
+        · intro h; omega
       · have hge5 : 5 ≤ n := by omega
-        obtain ⟨sF, hrun, hro⟩ := poly_top_ge5 s n ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩ hge5
-        refine ⟨5, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro⟩
+        obtain ⟨sF, hrun, hro, hkF⟩ := poly_top_ge5 s n ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩ hge5
+        refine ⟨5, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_⟩
         · intro h; omega
         · intro h; omega
         · intro h; omega
         · intro _; rfl
         · intro hlt5; omega
+        · intro _; simpa using hkF
 
 end Obj.C0
