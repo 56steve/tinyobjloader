@@ -474,4 +474,18 @@ theorem realClipCount_at_termination (decide : Ear → Bool) (e : Ear) (k : Nat)
               have hcalc : (e.rem - 1 - 3) + 1 = e.rem - 3 := by omega
               exact hcalc
 
+
+
+theorem ear_full_loop_triangles (decide : Ear → Bool) (n : Nat) (hn : 3 ≤ n) :
+    ∃ k, (Ear.iterate decide k ⟨#[], #[], #[], n, 0, 0, 0, 0⟩).rem ≤ 3 ∧
+      Ear.realClipCount decide ⟨#[], #[], #[], n, 0, 0, 0, 0⟩ k + 1 = n - 2 := by
+  let e0 : Ear := ⟨#[], #[], #[], n, 0, 0, 0, 0⟩
+  obtain ⟨k, hk⟩ := clip_loop_terminates_any decide e0 (by simp [e0]) (by simp [e0])
+  refine ⟨k, ?_, ?_⟩
+  · simpa [e0] using hk
+  · have hc := realClipCount_at_termination decide e0 k hk (by simpa [e0] using hn)
+    have hc' := congrArg (fun x => x + 1) hc
+    simp [e0] at hc'
+    omega
+
 end Obj.C0
