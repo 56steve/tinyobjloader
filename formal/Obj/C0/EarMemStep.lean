@@ -42,20 +42,28 @@ def earMemLoopFunc : Func where
      .const 50 (.int IntTy.u32 3),
      .bin 51 .gt (some IntTy.u32) 12 50,
      .branch 51 1 2].toArray,
-    [.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],
-     .const 64 (.int IntTy.u32 1),
-     .bin 12 .sub (some IntTy.u32) 12 64,
-     .jump 0].toArray,
+    [.branch 38 3 4].toArray,
     [.mov 20 15,
      .index 30 2 20 4,
      .load 21 (.int IntTy.u32) 30,
      .index 31 2 21 4,
      .load 22 (.int IntTy.u32) 31,
      .call none 8 #[0, 1, 20, 21, 22],
-     .ret none].toArray
+     .ret none].toArray,
+    [.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],
+     .const 64 (.int IntTy.u32 1),
+     .bin 12 .sub (some IntTy.u32) 12 64,
+     .jump 0].toArray,
+    [.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],
+     .const 64 (.int IntTy.u32 1),
+     .bin 12 .sub (some IntTy.u32) 12 64,
+     .jump 0].toArray
   ]
 
 def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc]
+
+theorem earMemLoopFunc_forced_body_eq :
+    earMemLoopFunc.block 3 = earMemLoopFunc.block 4 := rfl
 
 def earOFoldStep (O : Block) (oo k prev cur next : Nat) : Block :=
   let O1 := splice O (oo + emitI k * 4) (encodeLE 4 prev)
@@ -108,7 +116,7 @@ theorem ear_mem_body_step
     (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
     (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
     (hro : s.ro = false) :
-    ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 0) sF ∧
+    ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 4) (.jump 0) sF ∧
       EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k prev cur next d := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
@@ -208,4 +216,34 @@ theorem ear_mem_body_step
         intro r h12' h32'
         simp [u3, u2, u1, Locals.upd, h12', h32']⟩
     · rfl
+
+
+/-! The new label-1 dispatcher selects the forced-clip body (label 3) when the
+guard bit is set, and the normal body (label 4) otherwise. -/
+
+theorem ear_mem_dispatch_step (s : State) (forced : Nat)
+    (h38 : s.locals 38 = some (.int IntTy.u32 forced))
+    (hbit : forced = 0 ∨ forced = 1) :
+    (if forced = 1 then
+       ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 3) sD ∧ sD = s
+     else
+       ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 4) sD ∧ sD = s) := by
+  rcases hbit with h0 | h1
+  · simp [h0]
+    have hbr : StepCall earMemLoopProg s (.branch 38 3 4) (.jump 4) s := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.u32 0) (b := false)
+      · simpa [h0] using h38
+      · simp [Memory.truthy]
+    change RunsCall earMemLoopProg s [.branch 38 3 4] (.jump 4) s
+    exact RunsCall.stop (rest := []) hbr (by simp)
+  · simp [h1]
+    have hbr : StepCall earMemLoopProg s (.branch 38 3 4) (.jump 3) s := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.u32 1) (b := true)
+      · simpa [h1] using h38
+      · simp [Memory.truthy]
+    change RunsCall earMemLoopProg s [.branch 38 3 4] (.jump 3) s
+    exact RunsCall.stop (rest := []) hbr (by simp)
+
 end Obj.C0

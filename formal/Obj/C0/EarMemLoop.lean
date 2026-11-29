@@ -168,7 +168,10 @@ theorem ear_mem_loop
           (by simpa [hroD] using hro)
       let sB := Classical.choose hBodyEx
       have hBodySpec := Classical.choose_spec hBodyEx
-      have hBody : RunsCall earMemLoopProg sD (earMemLoopFunc.block 1) (.jump 0) sB := hBodySpec.1
+      have hBody : RunsCall earMemLoopProg sD (earMemLoopFunc.block 4) (.jump 0) sB := hBodySpec.1
+      have h38zero : sD.locals 38 = some (.int IntTy.u32 0) := by simpa using h38new
+      have hDisp : RunsCall earMemLoopProg sD (earMemLoopFunc.block 1) (.jump 4) sD := by
+        simpa using (ear_mem_dispatch_step sD 0 h38zero (Or.inl rfl))
       have hres : EarIterResult sD sB ob oo kb ko nb no pb po O K N P rem k prev cur b c := hBodySpec.2
       have hl12B : sB.locals 12 = some (.int IntTy.u32 (rem - 1)) := hres.remLocal
       have hloc : LocalPres sB sD := hres.pres
@@ -225,7 +228,7 @@ theorem ear_mem_loop
       have hExSpec := Classical.choose_spec hEx
       have hTail := hExSpec.1
       obtain ⟨hOF', hKF', hloc63', hloc32', hloc38', NF', PF', hNF', hPF'⟩ := hExSpec.2
-      exact ⟨sF, BlockRunsCall.jump hG (BlockRunsCall.jump hBody hTail),
+      exact ⟨sF, BlockRunsCall.jump hG (BlockRunsCall.jump hDisp (BlockRunsCall.jump hBody hTail)),
         (by
           have hk1 : emitKN k = k + 1 := hkEqFn k (by omega)
           have hOFeq : earOFoldFrom OF oo (emitKN k) prev cur b m =
