@@ -167,6 +167,19 @@ theorem blockRunsCall_prog_to_unified {s fn l o s'}
   exact blockRunsCall_weaken_append (p := n4CallableProg)
     (q := n3CallableProgU ++ unifiedTail) h7
 
+theorem stepCall_weaken_prog_to_unified {s ins o s'} (h : StepCall prog s ins o s') :
+    StepCall unifiedProg s ins o s' := by
+  have h1 := stepCall_weaken_append (p := prog) (q := #[gtFunc]) h
+  have h2 := stepCall_weaken_append (p := gtProg) (q := #[combineFunc]) h1
+  have h3 := stepCall_weaken_append (p := n4DecisionProg) (q := #[d02Func]) h2
+  have h4 := stepCall_weaken_append (p := d02Prog) (q := #[n4SplitFunc]) h3
+  have h5 := stepCall_weaken_append (p := n4SplitProg) (q := #[n4Func, n4BridgeFunc]) h4
+  have h6 := stepCall_weaken_append (p := n4BridgeProg)
+    (q := #[orient2dFunc, n4BridgeFunc, diagTieFunc]) h5
+  have h7 := stepCall_weaken_append (p := n4TopProg) (q := #[n4TopFunc]) h6
+  exact stepCall_weaken_append (p := n4CallableProg)
+    (q := n3CallableProgU ++ unifiedTail) h7
+
 theorem orient2d_full_call_summaryU (s : State) (dst r0 r1 r2 r3 r4 r5 : Reg)
     (a0 a1 b0 b1 c0 c1 : Nat)
     (h0 : s.locals r0 = some (.f64 a0))
@@ -197,6 +210,87 @@ theorem orient2d_full_call_summaryU (s : State) (dst r0 r1 r2 r3 r4 r5 : Reg)
     (by simp [readArgs, vs, h0, h1, h2, h3, h4, h5]) fid_orient2dU_correct rfl hrun2
   simpa [frame, hmem] using hstep
 
+theorem fid_flatFmaxU_correct :
+    unifiedProg.getFunc (n4CallableProg.size + fid_flatFmax) = some flatFmaxFunc := by
+  have h0 : flatScaleProg1.getFunc fid_flatFmax = some flatFmaxFunc := by
+    simp [flatScaleProg1, fid_flatFmax, Prog.getFunc]
+  have h1 : flatScaleProg2U.getFunc fid_flatFmax = some flatFmaxFunc :=
+    getFunc_append_left (by simp [fid_flatFmax, flatScaleProg1]) h0
+  have h2 : n3FullProgU.getFunc fid_flatFmax = some flatFmaxFunc :=
+    getFunc_append_left (by simp [fid_flatFmax, flatScaleProg2U, flatScaleProg1]; omega) h1
+  have h3 : n3CallableProgU.getFunc fid_flatFmax = some flatFmaxFunc :=
+    getFunc_append_left (by simp [fid_flatFmax, n3FullProgU, flatScaleProg2U, flatScaleProg1]) h2
+  have h4 : (n3CallableProgU ++ unifiedTail).getFunc fid_flatFmax = some flatFmaxFunc :=
+    getFunc_append_left (by simp [fid_flatFmax, n3CallableProgU, n3FullProgU, flatScaleProg2U, flatScaleProg1]) h3
+  simpa [unifiedProg] using (getFunc_append_shift (p := n4CallableProg) h4)
+
+theorem flatFmax_call_summaryU (s : State) (dst r1 r2 : Reg) (x y : Nat)
+    (h1 : s.locals r1 = some (.f64 x))
+    (h2 : s.locals r2 = some (.f64 y)) :
+    StepCall unifiedProg s (.call (some dst) (n4CallableProg.size + fid_flatFmax) #[r1, r2]) .normal
+      { s with locals := s.locals.upd dst (.f64 (flatFmax x y)) } := by
+  let vs : Array Val := #[.f64 x, .f64 y]
+  let frame : State := ⟨frameLocals flatFmaxFunc.params vs, s.mem, s.ro⟩
+  have hf0 : frame.locals 0 = some (.f64 x) := by
+    simp [frame, vs, flatFmaxFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf1 : frame.locals 1 = some (.f64 y) := by
+    simp [frame, vs, flatFmaxFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  by_cases hlt : Float.lt (Memory.f64Of y) (Memory.f64Of x) = true
+  · -- x >= y, return x (reg 0)
+    let c1 : State := { frame with locals := frame.locals.upd 2 (.int IntTy.i32 1) }
+    have hbin : StepF unifiedProg frame (.fbin 2 .gt .f64 0 1) .normal c1 := by
+      apply StepF.fbin (va := .f64 x) (vb := .f64 y) (v := .int IntTy.i32 1)
+      · exact hf0
+      · exact hf1
+      · simp [Memory.evalFBin, Memory.fcmp, Memory.boolVal, hlt]
+    have hbr : StepF unifiedProg c1 (.branch 2 1 2) (.jump 1) c1 := by
+      apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+      · simp [c1, Locals.upd]
+      · simp [Memory.truthy]
+    have hret : StepF unifiedProg c1 (.ret (some 0)) (.ret (some (.f64 x))) c1 := by
+      apply StepF.retSome
+      simp [c1, Locals.upd, hf0]
+    have hrun : BlockRunsCall unifiedProg frame flatFmaxFunc 0
+        (.ret (some (.f64 x))) c1 := by
+      unfold flatFmaxFunc
+      exact BlockRunsCall.jump (RunsCall.step (StepCall.lift hbin)
+        (RunsCall.stop (StepCall.lift hbr) (by simp)))
+        (BlockRunsCall.ret (RunsCall.stop (StepCall.lift hret) (by simp)))
+    have hf : unifiedProg.getFunc (n4CallableProg.size + fid_flatFmax) = some flatFmaxFunc := by
+      change (prog ++ #[flatFmaxFunc])[prog.size]? = some flatFmaxFunc
+      simp
+    have hstep := StepCall.callSome (p := unifiedProg) (dst := dst) (f := (n4CallableProg.size + fid_flatFmax))
+      (args := #[r1, r2]) (vs := vs) (fn := flatFmaxFunc) (v := .f64 x) (s' := c1)
+      (by simp [readArgs, vs, h1, h2]) hf rfl hrun
+    simpa [frame, flatFmax, hlt] using hstep
+  · -- y > x, return y (reg 1)
+    let c1 : State := { frame with locals := frame.locals.upd 2 (.int IntTy.i32 0) }
+    have hbin : StepF unifiedProg frame (.fbin 2 .gt .f64 0 1) .normal c1 := by
+      apply StepF.fbin (va := .f64 x) (vb := .f64 y) (v := .int IntTy.i32 0)
+      · exact hf0
+      · exact hf1
+      · simp [Memory.evalFBin, Memory.fcmp, Memory.boolVal, hlt]
+    have hbr : StepF unifiedProg c1 (.branch 2 1 2) (.jump 2) c1 := by
+      apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+      · simp [c1, Locals.upd]
+      · simp [Memory.truthy]
+    have hret : StepF unifiedProg c1 (.ret (some 1)) (.ret (some (.f64 y))) c1 := by
+      apply StepF.retSome
+      simp [c1, Locals.upd, hf1]
+    have hrun : BlockRunsCall unifiedProg frame flatFmaxFunc 0
+        (.ret (some (.f64 y))) c1 := by
+      unfold flatFmaxFunc
+      exact BlockRunsCall.jump (RunsCall.step (StepCall.lift hbin)
+        (RunsCall.stop (StepCall.lift hbr) (by simp)))
+        (BlockRunsCall.ret (RunsCall.stop (StepCall.lift hret) (by simp)))
+    have hf : unifiedProg.getFunc (n4CallableProg.size + fid_flatFmax) = some flatFmaxFunc := by
+      change (prog ++ #[flatFmaxFunc])[prog.size]? = some flatFmaxFunc
+      simp
+    have hstep := StepCall.callSome (p := unifiedProg) (dst := dst) (f := (n4CallableProg.size + fid_flatFmax))
+      (args := #[r1, r2]) (vs := vs) (fn := flatFmaxFunc) (v := .f64 y) (s' := c1)
+      (by simp [readArgs, vs, h1, h2]) hf rfl hrun
+    simpa [frame, flatFmax, hlt] using hstep
+
 theorem fid_polyTopU_correct :
     unifiedProg.getFunc fid_polyTopU = some polyTopUFunc := by
   have h1 : (n3CallableProgU ++ unifiedTail).getFunc
@@ -204,4 +298,104 @@ theorem fid_polyTopU_correct :
     getFunc_append_shift tail_polyTop_getFunc
   simpa [unifiedProg, fid_polyTopU, unifiedTail, Nat.add_assoc] using (getFunc_append_shift (p := n4CallableProg) h1)
 
+theorem scale6_call_summaryU (s : State) (dst r0 r1 r2 r3 r4 r5 : Reg)
+    (a b c d e f : Nat)
+    (h0 : s.locals r0 = some (.f64 a))
+    (h1 : s.locals r1 = some (.f64 b))
+    (h2 : s.locals r2 = some (.f64 c))
+    (h3 : s.locals r3 = some (.f64 d))
+    (h4 : s.locals r4 = some (.f64 e))
+    (h5 : s.locals r5 = some (.f64 f))
+    (hro : s.ro = false) :
+    StepCall unifiedProg s (.call (some dst) (n4CallableProg.size + fid_scale6_full) #[r0, r1, r2, r3, r4, r5]) .normal
+      { s with locals := s.locals.upd dst (.f64 (scale6 a b c d e f)) } := by
+  dsimp [scale6]
+  let vs : Array Val := #[.f64 a, .f64 b, .f64 c, .f64 d, .f64 e, .f64 f]
+  let frame : State := ⟨frameLocals scale6FuncU.params vs, s.mem, s.ro⟩
+  have hf0 : frame.locals 0 = some (.f64 a) := by
+    simp [frame, vs, scale6FuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf1 : frame.locals 1 = some (.f64 b) := by
+    simp [frame, vs, scale6FuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf2 : frame.locals 2 = some (.f64 c) := by
+    simp [frame, vs, scale6FuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf3 : frame.locals 3 = some (.f64 d) := by
+    simp [frame, vs, scale6FuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf4 : frame.locals 4 = some (.f64 e) := by
+    simp [frame, vs, scale6FuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf5 : frame.locals 5 = some (.f64 f) := by
+    simp [frame, vs, scale6FuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hfro : frame.ro = false := by simp [frame, hro]
+  -- six dabs calls
+  have hD2 (sS : State) (r : Reg) (v : Nat)
+      (hv : sS.locals r = some (.f64 v)) (hroS : sS.ro = false) :
+      StepCall unifiedProg sS (.call (some (r + 6)) 9 #[r]) .normal
+        { sS with locals := sS.locals.upd (r + 6) (.f64 (dabsM v)) } := by
+    have hbase := tobj_dabs_call_summary sS (r + 6) r v hv hroS
+    exact stepCall_weaken_prog_to_unified hbase
+  let s6 := { frame with locals := frame.locals.upd 6 (.f64 (dabsM a)) }
+  let s7 := { s6 with locals := s6.locals.upd 7 (.f64 (dabsM b)) }
+  let s8 := { s7 with locals := s7.locals.upd 8 (.f64 (dabsM c)) }
+  let s9 := { s8 with locals := s8.locals.upd 9 (.f64 (dabsM d)) }
+  let s10 := { s9 with locals := s9.locals.upd 10 (.f64 (dabsM e)) }
+  let s11 := { s10 with locals := s10.locals.upd 11 (.f64 (dabsM f)) }
+  have hDa : StepCall unifiedProg frame (.call (some 6) 9 #[0]) .normal s6 := by
+    simpa [s6] using hD2 frame 0 a hf0 hfro
+  have hDb : StepCall unifiedProg s6 (.call (some 7) 9 #[1]) .normal s7 := by
+    have h1s : s6.locals 1 = some (.f64 b) := by simp [s6, Locals.upd, hf1]
+    have hroS : s6.ro = false := by simp [s6, hfro]
+    simpa [s7] using hD2 s6 1 b h1s hroS
+  have hDc : StepCall unifiedProg s7 (.call (some 8) 9 #[2]) .normal s8 := by
+    have h2s : s7.locals 2 = some (.f64 c) := by simp [s7, s6, Locals.upd, hf2]
+    have hroS : s7.ro = false := by simp [s7, s6, hfro]
+    simpa [s8] using hD2 s7 2 c h2s hroS
+  have hDd : StepCall unifiedProg s8 (.call (some 9) 9 #[3]) .normal s9 := by
+    have h3s : s8.locals 3 = some (.f64 d) := by simp [s8, s7, s6, Locals.upd, hf3]
+    have hroS : s8.ro = false := by simp [s8, s7, s6, hfro]
+    simpa [s9] using hD2 s8 3 d h3s hroS
+  have hDe : StepCall unifiedProg s9 (.call (some 10) 9 #[4]) .normal s10 := by
+    have h4s : s9.locals 4 = some (.f64 e) := by simp [s9, s8, s7, s6, Locals.upd, hf4]
+    have hroS : s9.ro = false := by simp [s9, s8, s7, s6, hfro]
+    simpa [s10] using hD2 s9 4 e h4s hroS
+  have hDf : StepCall unifiedProg s10 (.call (some 11) 9 #[5]) .normal s11 := by
+    have h5s : s10.locals 5 = some (.f64 f) := by simp [s10, s9, s8, s7, s6, Locals.upd, hf5]
+    have hroS : s10.ro = false := by simp [s10, s9, s8, s7, s6, hfro]
+    simpa [s11] using hD2 s10 5 f h5s hroS
+  -- five flatFmax calls
+  have hM (sS : State) (dst ra rb : Reg) (x y : Nat)
+      (ha : sS.locals ra = some (.f64 x)) (hb : sS.locals rb = some (.f64 y)) :
+      StepCall unifiedProg sS (.call (some dst) (n4CallableProg.size + fid_flatFmax) #[ra, rb]) .normal
+        { sS with locals := sS.locals.upd dst (.f64 (flatFmax x y)) } := by
+    have hbase := flatFmax_call_summaryU sS dst ra rb x y ha hb
+    exact hbase
+  have hM1 := hM s11 12 6 7 (dabsM a) (dabsM b) (by simp [s11, s10, s9, s8, s7, s6, Locals.upd]) (by simp [s11, s10, s9, s8, s7, Locals.upd])
+  let s12 := { s11 with locals := s11.locals.upd 12 (.f64 (flatFmax (dabsM a) (dabsM b))) }
+  have hM2 := hM s12 13 12 8 (flatFmax (dabsM a) (dabsM b)) (dabsM c) (by simp [s12, Locals.upd]) (by simp [s12, s11, s10, s9, s8, Locals.upd])
+  let s13 := { s12 with locals := s12.locals.upd 13 (.f64 (flatFmax (flatFmax (dabsM a) (dabsM b)) (dabsM c))) }
+  have hM3 := hM s13 14 13 9 (flatFmax (flatFmax (dabsM a) (dabsM b)) (dabsM c)) (dabsM d) (by simp [s13, Locals.upd]) (by simp [s13, s12, s11, s10, s9, Locals.upd])
+  let s14 := { s13 with locals := s13.locals.upd 14 (.f64 (flatFmax (flatFmax (flatFmax (dabsM a) (dabsM b)) (dabsM c)) (dabsM d))) }
+  have hM4 := hM s14 15 14 10 (flatFmax (flatFmax (flatFmax (dabsM a) (dabsM b)) (dabsM c)) (dabsM d)) (dabsM e) (by simp [s14, Locals.upd]) (by simp [s14, s13, s12, s11, s10, Locals.upd])
+  let s15 := { s14 with locals := s14.locals.upd 15 (.f64 (flatFmax (flatFmax (flatFmax (flatFmax (dabsM a) (dabsM b)) (dabsM c)) (dabsM d)) (dabsM e))) }
+  have hM5 := hM s15 16 15 11 (flatFmax (flatFmax (flatFmax (flatFmax (dabsM a) (dabsM b)) (dabsM c)) (dabsM d)) (dabsM e)) (dabsM f) (by simp [s15, Locals.upd]) (by simp [s15, s14, s13, s12, s11, Locals.upd])
+  let s16 := { s15 with locals := s15.locals.upd 16 (.f64 (flatFmax (flatFmax (flatFmax (flatFmax (flatFmax (dabsM a) (dabsM b)) (dabsM c)) (dabsM d)) (dabsM e)) (dabsM f))) }
+  have hret : StepCall unifiedProg s16 (.ret (some 16))
+      (.ret (some (.f64 (scale6 a b c d e f)))) s16 := by
+    apply StepCall.lift
+    apply StepF.retSome
+    simp [s16, s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, scale6, Locals.upd]
+  have hrun : BlockRunsCall unifiedProg frame scale6FuncU 0
+      (.ret (some (.f64 (scale6 a b c d e f)))) s16 := by
+    unfold scale6FuncU
+    exact BlockRunsCall.ret (RunsCall.step hDa (RunsCall.step hDb (RunsCall.step hDc
+      (RunsCall.step hDd (RunsCall.step hDe (RunsCall.step hDf
+      (RunsCall.step hM1 (RunsCall.step hM2 (RunsCall.step hM3
+      (RunsCall.step hM4 (RunsCall.step hM5 (RunsCall.stop hret (by simp)))))))))))))
+  have hf : unifiedProg.getFunc (n4CallableProg.size + fid_scale6_full) = some scale6FuncU :=
+    fid_scale6U_correct
+  have hstep := StepCall.callSome (p := unifiedProg) (dst := dst) (f := (n4CallableProg.size + fid_scale6_full))
+    (args := #[r0, r1, r2, r3, r4, r5]) (vs := vs) (fn := scale6FuncU)
+    (v := .f64 (scale6 a b c d e f)) (s' := s16)
+    (by simp [readArgs, vs, h0, h1, h2, h3, h4, h5]) hf rfl hrun
+  simpa [scale6, frame, s16, s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, Locals.upd] using hstep
+
 end Obj.C0
+

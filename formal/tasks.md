@@ -148,8 +148,10 @@ with `getFunc_append_shift` / `getFunc_append_left` helpers and sanity theorems
 for all four unified fids and for the two shifted internal n3 fids
 (`fid_orient2dU_correct`, `fid_scale6U_correct`). `scale6FuncU` now carries the
 shifted `flatFmax` fid, and `blockRunsCall_prog_to_unified` transfers base-program
-body proofs into `unifiedProg`; `orient2d_full_call_summaryU` is re-proved there.
-Wiring polyTop blocks 3/5 to those fids still needs
+body proofs into `unifiedProg`; `orient2d_full_call_summaryU`, `flatFmax_call_summaryU` and
+`scale6_call_summaryU` are re-proved there (with `stepCall_weaken_prog_to_unified`
+and `blockRunsCall_prog_to_unified` transfer helpers). Wiring polyTop blocks 3/5
+to those fids still needs
 the n3/n4 call-summary proofs re-established in `unifiedProg` (their current
 proofs are tied to the unshifted subprogram layouts).
 
