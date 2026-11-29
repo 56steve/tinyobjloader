@@ -68,7 +68,10 @@ and convex comparison bits, forms `clipBits`, writes the clip bit to register
 `raw = wind = eps = 0`, `blocked = 0`, for which the decision provably clips,
 preserving the fold's progress invariant. The full `point_in_tri` blocked scan
 and non-degenerate geometry are not modeled, so the loop remains an always-clip
-refinement of C.
+refinement of C. As a prerequisite for a no-clip body path,
+`noClip_then_clip_bounded` (`EarProgress.lean`) proves that with a bounded
+guard/relax state, non-clipping iterations force a clip within a computable
+budget.
 `ear_guard_counter_matches_guardBits` (`EarGuardCounterRun.lean`) connects the
 executed chain's outputs to the pure C guard model `guardBits` /
 `guardOutcome` in `EarGuard.lean`. `ear_orient2d_call` (`EarMemStep.lean`)
