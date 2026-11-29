@@ -27,6 +27,8 @@ theorem fid_memIter_correct :
   simp [earOneIterProg, earClipStepProg, fid_memIter, Prog.getFunc]
 
 
+def fid_earOrient2d : Nat := earOneIterProg.size + 1
+
 def earMemLoopFunc : Func where
   params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22, 60, 61, 62, 63, 65, 66, 67, 68, 81]
   entry := 0
@@ -71,11 +73,27 @@ def earMemLoopFunc : Func where
      .load 22 (.int IntTy.u32) 30,
      .const 64 (.int IntTy.u32 1),
      .bin 62 .add (some IntTy.u32) 62 64,
-     .jump 0].toArray
+     .jump 0].toArray,
+    [.mov 82 0, .mov 83 1, .mov 84 2, .mov 85 3,
+     .index 86 81 20 8, .load 0 (.f64) 86, .field 87 86 4, .load 1 (.f64) 87,
+     .index 86 81 21 8, .load 2 (.f64) 86, .field 87 86 4, .load 3 (.f64) 87,
+     .index 86 81 22 8, .load 4 (.f64) 86, .field 87 86 4, .load 5 (.f64) 87,
+     .call (some 88) fid_earOrient2d #[0, 1, 2, 3, 4, 5],
+     .mov 0 82, .mov 1 83, .mov 2 84, .mov 3 85,
+     .mov 65 88,
+     .jump 1].toArray
   ]
 
+theorem earMemLoopFunc_block5 : earMemLoopFunc.block 5 =
+  [Instr.mov 82 0, Instr.mov 83 1, Instr.mov 84 2, Instr.mov 85 3,
+   .index 86 81 20 8, .load 0 (.f64) 86, .field 87 86 4, .load 1 (.f64) 87,
+   .index 86 81 21 8, .load 2 (.f64) 86, .field 87 86 4, .load 3 (.f64) 87,
+   .index 86 81 22 8, .load 4 (.f64) 86, .field 87 86 4, .load 5 (.f64) 87,
+   .call (some 88) fid_earOrient2d #[0, 1, 2, 3, 4, 5],
+   .mov 0 82, .mov 1 83, .mov 2 84, .mov 3 85,
+   .mov 65 88, .jump 1] := rfl
+
 def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]
-def fid_earOrient2d : Nat := earOneIterProg.size + 1
 def fid_earFlatDecisionCanon : Nat := earOneIterProg.size + 2
 def fid_p2dPointCanon : Nat := earOneIterProg.size + 3
 
@@ -404,7 +422,7 @@ theorem ear_mem_decision_step (s : State)
 /-! Callable `orient2d` in the canonical ear program, ready for a future
 geometric decision block. -/
 
-theorem ear_orient2d_call
+theorem ear_orient2d_call (dst : Nat)
     (s : State) (a0 a1 b0 b1 c0 c1 : Nat)
     (h0 : s.locals 0 = some (.f64 a0))
     (h1 : s.locals 1 = some (.f64 a1))
@@ -413,8 +431,9 @@ theorem ear_orient2d_call
     (h4 : s.locals 4 = some (.f64 c0))
     (h5 : s.locals 5 = some (.f64 c1)) :
     ∃ sF, StepCall earMemLoopProg s
-      (.call (some 12) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal sF ∧
-      sF.locals 12 = some (.f64 (orient2d a0 a1 b0 b1 c0 c1)) ∧ sF.mem = s.mem ∧ sF.ro = s.ro := by
+      (.call (some dst) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal sF ∧
+      sF.locals dst = some (.f64 (orient2d a0 a1 b0 b1 c0 c1)) ∧ sF.mem = s.mem ∧ sF.ro = s.ro ∧
+      (∀ r, r ≠ dst → sF.locals r = s.locals r) := by
   let vs : Array Val := #[.f64 a0, .f64 a1, .f64 b0, .f64 b1, .f64 c0, .f64 c1]
   have hargs : readArgs s.locals #[0, 1, 2, 3, 4, 5] = some vs := by
     simp [vs, readArgs, h0, h1, h2, h3, h4, h5]
@@ -434,18 +453,18 @@ theorem ear_orient2d_call
     exact blockRunsCall_weaken_append (p := prog)
       (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) hBody
   have hstep : StepCall earMemLoopProg s
-      (.call (some 12) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal
-      { s with locals := s.locals.upd 12 (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem } := by
-    exact StepCall.callSome (p := earMemLoopProg) (dst := 12) (f := fid_earOrient2d)
+      (.call (some dst) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal
+      { s with locals := s.locals.upd dst (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem } := by
+    exact StepCall.callSome (p := earMemLoopProg) (dst := dst) (f := fid_earOrient2d)
       (args := #[0, 1, 2, 3, 4, 5]) (vs := vs) (fn := orient2dFunc)
       (v := .f64 (orient2d a0 a1 b0 b1 c0 c1)) (s' := sB) hargs hf rfl hBody''
-  refine ⟨{ s with locals := s.locals.upd 12 (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem },
-    hstep, ?_, ?_, ?_⟩
+  refine ⟨{ s with locals := s.locals.upd dst (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem },
+    hstep, ?_, ?_, ?_, ?_⟩
   · simp [Locals.upd]
   · simpa [frame] using hmemB
-
   · rfl
-
+  · intro r hr
+    simp [Locals.upd, hr]
 
 
 

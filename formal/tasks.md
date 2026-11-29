@@ -93,7 +93,12 @@ executed chain's outputs to the pure C guard model `guardBits` /
 `guardOutcome` in `EarGuard.lean`. `ear_orient2d_call` (`EarMemStep.lean`)
 provides a callable `orient2d` in the canonical program, and
 `ear_p2d_point_call` (`EarMemStep.lean`) does the same for the p2d point loader,
-registered as `fid_p2dPointCanon`;
+registered as `fid_p2dPointCanon`. `ear_geometry_step` (`EarGeometryBlock.lean`)
+moreover proves that a dedicated loop block can load the three p2d points, call
+`orient2d`, and write the raw value into register 65 while saving/restoring the
+pointer registers. That block is not yet on the executed path: making it run on
+every iteration requires a memory-persistence hypothesis for the p2d block
+across clip bodies, which the body-refinement theorems do not currently expose;
 `EarDecision.lean` connects the pure `clipDecision` bit to `Ear.step`'s
 `decide` predicate. Both `orient2dFunc` and `earFlatDecisionFunc` are now
 registered in the canonical `earMemLoopProg` with `getFunc` sanity theorems

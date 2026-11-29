@@ -133,7 +133,7 @@ theorem ear_geometry_decides (s : State)
       (.jump 4) sF) := by
   let raw := orient2d a0 a1 b0 b1 c0 c1
   obtain ⟨s1, hcall, hraw, hmem1, hro1⟩ :=
-    ear_orient2d_call s a0 a1 b0 b1 c0 c1 h0 h1 h2 h3 h4 h5
+    ear_orient2d_call 12 s a0 a1 b0 b1 c0 c1 h0 h1 h2 h3 h4 h5
   let s2 := { s1 with locals := s1.locals.upd 65 (.f64 raw) }
   have hmov : StepCall earMemLoopProg s1 (.mov 65 12) .normal s2 := by
     apply StepCall.lift
@@ -151,7 +151,7 @@ theorem ear_geometry_decides (s : State)
   have h66 : s5.locals 66 = some (.f64 wind) := by simp [s5, s4, s3, Locals.upd]
   have h67 : s5.locals 67 = some (.f64 eps) := by simp [s5, s4, Locals.upd]
   have h68 : s5.locals 68 = some (.int IntTy.i32 blocked) := by simp [s5, Locals.upd]
-  have hro5 : s5.ro = false := by rw [hro1]; exact hro
+  have hro5 : s5.ro = false := by rw [hro1.1]; exact hro
   have hres := ear_mem_decision_general s5 raw wind eps blocked deg convex clip
     h65 h66 h67 h68 hblocked hdeg hconv hclip hro5
   have hpre : RunsCall earMemLoopProg s
