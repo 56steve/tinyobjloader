@@ -29,49 +29,78 @@ def run2dTopFunc : Func where
 
 def run2dFullProg : Prog := earMemLoopProg ++ #[fanLoop, run2dTopFunc]
 
-theorem run2d_refines
-    (s : State) (ob oo kb ko : Nat) (O K : Block) (n flags mask : Nat)
-    (h0 : s.locals 0 = some (.ptr ob oo))
-    (h1 : s.locals 1 = some (.ptr kb ko))
-    (h2 : s.locals 2 = some (.int IntTy.u32 n))
-    (h12 : s.locals 12 = some (.int IntTy.u32 n))
-    (h15 : s.locals 15 = some (.int IntTy.u32 0))
-    (h31 : s.locals 31 = some (.int IntTy.u32 flags))
-    (h32 : s.locals 32 = some (.int IntTy.u32 mask))
-    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
-    (hcnt : List.take 4 (List.drop ko K) = encodeLE 4 1)
-    (hbk : ko + 4 ≤ K.length)
-    (hkn : ∀ j ≤ n, emitKN (j + 1) = j + 2)
-    (hb0 : ∀ j ≤ n, oo + emitI (j + 1) * 4 + 4 ≤ O.length)
-    (hb1 : ∀ j ≤ n, oo + emitI1 (j + 1) * 4 + 4 ≤ O.length)
-    (hb2 : ∀ j ≤ n, oo + emitI2 (j + 1) * 4 + 4 ≤ O.length)
-    (hn3 : 3 ≤ n) (hn32 : n < 2 ^ 32)
-    (hne : ob ≠ kb) (hro : s.ro = false)
-    (nb no pb po : Nat) (N P : Block) (prev d cc : Nat)
-    (h3 : s.locals 3 = some (.int IntTy.u32 0))
-    (h4 : s.locals 4 = some (.ptr nb no))
-    (h5 : s.locals 5 = some (.ptr pb po))
-    (h13 : s.locals 13 = some (.int IntTy.u32 0))
-    (h14 : s.locals 14 = some (.int IntTy.u32 0))
-    (h26 : s.locals 26 = some (.int IntTy.u32 prev))
-    (h27 : s.locals 27 = some (.int IntTy.u32 0))
-    (h28 : s.locals 28 = some (.int IntTy.u32 d))
-    (hN : s.mem nb = some N) (hP : s.mem pb = some P)
-    (hcellA0 : Cell N (no + 0 * 4) 4 d)
-    (hcellB0 : Cell N (no + d * 4) 4 cc)
-    (hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length)
-    (hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length)
-    (hprevn : prev ≤ n) (hdn : d ≤ n) (hccn : cc ≤ n)
-    (hposA : no + 0 * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + 0 * 4)
-    (hposB : no + d * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + d * 4)
-    (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
-    (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb) :
+structure Run2dCtx (s : State) (n : Nat) where
+  ob : Nat
+  oo : Nat
+  kb : Nat
+  ko : Nat
+  O : Block
+  K : Block
+  flags : Nat
+  mask : Nat
+  h0 : s.locals 0 = some (.ptr ob oo)
+  h1 : s.locals 1 = some (.ptr kb ko)
+  h2 : s.locals 2 = some (.int IntTy.u32 n)
+  h12 : s.locals 12 = some (.int IntTy.u32 n)
+  h15 : s.locals 15 = some (.int IntTy.u32 0)
+  h31 : s.locals 31 = some (.int IntTy.u32 flags)
+  h32 : s.locals 32 = some (.int IntTy.u32 mask)
+  hO : s.mem ob = some O
+  hK : s.mem kb = some K
+  hcnt : List.take 4 (List.drop ko K) = encodeLE 4 1
+  hbk : ko + 4 ≤ K.length
+  hkn : ∀ j ≤ n, emitKN (j + 1) = j + 2
+  hb0 : ∀ j ≤ n, oo + emitI (j + 1) * 4 + 4 ≤ O.length
+  hb1 : ∀ j ≤ n, oo + emitI1 (j + 1) * 4 + 4 ≤ O.length
+  hb2 : ∀ j ≤ n, oo + emitI2 (j + 1) * 4 + 4 ≤ O.length
+  hn3 : 3 ≤ n
+  hn32 : n < 2 ^ 32
+  hne : ob ≠ kb
+  hro : s.ro = false
+  nb : Nat
+  no : Nat
+  pb : Nat
+  po : Nat
+  N : Block
+  P : Block
+  prev : Nat
+  d : Nat
+  cc : Nat
+  h3 : s.locals 3 = some (.int IntTy.u32 0)
+  h4 : s.locals 4 = some (.ptr nb no)
+  h5 : s.locals 5 = some (.ptr pb po)
+  h13 : s.locals 13 = some (.int IntTy.u32 0)
+  h14 : s.locals 14 = some (.int IntTy.u32 0)
+  h26 : s.locals 26 = some (.int IntTy.u32 prev)
+  h27 : s.locals 27 = some (.int IntTy.u32 0)
+  h28 : s.locals 28 = some (.int IntTy.u32 d)
+  hN : s.mem nb = some N
+  hP : s.mem pb = some P
+  hcellA0 : Cell N (no + 0 * 4) 4 d
+  hcellB0 : Cell N (no + d * 4) 4 cc
+  hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length
+  hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length
+  hprevn : prev ≤ n
+  hdn : d ≤ n
+  hccn : cc ≤ n
+  hposA : no + 0 * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + 0 * 4
+  hposB : no + d * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + d * 4
+  hneON : ob ≠ nb
+  hneOP : ob ≠ pb
+  hneKN : kb ≠ nb
+  hneKP : kb ≠ pb
+  hneNP : nb ≠ pb
+
+
+theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
-      (b = 1 → sF.mem ob = some (fanFold O oo (n - 2)) ∧
-               sF.mem kb = some (kFold K ko (n - 2))) ∧
-      (b = 2 → sF.mem ob ≠ none ∧ sF.mem kb = some (kFold K ko (n - 2))) ∧
+      (b = 1 → sF.mem c.ob = some (fanFold c.O c.oo (n - 2)) ∧
+               sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
+      (b = 2 → sF.mem c.ob ≠ none ∧ sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
       (b = 1 ∨ b = 2) ∧
       (b = 2 → (n - 3) + 1 = n - 2) := by
+  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h0, h1, h2, h12, h15, h31, h32, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn3, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3, h4, h5, h13, h14, h26, h27, h28, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
+
   let v := Nat.land flags mask
   by_cases hv0 : v = 0
   · -- dispatch to label 2
