@@ -97,6 +97,34 @@ theorem fid_run2dTopU_correct :
     getFunc_append_shift tail_run2d_getFunc
   simpa [unifiedProg, fid_run2dTopU, Nat.add_assoc] using (getFunc_append_shift (p := n4CallableProg) h1)
 
+theorem fid_orient2dU_correct :
+    unifiedProg.getFunc (n4CallableProg.size + fid_orient2d_full) = some orient2dFunc := by
+  have h0 : n3FullProg.getFunc fid_orient2d_full = some orient2dFunc := by
+    simp [n3FullProg, fid_orient2d_full, Prog.getFunc, Array.getElem?_append_right]
+  have hl0 : fid_orient2d_full < n3FullProg.size := by
+    simp [fid_orient2d_full, n3CallableProgU, n3FullProg] <;> omega
+  have h1 : n3CallableProgU.getFunc fid_orient2d_full = some orient2dFunc :=
+    getFunc_append_left hl0 h0
+  have hl1 : fid_orient2d_full < n3CallableProgU.size := by
+    simp [fid_orient2d_full, n3CallableProgU, n3FullProg] <;> omega
+  have h2 : (n3CallableProgU ++ unifiedTail).getFunc fid_orient2d_full = some orient2dFunc :=
+    getFunc_append_left hl1 h1
+  simpa [unifiedProg] using (getFunc_append_shift (p := n4CallableProg) h2)
+
+theorem fid_scale6U_correct :
+    unifiedProg.getFunc (n4CallableProg.size + fid_scale6_full) = some scale6Func := by
+  have h0 : n3FullProg.getFunc fid_scale6_full = some scale6Func := by
+    simp [n3FullProg, flatScaleProg2, flatScaleProg1, fid_scale6_full, fid_scale6, Prog.getFunc, Array.getElem?_append_right]
+  have hl0 : fid_scale6_full < n3FullProg.size := by
+    simp [fid_scale6_full, n3CallableProgU, n3FullProg, flatScaleProg2, flatScaleProg1] <;> omega
+  have h1 : n3CallableProgU.getFunc fid_scale6_full = some scale6Func :=
+    getFunc_append_left hl0 h0
+  have hl1 : fid_scale6_full < n3CallableProgU.size := by
+    simp [fid_scale6_full, n3CallableProgU, n3FullProg, flatScaleProg2, flatScaleProg1] <;> omega
+  have h2 : (n3CallableProgU ++ unifiedTail).getFunc fid_scale6_full = some scale6Func :=
+    getFunc_append_left hl1 h1
+  simpa [unifiedProg] using (getFunc_append_shift (p := n4CallableProg) h2)
+
 theorem fid_polyTopU_correct :
     unifiedProg.getFunc fid_polyTopU = some polyTopUFunc := by
   have h1 : (n3CallableProgU ++ unifiedTail).getFunc

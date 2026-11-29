@@ -145,7 +145,8 @@ those fids. That is a much larger refactor than the n>=5 fix.
 Progress: `PolyUnified.lean` defines a `unifiedProg` that holds the n4 chain,
 a renumbered n3 chain (`n3FullFuncU`), and the run2d/dispatch layer, together
 with `getFunc_append_shift` / `getFunc_append_left` helpers and sanity theorems
-for all four unified fids. Wiring polyTop blocks 3/5 to those fids still needs
+for all four unified fids and for the two shifted internal n3 fids
+(`fid_orient2dU_correct`, `fid_scale6U_correct`). Wiring polyTop blocks 3/5 to those fids still needs
 the n3/n4 call-summary proofs re-established in `unifiedProg` (their current
 proofs are tied to the unshifted subprogram layouts).
 
