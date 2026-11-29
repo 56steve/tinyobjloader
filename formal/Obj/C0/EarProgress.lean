@@ -412,4 +412,66 @@ theorem clip_loop_terminates_any (decide : Ear → Bool) (e : Ear)
           rw [iterate_add]
           exact hk
 
+
+
+/-! Corrected clip count: counts both decision-driven clips and the relax-2
+backstop clip that C emits when the geometric decision said "no clip". -/
+
+def Ear.emitted (decide : Ear → Bool) (e : Ear) : Nat :=
+  if e.rem ≤ 3 then 0
+  else if decide e then 1
+  else if e.grd + 1 ≤ e.rem then 0
+  else if e.rlx < 2 then 0 else 1
+
+def Ear.realClipCount (decide : Ear → Bool) (e : Ear) : Nat → Nat
+  | 0 => 0
+  | k + 1 => Ear.realClipCount decide (Ear.step decide e) k + Ear.emitted decide e
+
+theorem realClipCount_at_termination (decide : Ear → Bool) (e : Ear) (k : Nat)
+    (hterm : (Ear.iterate decide k e).rem ≤ 3) (hrem : 3 ≤ e.rem) :
+    Ear.realClipCount decide e k = e.rem - 3 := by
+  induction k generalizing e with
+  | zero =>
+      simp [Ear.realClipCount, Ear.iterate] at hterm ⊢
+      omega
+  | succ k ih =>
+      rw [Ear.iterate_succ] at hterm
+      rw [Ear.realClipCount, Ear.emitted]
+      by_cases hle : e.rem ≤ 3
+      · have heq : e.rem = 3 := by omega
+        have hstep : Ear.step decide e = e := by simp [Ear.step, hle]
+        have hih := ih e (by simpa [hstep] using hterm) hrem
+        simp [hle, hstep, hih, heq]
+      · have hgt : 3 < e.rem := Nat.lt_of_not_ge hle
+        by_cases hdec : decide e = true
+        · have hsteprem : (Ear.step decide e).rem = e.rem - 1 := by
+            simp [Ear.step, Nat.not_le.mpr hgt, hdec, Ear.clip]
+          have h3step : 3 ≤ (Ear.step decide e).rem := by omega
+          have hih := ih (Ear.step decide e) hterm h3step
+          simp [hle, hdec, hih, hsteprem]
+          omega
+        · by_cases hg : e.grd + 1 ≤ e.rem
+          · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+            have hsteprem : (Ear.step decide e).rem = e.rem := by
+              simp [Ear.step, Nat.not_le.mpr hgt, hdec, hng]
+            have h3step : 3 ≤ (Ear.step decide e).rem := by omega
+            have hih := ih (Ear.step decide e) hterm h3step
+            simp [hle, hdec, hg, hih, hsteprem, Ear.emitted]
+          · have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+            by_cases hr : e.rlx < 2
+            · have hsteprem : (Ear.step decide e).rem = e.rem := by
+                simp [Ear.step, Nat.not_le.mpr hgt, hdec, hglt, hr]
+              have h3step : 3 ≤ (Ear.step decide e).rem := by omega
+              have hih := ih (Ear.step decide e) hterm h3step
+              simp [hle, hdec, hg, hih, hsteprem, Ear.emitted, hr]
+            · have hsteprem : (Ear.step decide e).rem = e.rem - 1 := by
+                have hb : e.grd + 1 > e.rem := Nat.lt_of_not_ge hg
+                simp [Ear.step, Nat.not_le.mpr hgt, hdec, hb, hr, Ear.clip]
+              have h3step : 3 ≤ (Ear.step decide e).rem := by omega
+              have hih := ih (Ear.step decide e) hterm h3step
+              simp [hle, hdec, hglt, hr, hg, Ear.emitted]
+              rw [hih, hsteprem]
+              have hcalc : (e.rem - 1 - 3) + 1 = e.rem - 3 := by omega
+              exact hcalc
+
 end Obj.C0
