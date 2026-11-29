@@ -74,4 +74,28 @@ theorem clipDecision_clip_implies (raw wind eps blocked : Nat)
     · have := clipDecision_noClip raw wind eps blocked hdeg hconv
       simp [this] at hclip
 
+
+
+/-! The pure clip bit is exactly the `decide` predicate used by `Ear.step`:
+when the bit is 1 the abstract step clips (progresses); when 0 it does not. -/
+
+def decideFromClip (raw wind eps blocked : Nat) : Bool :=
+  (clipDecision raw wind eps blocked).1 = 1
+
+theorem decideFromClip_of_clip (raw wind eps blocked : Nat)
+    (hclip : (clipDecision raw wind eps blocked).1 = 1) :
+    decideFromClip raw wind eps blocked = true := by
+  simp [decideFromClip, hclip]
+
+theorem decideFromClip_of_noClip (raw wind eps blocked : Nat)
+    (hclip : (clipDecision raw wind eps blocked).1 = 0) :
+    decideFromClip raw wind eps blocked = false := by
+  simp [decideFromClip, hclip]
+
+theorem decideFromClip_step_clip (e : Ear) (raw wind eps blocked : Nat)
+    (hgt : 3 < e.rem) (hclip : (clipDecision raw wind eps blocked).1 = 1) :
+    (Ear.step (fun _ => decideFromClip raw wind eps blocked) e).rem < e.rem := by
+  exact Ear.step_clip (fun _ => decideFromClip raw wind eps blocked) e hgt
+    (decideFromClip_of_clip raw wind eps blocked hclip)
+
 end Obj.C0
