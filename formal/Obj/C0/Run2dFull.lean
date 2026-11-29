@@ -112,6 +112,16 @@ structure Run2dCtx (s : State) (n : Nat) where
   hneNP : nb ≠ pb
 
 
+/-! Ear-branch triangle count: the folded loop performs `n - 3` clips and the
+finish block emits one survivor triangle, so the general branch emits `n - 2`
+triangles, matching the fan branch's postcondition. -/
+
+theorem run2d_ear_branch_triangles (n : Nat) (hn : 3 ≤ n) :
+    Ear.clipCount (fun _ => true) ⟨#[], #[], #[], n, 0, 0, 0, 0⟩ (n - 3) + 1 = n - 2 := by
+  rw [Ear.clipCount_eq]
+  · exact ear_triangle_count n hn
+  · intro _; rfl
+
 theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
       (b = 1 → sF.mem c.ob = some (fanFold c.O c.oo (n - 2)) ∧
@@ -305,7 +315,9 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         have hidx : 1 + (n - 3) = n - 2 := by omega
         simpa [hidx] using hOfE
       exact ⟨hObFinal, hKFfinal⟩
-    · intro hb; exact ear_triangle_count n (by omega)
+    · intro hb
+      have hc := run2d_ear_branch_triangles n (by omega)
+      simpa [Ear.clipCount_eq (fun _ => true)] using hc
     · simp [w2, w1, v3, v2, v1, u3, u2, u1, Locals.upd]
   · -- dispatch to label 1
     let u1 := { s with locals := s.locals.upd 40 (.int IntTy.u32 v) }
@@ -375,15 +387,5 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     · intro hb; omega
     · intro hb; omega
     · simp [u3, u2, u1, Locals.upd]
-
-/-! Ear-branch triangle count: the folded loop performs `n - 3` clips and the
-finish block emits one survivor triangle, so the general branch emits `n - 2`
-triangles, matching the fan branch's postcondition. -/
-
-theorem run2d_ear_branch_triangles (n : Nat) (hn : 3 ≤ n) :
-    Ear.clipCount (fun _ => true) ⟨#[], #[], #[], n, 0, 0, 0, 0⟩ (n - 3) + 1 = n - 2 := by
-  rw [Ear.clipCount_eq]
-  · exact ear_triangle_count n hn
-  · intro _; rfl
 
 end Obj.C0
