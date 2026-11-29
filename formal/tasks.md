@@ -71,8 +71,12 @@ executed chain's outputs to the pure C guard model `guardBits` /
 `guardOutcome` in `EarGuard.lean`. `ear_orient2d_call` (`EarMemStep.lean`)
 provides a callable `orient2d` in the canonical program, and
 `EarDecision.lean` connects the pure `clipDecision` bit to `Ear.step`'s
-`decide` predicate. These are the building blocks for wiring the geometric
-decision; the decision block itself is not yet executed.
+`decide` predicate. Both `orient2dFunc` and `earFlatDecisionFunc` are now
+registered in the canonical `earMemLoopProg` with `getFunc` sanity theorems
+(`fid_earOrient2d_correct`, `fid_earFlatDecisionCanon_correct`), so the
+geometric decision is executable in the canonical program. The block is not
+yet called by `earMemLoopFunc` — that requires threading p2d/wind/eps/blocked
+through the fold.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.
