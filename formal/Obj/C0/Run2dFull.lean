@@ -125,6 +125,7 @@ theorem run2d_ear_branch_triangles (n : Nat) (hn : 3 ≤ n) :
 theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
       (b = 1 → sF.mem c.ob = some (fanFold c.O c.oo (n - 2)) ∧
+               (fanFold c.O c.oo (n - 2)).length = c.O.length ∧
                sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
       (b = 2 → sF.mem c.ob = some (earOFinal
           (earOFoldFrom c.O c.oo 1 c.prev 0 c.d (n - 3)) c.oo (n - 2) 0 c.d c.cc) ∧
@@ -407,7 +408,10 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
     refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, Or.inl rfl, ?_, ?_, ?_, ?_⟩
     · intro hb
-      exact ⟨by simpa using hOF, by simpa using hKF⟩
+      have hlen := fanFold_length O oo (n - 2) (by
+        intro j hj
+        exact ⟨hb0 j (by omega), hb1 j (by omega), hb2 j (by omega)⟩)
+      exact ⟨by simpa using hOF, by simpa using hlen, by simpa using hKF⟩
     · intro hb; omega
     · intro hb; omega
     · simp [u3, u2, u1, Locals.upd]
