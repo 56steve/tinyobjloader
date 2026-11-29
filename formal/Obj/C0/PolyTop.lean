@@ -109,44 +109,71 @@ theorem poly_top_3 (s : State) (n : Nat)
         (BlockRunsCall.jump hD3 hbody))
   exact ⟨u2, hrun, by rw [hmemD2, hmemD1], by rw [hroD2, hroD1]⟩
 
-theorem poly_top_ge5
-    (s : State) (n : Nat) (ob oo kb ko : Nat) (O K : Block) (flags mask : Nat)
-    (h30 : s.locals 30 = some (.int IntTy.u32 n))
-    (h0 : s.locals 0 = some (.ptr ob oo))
-    (h1 : s.locals 1 = some (.ptr kb ko))
-    (h2 : s.locals 2 = some (.int IntTy.u32 n))
-    (h31 : s.locals 31 = some (.int IntTy.u32 flags))
-    (h32 : s.locals 32 = some (.int IntTy.u32 mask))
-    (h12 : s.locals 12 = some (.int IntTy.u32 n))
-    (h15 : s.locals 15 = some (.int IntTy.u32 0))
-    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
-    (hcnt : List.take 4 (List.drop ko K) = encodeLE 4 1)
-    (hbk : ko + 4 ≤ K.length)
-    (hkn : ∀ j ≤ n, emitKN (j + 1) = j + 2)
-    (hb0 : ∀ j ≤ n, oo + emitI (j + 1) * 4 + 4 ≤ O.length)
-    (hb1 : ∀ j ≤ n, oo + emitI1 (j + 1) * 4 + 4 ≤ O.length)
-    (hb2 : ∀ j ≤ n, oo + emitI2 (j + 1) * 4 + 4 ≤ O.length)
-    (hn32 : n < 2 ^ 32) (hn5 : 5 ≤ n) (hne : ob ≠ kb) (hro : s.ro = false)
-    (nb no pb po : Nat) (N P : Block) (prev d cc : Nat)
-    (h3s : s.locals 3 = some (.int IntTy.u32 0))
-    (h4s : s.locals 4 = some (.ptr nb no))
-    (h5s : s.locals 5 = some (.ptr pb po))
-    (h13s : s.locals 13 = some (.int IntTy.u32 0))
-    (h14s : s.locals 14 = some (.int IntTy.u32 0))
-    (h26s : s.locals 26 = some (.int IntTy.u32 prev))
-    (h27s : s.locals 27 = some (.int IntTy.u32 0))
-    (h28s : s.locals 28 = some (.int IntTy.u32 d))
-    (hN : s.mem nb = some N) (hP : s.mem pb = some P)
-    (hcellA0 : Cell N (no + 0 * 4) 4 d)
-    (hcellB0 : Cell N (no + d * 4) 4 cc)
-    (hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length)
-    (hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length)
-    (hprevn : prev ≤ n) (hdn : d ≤ n) (hccn : cc ≤ n)
-    (hposA : no + 0 * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + 0 * 4)
-    (hposB : no + d * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + d * 4)
-    (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
-    (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb) :
+structure PolyMemCtx (s : State) (n : Nat) where
+  ob : Nat
+  oo : Nat
+  kb : Nat
+  ko : Nat
+  O : Block
+  K : Block
+  flags : Nat
+  mask : Nat
+  h30 : s.locals 30 = some (.int IntTy.u32 n)
+  h0 : s.locals 0 = some (.ptr ob oo)
+  h1 : s.locals 1 = some (.ptr kb ko)
+  h2 : s.locals 2 = some (.int IntTy.u32 n)
+  h31 : s.locals 31 = some (.int IntTy.u32 flags)
+  h32 : s.locals 32 = some (.int IntTy.u32 mask)
+  h12 : s.locals 12 = some (.int IntTy.u32 n)
+  h15 : s.locals 15 = some (.int IntTy.u32 0)
+  hO : s.mem ob = some O
+  hK : s.mem kb = some K
+  hcnt : List.take 4 (List.drop ko K) = encodeLE 4 1
+  hbk : ko + 4 ≤ K.length
+  hkn : ∀ j ≤ n, emitKN (j + 1) = j + 2
+  hb0 : ∀ j ≤ n, oo + emitI (j + 1) * 4 + 4 ≤ O.length
+  hb1 : ∀ j ≤ n, oo + emitI1 (j + 1) * 4 + 4 ≤ O.length
+  hb2 : ∀ j ≤ n, oo + emitI2 (j + 1) * 4 + 4 ≤ O.length
+  hn32 : n < 2 ^ 32
+  hne : ob ≠ kb
+  hro : s.ro = false
+  nb : Nat
+  no : Nat
+  pb : Nat
+  po : Nat
+  N : Block
+  P : Block
+  prev : Nat
+  d : Nat
+  cc : Nat
+  h3s : s.locals 3 = some (.int IntTy.u32 0)
+  h4s : s.locals 4 = some (.ptr nb no)
+  h5s : s.locals 5 = some (.ptr pb po)
+  h13s : s.locals 13 = some (.int IntTy.u32 0)
+  h14s : s.locals 14 = some (.int IntTy.u32 0)
+  h26s : s.locals 26 = some (.int IntTy.u32 prev)
+  h27s : s.locals 27 = some (.int IntTy.u32 0)
+  h28s : s.locals 28 = some (.int IntTy.u32 d)
+  hN : s.mem nb = some N
+  hP : s.mem pb = some P
+  hcellA0 : Cell N (no + 0 * 4) 4 d
+  hcellB0 : Cell N (no + d * 4) 4 cc
+  hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length
+  hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length
+  hprevn : prev ≤ n
+  hdn : d ≤ n
+  hccn : cc ≤ n
+  hposA : no + 0 * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + 0 * 4
+  hposB : no + d * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + d * 4
+  hneON : ob ≠ nb
+  hneOP : ob ≠ pb
+  hneKN : kb ≠ nb
+  hneKP : kb ≠ pb
+  hneNP : nb ≠ pb
+
+theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) :
     ∃ sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧ sF.ro = s.ro := by
+  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
   obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1, hlocD1⟩ := poly_dispatch_ge3 s n h30 (by omega)
   obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2, hlocD2⟩ :=
     poly_dispatch_ne4 sD1 n (by rw [h30D1]; exact h30) (by omega : n ≠ 4)
@@ -305,46 +332,12 @@ theorem poly_top_ge5
       (BlockRunsCall.jump hD3 hbody6))
   · simp [u2, u1, hroD2, hroD1]
 
-theorem poly_top_refines
-    (s : State) (n : Nat) (ob oo kb ko : Nat) (O K : Block) (flags mask : Nat)
-    (h30 : s.locals 30 = some (.int IntTy.u32 n))
-    (h0 : s.locals 0 = some (.ptr ob oo))
-    (h1 : s.locals 1 = some (.ptr kb ko))
-    (h2 : s.locals 2 = some (.int IntTy.u32 n))
-    (h31 : s.locals 31 = some (.int IntTy.u32 flags))
-    (h32 : s.locals 32 = some (.int IntTy.u32 mask))
-    (h12 : s.locals 12 = some (.int IntTy.u32 n))
-    (h15 : s.locals 15 = some (.int IntTy.u32 0))
-    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
-    (hcnt : List.take 4 (List.drop ko K) = encodeLE 4 1)
-    (hbk : ko + 4 ≤ K.length)
-    (hkn : ∀ j ≤ n, emitKN (j + 1) = j + 2)
-    (hb0 : ∀ j ≤ n, oo + emitI (j + 1) * 4 + 4 ≤ O.length)
-    (hb1 : ∀ j ≤ n, oo + emitI1 (j + 1) * 4 + 4 ≤ O.length)
-    (hb2 : ∀ j ≤ n, oo + emitI2 (j + 1) * 4 + 4 ≤ O.length)
-    (hn32 : n < 2 ^ 32) (hne : ob ≠ kb) (hro : s.ro = false)
-    (nb no pb po : Nat) (N P : Block) (prev d cc : Nat)
-    (h3s : s.locals 3 = some (.int IntTy.u32 0))
-    (h4s : s.locals 4 = some (.ptr nb no))
-    (h5s : s.locals 5 = some (.ptr pb po))
-    (h13s : s.locals 13 = some (.int IntTy.u32 0))
-    (h14s : s.locals 14 = some (.int IntTy.u32 0))
-    (h26s : s.locals 26 = some (.int IntTy.u32 prev))
-    (h27s : s.locals 27 = some (.int IntTy.u32 0))
-    (h28s : s.locals 28 = some (.int IntTy.u32 d))
-    (hN : s.mem nb = some N) (hP : s.mem pb = some P)
-    (hcellA0 : Cell N (no + 0 * 4) 4 d)
-    (hcellB0 : Cell N (no + d * 4) 4 cc)
-    (hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length)
-    (hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length)
-    (hprevn : prev ≤ n) (hdn : d ≤ n) (hccn : cc ≤ n)
-    (hposA : no + 0 * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + 0 * 4)
-    (hposB : no + d * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + d * 4)
-    (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
-    (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb) :
+theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
     ∃ b sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
       (n < 3 → b = 0) ∧ (n = 3 → b = 3) ∧ (n = 4 → b = 4) ∧
       (5 ≤ n → b = 5) ∧ (n < 5 → sF.mem = s.mem) ∧ sF.ro = s.ro := by
+  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
+
   by_cases hlt : n < 3
   · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_lt3 s n h30 hlt
     refine ⟨0, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro⟩
@@ -371,11 +364,7 @@ theorem poly_top_refines
         · intro h5; omega
         · intro _; exact hmem
       · have hge5 : 5 ≤ n := by omega
-        obtain ⟨sF, hrun, hro⟩ := poly_top_ge5 s n ob oo kb ko O K flags mask
-          h30 h0 h1 h2 h31 h32 h12 h15 hO hK hcnt hbk hkn hb0 hb1 hb2
-          hn32 hge5 hne hro nb no pb po N P prev d cc
-          h3s h4s h5s h13s h14s h26s h27s h28s hN hP hcellA0 hcellB0
-          hnidx hpidx hprevn hdn hccn hposA hposB hneON hneOP hneKN hneKP hneNP
+        obtain ⟨sF, hrun, hro⟩ := poly_top_ge5 s n ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩ hge5
         refine ⟨5, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro⟩
         · intro h; omega
         · intro h; omega
