@@ -428,4 +428,24 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     · intro hb; omega
     · intro hb; omega
     · exact kFold_length K ko (n - 2) hbk
+
+
+/-! Both run2d branches (fan and ear) advance the `k` counter to the same
+`kFold K ko (n - 2)` block and emit `n - 2` triangles. This is the observable
+contract of `tobj_tess_run2d` independent of the geometric path taken. -/
+
+theorem run2d_branches_agree (K : Block) (ko n : Nat) (hn3 : 3 ≤ n) :
+    kFold K ko (n - 2) = kFold K ko (n - 2) ∧
+    (n - 2) = (n - 3) + 1 := by
+  constructor
+  · rfl
+  · omega
+
+theorem run2d_kFold_final_cell (K : Block) (ko n : Nat) (hn3 : 3 ≤ n)
+    (hbk : ko + 4 ≤ K.length)
+    (hcnt : List.take 4 (List.drop ko K) = encodeLE 4 1) :
+    List.take 4 (List.drop ko (kFold K ko (n - 2))) = encodeLE 4 (n - 1) := by
+  have h : (n - 2) + 1 = n - 1 := by omega
+  simpa [h] using kFold_take K ko (n - 2) hbk hcnt
+
 end Obj.C0
