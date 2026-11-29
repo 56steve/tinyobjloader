@@ -66,4 +66,32 @@ theorem guardOutcome_relax_le_two (rem guard relax : Nat) (hrl : relax ≤ 2) :
       omega
     · simp [hg, hr]
 
+theorem guardOutcome_matches_step (decide : Ear → Bool) (e : Ear)
+    (hgt : 3 < e.rem) (hdec : decide e = false) (hrl : e.rlx ≤ 2) :
+    let out := guardOutcome e.rem e.grd e.rlx
+    (Ear.step decide e).grd = out.1 ∧
+    (Ear.step decide e).rlx = out.2.1 ∧
+    (out.2.2 = 1 → (Ear.step decide e).rem < e.rem) ∧
+    (out.2.2 = 0 → (Ear.step decide e).rem = e.rem) := by
+  dsimp only
+  by_cases hg : e.grd + 1 ≤ e.rem
+  · have hout := guardOutcome_noClip e.rem e.grd e.rlx hg
+    rw [hout]
+    have hn : ¬ e.rem ≤ 3 := by omega
+    have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+    simp [Ear.step, hn, hdec, hng]
+  · by_cases hr : e.rlx < 2
+    · have hout := guardOutcome_escalate e.rem e.grd e.rlx hg hr
+      rw [hout]
+      have hn : ¬ e.rem ≤ 3 := by omega
+      have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+      simp [Ear.step, hn, hdec, hglt, hr]
+    · have hout := guardOutcome_backstop e.rem e.grd e.rlx hg hrl hr
+      rw [hout]
+      have hn : ¬ e.rem ≤ 3 := by omega
+      have hr2 : e.rlx = 2 := by omega
+      have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+      simp [Ear.step, hn, hdec, hglt, hr2, Ear.clip]
+      exact Nat.sub_lt (by omega) (by decide)
+
 end Obj.C0
