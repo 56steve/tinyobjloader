@@ -83,6 +83,16 @@ def unifiedTail : Prog := run2dFullProg ++ #[polyDispatchFunc, polyTopUFunc]
 def unifiedProg : Prog := n4CallableProg ++ (n3CallableProgU ++ unifiedTail)
 def fid_polyTopU : Nat := n4CallableProg.size + (n3CallableProgU.size + (run2dFullProg.size + 1))
 
+theorem n3FullFuncU_eq0 : n3FullFuncU.block 0 =
+  (n3ComputeNoRetU ++ [.mov 6 17, .mov 7 21,
+   .const 2 (.int IntTy.u32 0), .const 3 (.int IntTy.u32 1),
+   .const 4 (.int IntTy.u32 2), .mov 5 30, .jump 1]) := rfl
+theorem n3FullFuncU_eq1 : n3FullFuncU.block 1 = [.call none 8 #[0, 1, 2, 3, 4], .jump 2] := rfl
+theorem n3FullFuncU_eq2 : n3FullFuncU.block 2 = [.fbin 31 .lt .f64 7 6, .branch 31 3 4] := rfl
+theorem n3FullFuncU_eq3 : n3FullFuncU.block 3 = [.const 32 (.int IntTy.i32 polyStatusOK), .jump 5] := rfl
+theorem n3FullFuncU_eq4 : n3FullFuncU.block 4 = [.const 32 (.int IntTy.i32 polyStatusDeg), .jump 5] := rfl
+theorem n3FullFuncU_eq5 : n3FullFuncU.block 5 = [.field 33 5 12, .store (.int IntTy.i32) 33 32, .ret none] := rfl
+
 theorem n3CallableU_getFunc :
     n3CallableProgU.getFunc fid_n3Callable = some n3FullFuncU := by
   unfold fid_n3Callable
@@ -528,5 +538,326 @@ theorem n3_compute_prefix_refinesU (s : State) (wb wo : Nat) (W : Block)
     exact hroLoad
 
 
-end Obj.C0
 
+theorem n3_setup_refinesU (s : State) (wb wo rb rof : Nat) (W R : Block)
+    (h2 : s.locals 2 = some (.ptr wb wo))
+    (h30 : s.locals 30 = some (.ptr rb rof))
+    (hW : s.mem wb = some W)
+    (hR : s.mem rb = some R)
+    (hWlen : wo + 48 ≤ W.length)
+    (hro : s.ro = false) :
+    let ar := dabsM (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+      (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))
+    let sc := scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+      (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)
+    let th := nwMul (nwMul sc sc) relBits
+    ∃ sF, RunsCall unifiedProg s (n3FullFuncU.block 0) (.jump 1) sF ∧
+      sF.locals 0 = s.locals 0 ∧
+      sF.locals 1 = s.locals 1 ∧
+      sF.locals 2 = some (.int IntTy.u32 0) ∧
+      sF.locals 3 = some (.int IntTy.u32 1) ∧
+      sF.locals 4 = some (.int IntTy.u32 2) ∧
+      sF.locals 5 = some (.ptr rb rof) ∧
+      sF.locals 6 = some (.f64 ar) ∧
+      sF.locals 7 = some (.f64 th) ∧
+      sF.mem = s.mem ∧
+      sF.ro = s.ro := by
+  dsimp only
+  obtain ⟨u1, hrunC, h17, h21, hlother, hmemC, hroC⟩ :=
+    n3_compute_prefix_refinesU s wb wo W h2 hW hWlen hro
+  have hlreg (r : Nat) (hr8 : r ≠ 8) (hr10 : r ≠ 10) (hr11 : r ≠ 11)
+      (hr12 : r ≠ 12) (hr13 : r ≠ 13) (hr14 : r ≠ 14) (hr15 : r ≠ 15)
+      (hr16 : r ≠ 16) (hr17 : r ≠ 17) (hr18 : r ≠ 18) (hr19 : r ≠ 19)
+      (hr20 : r ≠ 20) (hr21 : r ≠ 21) : u1.locals r = s.locals r :=
+    hlother r hr8 hr10 hr11 hr12 hr13 hr14 hr15 hr16 hr17 hr18 hr19 hr20 hr21
+  have hl0 : u1.locals 0 = s.locals 0 := by apply hlreg <;> decide
+  have hl1 : u1.locals 1 = s.locals 1 := by apply hlreg <;> decide
+  have hl30 : u1.locals 30 = s.locals 30 := by apply hlreg <;> decide
+  let ar := dabsM (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+    (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))
+  let sc := scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+    (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)
+  let th := nwMul (nwMul sc sc) relBits
+  let u2 := { u1 with locals := (u1.locals.upd 6 (.f64 ar)).upd 7 (.f64 th) }
+  have hmov6 : StepCall unifiedProg u1 (.mov 6 17) .normal
+      { u1 with locals := u1.locals.upd 6 (.f64 ar) } := by
+    apply StepCall.lift
+    apply StepF.mov
+    rw [h17]
+  have hmov7 : StepCall unifiedProg { u1 with locals := u1.locals.upd 6 (.f64 ar) }
+      (.mov 7 21) .normal u2 := by
+    apply StepCall.lift
+    apply StepF.mov
+    simp [u2, Locals.upd]
+    exact h21
+  let u3 := { u2 with locals := (u2.locals.upd 2 (.int IntTy.u32 0)).upd 3 (.int IntTy.u32 1) }
+  let u4 := { u3 with locals := u3.locals.upd 4 (.int IntTy.u32 2) }
+  let u5 := { u4 with locals := u4.locals.upd 5 (.ptr rb rof) }
+  have hc2 : StepCall unifiedProg u2 (.const 2 (.int IntTy.u32 0)) .normal
+      { u2 with locals := u2.locals.upd 2 (.int IntTy.u32 0) } := StepCall.lift StepF.const
+  have hc3 : StepCall unifiedProg { u2 with locals := u2.locals.upd 2 (.int IntTy.u32 0) }
+      (.const 3 (.int IntTy.u32 1)) .normal u3 := StepCall.lift StepF.const
+  have hc4 : StepCall unifiedProg u3 (.const 4 (.int IntTy.u32 2)) .normal u4 :=
+    StepCall.lift StepF.const
+  have hmov5 : StepCall unifiedProg u4 (.mov 5 30) .normal u5 := by
+    apply StepCall.lift
+    apply StepF.mov
+    rw [show u4.locals 30 = u1.locals 30 by simp [u4, u3, u2, Locals.upd], hl30]
+    exact h30
+  have hj1 : StepCall unifiedProg u5 (.jump 1) (.jump 1) u5 :=
+    StepCall.lift (StepF.jump (target := 1))
+  have hrun : RunsCall unifiedProg s (n3FullFuncU.block 0) (.jump 1) u5 := by
+    rw [n3FullFuncU_eq0]
+    exact RunsCall.append_normal hrunC (RunsCall.step hmov6 (RunsCall.step hmov7
+      (RunsCall.step hc2 (RunsCall.step hc3 (RunsCall.step hc4
+      (RunsCall.step hmov5 (RunsCall.stop hj1 (by simp))))))))
+  refine ⟨u5, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show u5.locals 0 = u1.locals 0 by simp [u5, u4, u3, u2, Locals.upd]]
+    exact hl0
+  · rw [show u5.locals 1 = u1.locals 1 by simp [u5, u4, u3, u2, Locals.upd]]
+    exact hl1
+  · simp [u5, u4, u3, Locals.upd]
+  · rfl
+  · rfl
+  · simp [u5, Locals.upd, h30]
+  · rfl
+  · rfl
+  · rw [show u5.mem = u1.mem by simp [u5, u4, u3, u2]]
+    exact hmemC
+  · rw [show u5.ro = u1.ro by simp [u5, u4, u3, u2]]
+    exact hroC
+
+
+
+theorem n3_full_refinesU
+    (s : State) (ob oo kb ko wb wo rb rof : Nat) (O K R W : Block)
+    (k : Nat)
+    (h0 : s.locals 0 = some (.ptr ob oo))
+    (h1 : s.locals 1 = some (.ptr kb ko))
+    (h2 : s.locals 2 = some (.ptr wb wo))
+    (h30 : s.locals 30 = some (.ptr rb rof))
+    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
+    (hR : s.mem rb = some R) (hW : s.mem wb = some W)
+    (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) =
+      .ok (.int IntTy.u32 k))
+    (hWlen : wo + 48 ≤ W.length)
+    (hb0 : oo + emitI k * 4 + 4 ≤ O.length)
+    (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
+    (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
+    (hbk : ko + 4 ≤ K.length)
+    (hRoff : rof + 12 + 4 ≤ R.length)
+    (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb)
+    (hro : s.ro = false) :
+    let ar := dabsM (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+      (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))
+    let sc := scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+      (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)
+    let th := nwMul (nwMul sc sc) relBits
+    ∃ sF, BlockRunsCall unifiedProg s n3FullFuncU 0 (.ret none) sF ∧
+      sF.mem ob = some (let O1 := splice O (oo + emitI k * 4) (encodeLE 4 0);
+        let O2 := splice O1 (oo + emitI1 k * 4) (encodeLE 4 1);
+        splice O2 (oo + emitI2 k * 4) (encodeLE 4 2)) ∧
+      sF.mem kb = some (splice K ko (encodeLE 4 (emitKN k))) ∧
+      sF.mem rb = some (splice R (rof + 12) (encodeLE 4 (n3Status ar th))) := by
+  dsimp only
+  obtain ⟨u, hrunSetup, hloc0, hloc1, hloc2, hloc3, hloc4, hloc5, hloc6, hloc7, hmemU, hroU⟩ :=
+    n3_setup_refinesU s wb wo rb rof W R h2 h30 hW hR hWlen hro
+  have hOu : u.mem ob = some O := by rw [hmemU]; exact hO
+  have hKu : u.mem kb = some K := by rw [hmemU]; exact hK
+  have hloadU : Memory.load u.mem (.int IntTy.u32) (.ptr kb ko) =
+      .ok (.int IntTy.u32 k) := by rw [hmemU]; exact hload
+  have h0u : u.locals 0 = some (.ptr ob oo) := by rw [hloc0]; exact h0
+  have h1u : u.locals 1 = some (.ptr kb ko) := by rw [hloc1]; exact h1
+  obtain ⟨e1, hemit, hO3, hK1, hlocE, hroE, hmemE⟩ :=
+    emit_call_summary u ob oo kb ko 0 1 2 k O K
+      h0u h1u hloc2 hloc3 hloc4 hOu hKu hloadU
+      hb0 hb1 hb2 hbk hneOK (by rw [hroU]; exact hro)
+  have hemit2 : StepCall unifiedProg u (.call none 8 #[0, 1, 2, 3, 4]) .normal e1 := by
+    exact stepCall_weaken_prog_to_unified hemit
+  have hj2 : StepCall unifiedProg e1 (.jump 2) (.jump 2) e1 :=
+    StepCall.lift (StepF.jump (target := 2))
+  have hb1run : RunsCall unifiedProg u (n3FullFuncU.block 1) (.jump 2) e1 := by
+    rw [n3FullFuncU_eq1]
+    exact RunsCall.step hemit2 (RunsCall.stop hj2 (by simp))
+  -- test
+  let ar := dabsM (orient2d (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+    (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40))
+  let sc := scale6 (pf64d W wo 0) (pf64d W wo 8) (pf64d W wo 16)
+    (pf64d W wo 24) (pf64d W wo 32) (pf64d W wo 40)
+  let th := nwMul (nwMul sc sc) relBits
+  by_cases hlt : Float.lt (Memory.f64Of th) (Memory.f64Of ar) = true
+  · let e2 := { e1 with locals := e1.locals.upd 31 (.int IntTy.i32 1) }
+    have hbin : StepCall unifiedProg e1 (.fbin 31 .lt .f64 7 6) .normal e2 := by
+      apply StepCall.lift
+      apply StepF.fbin (va := .f64 th) (vb := .f64 ar) (v := .int IntTy.i32 1)
+      · rw [hlocE]; exact hloc7
+      · rw [hlocE]; exact hloc6
+      · simp [Memory.evalFBin, Memory.fcmp, Memory.boolVal, hlt]
+    have hbr : StepCall unifiedProg e2 (.branch 31 3 4) (.jump 3) e2 := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.i32 1) (b := true)
+      · simp [e2, Locals.upd]
+      · simp [Memory.truthy]
+    have hb2run : RunsCall unifiedProg e1 (n3FullFuncU.block 2) (.jump 3) e2 := by
+      rw [n3FullFuncU_eq2]
+      exact RunsCall.step hbin (RunsCall.stop hbr (by simp))
+    let e3 := { e2 with locals := e2.locals.upd 32 (.int IntTy.i32 polyStatusOK) }
+    have hc32 : StepCall unifiedProg e2 (.const 32 (.int IntTy.i32 polyStatusOK)) .normal e3 :=
+      StepCall.lift StepF.const
+    have hj5 : StepCall unifiedProg e3 (.jump 5) (.jump 5) e3 :=
+      StepCall.lift (StepF.jump (target := 5))
+    have hb3run : RunsCall unifiedProg e2 (n3FullFuncU.block 3) (.jump 5) e3 := by
+      rw [n3FullFuncU_eq3]
+      exact RunsCall.step hc32 (RunsCall.stop hj5 (by simp))
+    have hRe : e3.mem rb = some R := by
+      have hE1R : e1.mem rb = u.mem rb := hmemE rb (Ne.symm hneOR) (Ne.symm hneKR)
+      rw [show e3.mem rb = e1.mem rb by simp [e3, e2], hE1R, hmemU]
+      exact hR
+    have hroE' : e3.ro = false := by
+      rw [show e3.ro = e1.ro by rfl, hroE, hroU]
+      exact hro
+    obtain ⟨w, hwrite0, hRf, hmemW⟩ :=
+      write_status32_refines e3 rb rof polyStatusOK R
+        (by
+          rw [show e3.locals 5 = e1.locals 5 by simp [e3, e2, Locals.upd]]
+          rw [hlocE]
+          exact hloc5)
+        (by simp [e3, Locals.upd]) hRe hRoff hroE'
+    have hwrite : RunsCall unifiedProg e3
+        [.field 33 5 12, .store (.int IntTy.i32) 33 32] .normal w :=
+      runsCall_weaken_prog_to_unified hwrite0
+    have hret0 : StepCall prog w (.ret none) (.ret none) w := StepCall.lift StepF.retNone
+    have hret : StepCall unifiedProg w (.ret none) (.ret none) w :=
+      stepCall_weaken_prog_to_unified hret0
+    have hb5run : RunsCall unifiedProg e3 (n3FullFuncU.block 5) (.ret none) w := by
+      rw [n3FullFuncU_eq5]
+      exact RunsCall.append_normal hwrite (RunsCall.stop hret (by simp))
+    refine ⟨w, BlockRunsCall.jump hrunSetup (BlockRunsCall.jump hb1run
+      (BlockRunsCall.jump hb2run (BlockRunsCall.jump hb3run
+      (BlockRunsCall.ret hb5run)))), ?_, ?_, ?_⟩
+    · have hw : w.mem ob = e3.mem ob := hmemW ob hneOR
+      rw [hw]
+      rw [show e3.mem ob = e1.mem ob by simp [e3, e2]]
+      exact hO3
+    · have hw : w.mem kb = e3.mem kb := hmemW kb hneKR
+      rw [hw]
+      rw [show e3.mem kb = e1.mem kb by simp [e3, e2]]
+      exact hK1
+    · have hs : n3Status ar th = polyStatusOK := by simp [n3Status, hlt]
+      rw [hs]
+      exact hRf
+  · let e2 := { e1 with locals := e1.locals.upd 31 (.int IntTy.i32 0) }
+    have hbin : StepCall unifiedProg e1 (.fbin 31 .lt .f64 7 6) .normal e2 := by
+      apply StepCall.lift
+      apply StepF.fbin (va := .f64 th) (vb := .f64 ar) (v := .int IntTy.i32 0)
+      · rw [hlocE]; exact hloc7
+      · rw [hlocE]; exact hloc6
+      · simp [Memory.evalFBin, Memory.fcmp, Memory.boolVal, hlt]
+    have hbr : StepCall unifiedProg e2 (.branch 31 3 4) (.jump 4) e2 := by
+      apply StepCall.lift
+      apply StepF.branch (v := .int IntTy.i32 0) (b := false)
+      · simp [e2, Locals.upd]
+      · simp [Memory.truthy]
+    have hb2run : RunsCall unifiedProg e1 (n3FullFuncU.block 2) (.jump 4) e2 := by
+      rw [n3FullFuncU_eq2]
+      exact RunsCall.step hbin (RunsCall.stop hbr (by simp))
+    let e3 := { e2 with locals := e2.locals.upd 32 (.int IntTy.i32 polyStatusDeg) }
+    have hc32 : StepCall unifiedProg e2 (.const 32 (.int IntTy.i32 polyStatusDeg)) .normal e3 :=
+      StepCall.lift StepF.const
+    have hj5 : StepCall unifiedProg e3 (.jump 5) (.jump 5) e3 :=
+      StepCall.lift (StepF.jump (target := 5))
+    have hb4run : RunsCall unifiedProg e2 (n3FullFuncU.block 4) (.jump 5) e3 := by
+      rw [n3FullFuncU_eq4]
+      exact RunsCall.step hc32 (RunsCall.stop hj5 (by simp))
+    have hRe : e3.mem rb = some R := by
+      have hE1R : e1.mem rb = u.mem rb := hmemE rb (Ne.symm hneOR) (Ne.symm hneKR)
+      rw [show e3.mem rb = e1.mem rb by simp [e3, e2], hE1R, hmemU]
+      exact hR
+    have hroE' : e3.ro = false := by
+      rw [show e3.ro = e1.ro by rfl, hroE, hroU]
+      exact hro
+    obtain ⟨w, hwrite0, hRf, hmemW⟩ :=
+      write_status32_refines e3 rb rof polyStatusDeg R
+        (by
+          rw [show e3.locals 5 = e1.locals 5 by simp [e3, e2, Locals.upd]]
+          rw [hlocE]
+          exact hloc5)
+        (by rfl) hRe hRoff hroE'
+    have hwrite : RunsCall unifiedProg e3
+        [.field 33 5 12, .store (.int IntTy.i32) 33 32] .normal w :=
+      runsCall_weaken_prog_to_unified hwrite0
+    have hret0 : StepCall prog w (.ret none) (.ret none) w := StepCall.lift StepF.retNone
+    have hret : StepCall unifiedProg w (.ret none) (.ret none) w :=
+      stepCall_weaken_prog_to_unified hret0
+    have hb5run : RunsCall unifiedProg e3 (n3FullFuncU.block 5) (.ret none) w := by
+      rw [n3FullFuncU_eq5]
+      exact RunsCall.append_normal hwrite (RunsCall.stop hret (by simp))
+    refine ⟨w, BlockRunsCall.jump hrunSetup (BlockRunsCall.jump hb1run
+      (BlockRunsCall.jump hb2run (BlockRunsCall.jump hb4run
+      (BlockRunsCall.ret hb5run)))), ?_, ?_, ?_⟩
+    · have hw : w.mem ob = e3.mem ob := hmemW ob hneOR
+      rw [hw]
+      rw [show e3.mem ob = e1.mem ob by simp [e3, e2]]
+      exact hO3
+    · have hw : w.mem kb = e3.mem kb := hmemW kb hneKR
+      rw [hw]
+      rw [show e3.mem kb = e1.mem kb by simp [e3, e2]]
+      exact hK1
+    · have hs : n3Status ar th = polyStatusDeg := by simp [n3Status, hlt]
+      rw [hs]
+      exact hRf
+
+theorem n3_full_callU
+    (s : State) (ob oo kb ko wb wo rb rof : Nat) (O K R W : Block) (k : Nat)
+    (h0 : s.locals 0 = some (.ptr ob oo))
+    (h1 : s.locals 1 = some (.ptr kb ko))
+    (h2 : s.locals 2 = some (.ptr wb wo))
+    (h30 : s.locals 30 = some (.ptr rb rof))
+    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
+    (hR : s.mem rb = some R) (hW : s.mem wb = some W)
+    (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
+    (hWlen : wo + 48 ≤ W.length)
+    (hb0 : oo + emitI k * 4 + 4 ≤ O.length)
+    (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
+    (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
+    (hbk : ko + 4 ≤ K.length) (hRoff : rof + 12 + 4 ≤ R.length)
+    (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb)
+    (hro : s.ro = false) :
+    ∃ sF, StepCall unifiedProg s (.call none fid_n3CallableU #[0, 1, 2, 30]) .normal sF ∧
+      ∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB := by
+  let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr wb wo, .ptr rb rof]
+  have hf : unifiedProg.getFunc fid_n3CallableU = some n3FullFuncU := fid_n3CallableU_correct
+  have hargs : readArgs s.locals #[0, 1, 2, 30] = some vs := by
+    simp [vs, readArgs, h0, h1, h2, h30]
+  let frame : State := ⟨frameLocals n3FullFuncU.params vs, s.mem, s.ro⟩
+  have hf0 : frame.locals 0 = some (.ptr ob oo) := by
+    simp [frame, vs, n3FullFuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf1 : frame.locals 1 = some (.ptr kb ko) := by
+    simp [frame, vs, n3FullFuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf2 : frame.locals 2 = some (.ptr wb wo) := by
+    simp [frame, vs, n3FullFuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf30 : frame.locals 30 = some (.ptr rb rof) := by
+    simp [frame, vs, n3FullFuncU, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  obtain ⟨sB, hBody, hOf, hKf, hRf⟩ :=
+    n3_full_refinesU frame ob oo kb ko wb wo rb rof O K R W k
+      hf0 hf1 hf2 hf30
+      (by simp [frame, hO]) (by simp [frame, hK])
+      (by simp [frame, hR]) (by simp [frame, hW])
+      (by simpa [frame] using hload) hWlen hb0 hb1 hb2 hbk hRoff
+      hneOK hneOR hneKR (by simp [frame, hro])
+  have hBody' : BlockRunsCall unifiedProg frame n3FullFuncU 0 (.ret none) sB := hBody
+  have hstep : StepCall unifiedProg s (.call none fid_n3CallableU #[0, 1, 2, 30]) .normal
+      { s with mem := sB.mem } := by
+    exact StepCall.callNone (p := unifiedProg) (f := fid_n3CallableU)
+      (args := #[0, 1, 2, 30]) (vs := vs) (fn := n3FullFuncU) (v := none)
+      (s' := sB) hargs hf rfl hBody'
+  let OB : Block := (sB.mem ob).getD []
+  let KB : Block := (sB.mem kb).getD []
+  let RB : Block := (sB.mem rb).getD []
+  refine ⟨{ s with mem := sB.mem }, hstep, OB, KB, RB, ?_, ?_, ?_⟩
+  · simpa [OB, hOf]
+  · simpa [KB, hKf]
+  · simpa [RB, hRf]
+
+
+end Obj.C0
