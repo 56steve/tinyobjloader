@@ -70,7 +70,11 @@ case `raw = wind = eps = 0`, `blocked = 0`), for which the decision provably cli
 preserving the fold's progress invariant. A genuine no-clip body (label 4:
 advance `cur`, increment guard, no emit) is now in `earMemLoopFunc` with
 `ear_mem_no_clip_step` proving its refinement, and `noClip_then_clip_bounded`
-supplies the termination budget. The main fold still takes only the clip path
+supplies the termination budget. At the abstract level,
+`clip_loop_terminates_any` (`EarProgress.lean`) now proves termination for an
+arbitrary clip decision (clip, guard advance, relax escalation, backstop) using
+the lexicographic `(remaining, budget)` measure, together with invariant
+preservation for `rlx ≤ 2` and `grd ≤ rem + 1` and `Ear.iterate_add`. The main fold still takes only the clip path
 because the threaded decision inputs are degenerate. The full `point_in_tri` blocked scan
 and non-degenerate geometry are not modeled, so the loop remains an always-clip
 refinement of C. As a prerequisite for a no-clip body path,
