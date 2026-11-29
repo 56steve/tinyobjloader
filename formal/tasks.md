@@ -113,8 +113,11 @@ to the stored next vertex while loading the following vertex; composing that
 result with a subsequent clip fold is proved by `ear_mem_loop_with_noclip`
 (`EarNoClipFold.lean`), which composes guard → geometry → no-clip decision →
 no-clip body → clip-only fold with the evolved `(prev, cur, next)` triple.
-The canonical `run2d_refines` still instantiates the clip-only fold; wiring a
-no-clip-capable fold at that top level is the remaining step.
+`ear_mem_loop_dual` (`EarDualFold.lean`) bundles both outcomes with a
+parameterised final `(cur, next, next2)` output spec. The canonical
+`run2d_refines` still instantiates the clip-only fold; wiring the dual fold
+there requires extending `Run2dCtx`/`PolyMemCtx` with the no-clip case's
+geometry and bound hypotheses.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.
