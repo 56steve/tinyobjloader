@@ -92,7 +92,7 @@ structure Run2dCtx (s : State) (n : Nat) where
   h28 : s.locals 28 = some (.int IntTy.u32 d)
   h60 : s.locals 60 = some (.int IntTy.u32 0)
   h61 : s.locals 61 = some (.int IntTy.u32 0)
-  h62 : s.locals 62 = some (.int IntTy.u32 0)
+  h62 : s.locals 62 = some (.int IntTy.u32 1)
   h63 : s.locals 63 = some (.int IntTy.u32 0)
   hN : s.mem nb = some N
   hP : s.mem pb = some P
@@ -165,7 +165,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
       .int IntTy.u32 n, .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0,
       .int IntTy.u32 prev, .int IntTy.u32 0, .int IntTy.u32 d,
-      .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0]
+      .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 1, .int IntTy.u32 0]
     have hfe : run2dFullProg.getFunc fid_earTop = some earMemLoopFunc := by
       simp [run2dFullProg, earMemLoopProg, earOneIterProg, earClipStepProg, Prog.getFunc, fid_earTop, fid_memIter]
     have h4u : u3.locals 4 = some (.ptr nb no) := by simpa [u3, u2, u1, Locals.upd] using h4
@@ -208,7 +208,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     have hfr22 : frame.locals 22 = some (.int IntTy.u32 d) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
     have hfr60 : frame.locals 60 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
     have hfr61 : frame.locals 61 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
-    have hfr62 : frame.locals 62 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr62 : frame.locals 62 = some (.int IntTy.u32 1) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
     have hfr63 : frame.locals 63 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
     have hOfFrame : frame.mem ob = some O := by simpa [frame] using hO
     have hKfFrame : frame.mem kb = some K := by simpa [frame] using hK

@@ -74,7 +74,7 @@ theorem ear_mem_loop
     (h22 : s.locals 22 = some (.int IntTy.u32 b))
     (h60 : s.locals 60 = some (.int IntTy.u32 0))
     (h61 : s.locals 61 = some (.int IntTy.u32 0))
-    (h62 : s.locals 62 = some (.int IntTy.u32 0))
+    (h62 : s.locals 62 = some (.int IntTy.u32 1))
     (h63 : s.locals 63 = some (.int IntTy.u32 0))
     (hO : s.mem ob = some O) (hK : s.mem kb = some K)
     (hN : s.mem nb = some N) (hP : s.mem pb = some P)
@@ -105,7 +105,7 @@ theorem ear_mem_loop
   | zero =>
       have hrem : rem = 3 := by omega
       subst rem
-      obtain ⟨sD, hG, hl12, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_exit_canon s 3 0 0 0 0 h12 (by omega) h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
+      obtain ⟨sD, hG, hl12, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_exit_canon s 3 0 0 1 0 h12 (by omega) h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
       have hcellAD : Cell N (no + cur * 4) 4 b := by simpa [hmD] using hcellA
       have hcellBD : Cell N (no + b * 4) 4 c := by simpa [hmD] using hcellB
       have hloadA : Memory.load sD.mem (.int IntTy.u32) (.ptr nb (no + cur * 4)) =
@@ -143,7 +143,7 @@ theorem ear_mem_loop
         (by simpa [earKSplice, kIter] using hKf), (by rw [hloc63F]; simpa using h63new), _, _, hNf, hPf⟩
   | succ m ih =>
       have hgt : 3 < rem := by omega
-      obtain ⟨sD, hG, hl12, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_continue_canon s rem 0 0 0 0 h12 hgt h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
+      obtain ⟨sD, hG, hl12, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_continue_canon s rem 0 0 1 0 h12 hgt h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
       let hBodyEx := ear_mem_body_step sD ob oo kb ko nb no pb po O K N P k prev cur b c rem
           (by simpa [hlocG 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h0)
           (by simpa [hlocG 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h1)

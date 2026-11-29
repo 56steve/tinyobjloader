@@ -159,7 +159,7 @@ structure PolyMemCtx (s : State) (n : Nat) where
   h28s : s.locals 28 = some (.int IntTy.u32 d)
   h60s : s.locals 60 = some (.int IntTy.u32 0)
   h61s : s.locals 61 = some (.int IntTy.u32 0)
-  h62s : s.locals 62 = some (.int IntTy.u32 0)
+  h62s : s.locals 62 = some (.int IntTy.u32 1)
   h63s : s.locals 63 = some (.int IntTy.u32 0)
   hN : s.mem nb = some N
   hP : s.mem pb = some P
@@ -217,7 +217,7 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
     .int IntTy.u32 prev, .int IntTy.u32 0, .int IntTy.u32 d,
     .int IntTy.u32 flags, .int IntTy.u32 mask,
     .int IntTy.u32 n, .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0,
-    .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0]
+    .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 1, .int IntTy.u32 0]
   have hf0 : run2dFullProg.getFunc fid_run2dTop = some run2dTopFunc := by
     simp [run2dFullProg, Prog.getFunc, fid_run2dTop]
   have hf : polyTopProg.getFunc fid_run2dTop = some run2dTopFunc := by
@@ -322,7 +322,7 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
   have hf28l : frame.locals 28 = some (.int IntTy.u32 d) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf60l : frame.locals 60 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf61l : frame.locals 61 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
-  have hf62l : frame.locals 62 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf62l : frame.locals 62 = some (.int IntTy.u32 1) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf63l : frame.locals 63 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   obtain ⟨sR, bR, hRbody, hfanPost, hearPost, hbR12⟩ :=
     run2d_refines frame n ⟨ob, oo, kb, ko, O, K, flags, mask, hf0l, hf1l, hf2l, hf12l, hf15l, hf31l, hf32l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hO)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hK)), hcnt, hbk, hkn, (by intro j hj; simpa [frame] using hb0 j hj), (by intro j hj; simpa [frame] using hb1 j hj), (by intro j hj; simpa [frame] using hb2 j hj), (by omega : 3 ≤ n), hn32, (by simp [frame, hne]), (by simpa [frame, u2, u1] using (by rw [hroD2, hroD1]; exact hro)), nb, no, pb, po, N, P, prev, d, cc, hf3l, hf4l, hf5l, hf13l, hf14l, hf26l, hf27l, hf28l, hf60l, hf61l, hf62l, hf63l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hN)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hP)), (by simpa [frame] using hcellA0), (by simpa [frame] using hcellB0), (by intro j hj; simpa [frame] using hnidx j hj), (by intro j hj; simpa [frame] using hpidx j hj), hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
