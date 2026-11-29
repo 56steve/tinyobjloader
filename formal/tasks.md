@@ -107,7 +107,10 @@ registered in the canonical `earMemLoopProg` with `getFunc` sanity theorems
 geometric decision is executable in the canonical program, and the geometry
 block is called on every loop iteration. The remaining fidelity gap is that
 the fold still assumes a clipping decision (`raw = wind = eps = blocked = 0`):
-the no-clip outcome is proved executable but is not yet composed into the fold.
+`ear_mem_iter_noclip` (`EarNoClipFold.lean`) proves that a full guard → geometry
+→ no-clip-decision → no-clip-body iteration is executable and advances `cur`
+to the stored next vertex while loading the following vertex; composing that
+result with a subsequent clip fold is the remaining step.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.

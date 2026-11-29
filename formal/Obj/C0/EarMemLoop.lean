@@ -84,7 +84,7 @@ theorem ear_mem_loop
     (hp2idx : ∀ j ≤ n, p2o + j * 8 + 12 ≤ P2.length)
     (hneOP2 : ob ≠ p2b) (hneKP2 : kb ≠ p2b) (hneNP2 : nb ≠ p2b) (hnePP2 : pb ≠ p2b)
     (hrawEq : raw = earRaw P2 p2o prev cur b)
-    (h65 : s.locals 65 = some (.f64 raw)) (h66 : s.locals 66 = some (.f64 wind))
+    (h66 : s.locals 66 = some (.f64 wind))
     (h67 : s.locals 67 = some (.f64 eps)) (h68 : s.locals 68 = some (.int IntTy.i32 blocked))
     (hblocked : blocked = 0 ∨ blocked = 1)
     (hdeg : deg = if fle (dabsM raw) eps then 1 else 0)
@@ -259,7 +259,6 @@ theorem ear_mem_loop
            (by rw [hloc.get 81 (by decide) (by decide), hlocD' 81 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocGeo 81 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocG 81 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h81)
            (by rw [hres.memOther p2b (Ne.symm hneOP2) (Ne.symm hneKP2) (Ne.symm hneNP2) (Ne.symm hnePP2), hmemD', hmemGeo]; simpa [hmD] using hP2)
            hrawEq
-          (by rw [hloc.get 65 (by decide) (by decide), hlocD' 65 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h65Geo)
           (by rw [hloc.get 66 (by decide) (by decide), hlocD' 66 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocGeo 66 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocG 66 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h66)
           (by rw [hloc.get 67 (by decide) (by decide), hlocD' 67 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocGeo 67 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocG 67 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h67)
           (by rw [hloc.get 68 (by decide) (by decide), hlocD' 68 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocGeo 68 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hlocG 68 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h68)

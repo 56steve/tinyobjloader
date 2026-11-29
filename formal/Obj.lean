@@ -77,6 +77,7 @@ import Obj.C0.EarGeom
 import Obj.C0.EarDecisionTail
 import Obj.C0.EarCompare
 import Obj.C0.EarGeometryBlock
+import Obj.C0.EarNoClipFold
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
 import Obj.C0.N3Prepare

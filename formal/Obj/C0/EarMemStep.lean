@@ -69,6 +69,7 @@ def earMemLoopFunc : Func where
      .bin 12 .sub (some IntTy.u32) 12 64,
      .jump 0].toArray,
     [.mov 21 22,
+     .mov 15 22,
      .index 30 2 21 4,
      .load 22 (.int IntTy.u32) 30,
      .const 64 (.int IntTy.u32 1),
@@ -83,6 +84,11 @@ def earMemLoopFunc : Func where
      .mov 65 88,
      .jump 1].toArray
   ]
+
+theorem earMemLoopFunc_block4 : earMemLoopFunc.block 4 =
+  [Instr.mov 21 22, Instr.mov 15 22, .index 30 2 21 4,
+   .load 22 (.int IntTy.u32) 30, .const 64 (Val.int IntTy.u32 1),
+   .bin 62 BinOp.add (some IntTy.u32) 62 64, .jump 0] := rfl
 
 theorem earMemLoopFunc_block5 : earMemLoopFunc.block 5 =
   [Instr.mov 82 0, Instr.mov 83 1, Instr.mov 84 2, Instr.mov 85 3,
@@ -507,27 +513,31 @@ theorem ear_mem_no_clip_step (s : State) (nb no : Nat) (N : Block)
     (hg32 : guard + 1 < 2 ^ 32) :
     ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 4) (.jump 0) sF ∧
       sF.locals 21 = some (.int IntTy.u32 next) ∧
+      sF.locals 15 = some (.int IntTy.u32 next) ∧
       sF.locals 22 = some (.int IntTy.u32 d) ∧
       sF.locals 62 = some (.int IntTy.u32 (guard + 1)) ∧
       sF.mem = s.mem ∧ sF.ro = s.ro ∧
-      (∀ r, r ≠ 21 → r ≠ 22 → r ≠ 30 → r ≠ 62 → r ≠ 64 → sF.locals r = s.locals r) := by
+      (∀ r, r ≠ 15 → r ≠ 21 → r ≠ 22 → r ≠ 30 → r ≠ 62 → r ≠ 64 → sF.locals r = s.locals r) := by
   have hnonext : no + next * 4 ≤ N.length := by
     obtain ⟨h1, _, _⟩ := hcell
     omega
   let u1 := { s with locals := s.locals.upd 21 (.int IntTy.u32 next) }
   have hmov : StepCall earMemLoopProg s (.mov 21 22) .normal u1 :=
     StepCall.lift (StepF.mov h22)
-  have hptr : Memory.ptrAddN u1.mem (.ptr nb no) (next * 4) =
+  let u1b := { u1 with locals := u1.locals.upd 15 (.int IntTy.u32 next) }
+  have hmov15 : StepCall earMemLoopProg u1 (.mov 15 22) .normal u1b := by
+    exact StepCall.lift (StepF.mov (by simpa [u1b, u1, Locals.upd] using h22))
+  have hptr : Memory.ptrAddN u1b.mem (.ptr nb no) (next * 4) =
       .ok (.ptr nb (no + next * 4)) := by
-    simpa [u1] using ptrAddN_eq (m := s.mem) (b := nb) (o := no) (R := N)
+    simpa [u1b, u1] using ptrAddN_eq (m := s.mem) (b := nb) (o := no) (R := N)
       (q := next * 4) hN hnonext
-  let u2 := { u1 with locals := u1.locals.upd 30 (.ptr nb (no + next * 4)) }
-  have hidx : StepCall earMemLoopProg u1 (.index 30 2 21 4) .normal u2 := by
+  let u2 := { u1b with locals := u1b.locals.upd 30 (.ptr nb (no + next * 4)) }
+  have hidx : StepCall earMemLoopProg u1b (.index 30 2 21 4) .normal u2 := by
     apply StepCall.lift
     apply StepF.index (pb := .ptr nb no) (t := IntTy.u32) (n := next)
       (p' := .ptr nb (no + next * 4))
-    · simpa [u2, u1, Locals.upd] using h2
-    · simp [u2, u1, Locals.upd]
+    · simpa [u2, u1b, u1, Locals.upd] using h2
+    · rfl
     · simpa [u2, Locals.upd] using hptr
   have hload : Memory.load u2.mem (.int IntTy.u32) (.ptr nb (no + next * 4)) =
       .ok (.int IntTy.u32 d) := by
@@ -535,8 +545,8 @@ theorem ear_mem_no_clip_step (s : State) (nb no : Nat) (N : Block)
       simpa [IntTy.u32, IntTy.bytes] using hcell
     have hrb : readBytes u2.mem nb (no + next * 4) IntTy.u32.bytes =
         .ok (encodeLE IntTy.u32.bytes d) := by
-      simpa [u2, u1] using readBytes_cell u1.mem nb (no + next * 4) IntTy.u32.bytes d N
-        (by simpa [u1] using hN) hcells
+      simpa [u2, u1b, u1] using readBytes_cell u2.mem nb (no + next * 4) IntTy.u32.bytes d N
+        (by simpa [u2, u1b, u1] using hN) hcells
     rw [Memory.load, hrb]
     simp [IntTy.u32, IntTy.bytes, decodeLE_encodeLE]
     obtain ⟨_, _, hv⟩ := hcell
@@ -545,8 +555,8 @@ theorem ear_mem_no_clip_step (s : State) (nb no : Nat) (N : Block)
   have hld22 : StepCall earMemLoopProg u2 (.load 22 (.int IntTy.u32) 30) .normal u3 := by
     apply StepCall.lift
     apply StepF.load (pv := .ptr nb (no + next * 4)) (v := .int IntTy.u32 d)
-    · simp [u3, u2, Locals.upd]
-    · simpa [u3, u2, Locals.upd] using hload
+    · rfl
+    · simpa [u3, Locals.upd] using hload
   let u4 := { u3 with locals := u3.locals.upd 64 (.int IntTy.u32 1) }
   have hc64 : StepCall earMemLoopProg u3 (.const 64 (.int IntTy.u32 1)) .normal u4 :=
     StepCall.lift StepF.const
@@ -555,22 +565,23 @@ theorem ear_mem_no_clip_step (s : State) (nb no : Nat) (N : Block)
     apply StepCall.lift
     apply StepF.bin (va := .int IntTy.u32 guard) (vb := .int IntTy.u32 1)
       (v := .int IntTy.u32 (guard + 1))
-    · simpa [u5, u4, u3, u2, u1, Locals.upd] using h62
+    · simpa [u5, u4, u3, u2, u1b, u1, Locals.upd] using h62
     · rfl
     · exact u32_add_eval guard 1 (guard + 1) rfl hg32
   have hj : StepCall earMemLoopProg u5 (.jump 0) (.jump 0) u5 :=
     StepCall.lift (StepF.jump (target := 0))
-  refine ⟨u5, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold earMemLoopFunc
-    exact RunsCall.step hmov (RunsCall.step hidx (RunsCall.step hld22
-      (RunsCall.step hc64 (RunsCall.step hadd (RunsCall.stop (rest := []) hj (by simp))))))
+  refine ⟨u5, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [earMemLoopFunc_block4]
+    exact RunsCall.step hmov (RunsCall.step hmov15 (RunsCall.step hidx
+      (RunsCall.step hld22 (RunsCall.step hc64 (RunsCall.step hadd
+        (RunsCall.stop (rest := []) hj (by simp)))))))
   · rfl
   · rfl
-  · simp [u5, u4, u3, u2, u1, Locals.upd]
+  · rfl
+  · simp [u5, u4, u3, u2, u1b, u1, Locals.upd]
   · rfl
   · rfl
-  · intro r h21' h22' h30 h62' h64
-    simp [u5, u4, u3, u2, u1, Locals.upd, h21', h22', h30, h62', h64]
-
+  · intro r h15 h21' h22' h30 h62' h64
+    simp [u5, u4, u3, u2, u1b, u1, Locals.upd, h15, h21', h22', h30, h62', h64]
 
 end Obj.C0
