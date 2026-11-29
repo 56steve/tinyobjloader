@@ -183,7 +183,8 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
       sF.mem c.kb = some (kFold c.K c.ko (n - 2)) ∧
       Memory.load sF.mem (.int IntTy.u32) (.ptr c.kb c.ko) =
         .ok (.int IntTy.u32 (n - 1)) ∧
-      sF.mem c.ob ≠ none := by
+      sF.mem c.ob ≠ none ∧
+      (kFold c.K c.ko (n - 2)).length = c.K.length := by
   rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
   obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1, hlocD1⟩ := poly_dispatch_ge3 s n h30 (by omega)
   obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2, hlocD2⟩ :=
@@ -327,7 +328,7 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
   have hf61l : frame.locals 61 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf62l : frame.locals 62 = some (.int IntTy.u32 1) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf63l : frame.locals 63 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
-  obtain ⟨sR, bR, hRbody, hfanPost, hfanKLoad, hearPost, hbR12, harith, hRro, hkcellR, hlenR⟩ :=
+  obtain ⟨sR, bR, hRbody, hfanPost, hfanKLoad, hearPost, hbR12, harith, hRro, hkcellR, hlenR, hklenR⟩ :=
     run2d_refines frame n ⟨ob, oo, kb, ko, O, K, flags, mask, hf0l, hf1l, hf2l, hf12l, hf15l, hf31l, hf32l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hO)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hK)), hcnt, hbk, hkn, (by intro j hj; simpa [frame] using hb0 j hj), (by intro j hj; simpa [frame] using hb1 j hj), (by intro j hj; simpa [frame] using hb2 j hj), (by omega : 3 ≤ n), hn32, (by simp [frame, hne]), (by simpa [frame, u2, u1] using (by rw [hroD2, hroD1]; exact hro)), nb, no, pb, po, N, P, prev, d, cc, hf3l, hf4l, hf5l, hf13l, hf14l, hf26l, hf27l, hf28l, hf60l, hf61l, hf62l, hf63l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hN)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hP)), (by simpa [frame] using hcellA0), (by simpa [frame] using hcellB0), (by intro j hj; simpa [frame] using hnidx j hj), (by intro j hj; simpa [frame] using hpidx j hj), hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
   have hRbody' : BlockRunsCall polyTopProg frame run2dTopFunc 0 (.ret none) sR := by
     exact blockRunsCall_weaken_append (p := run2dFullProg ++ #[polyDispatchFunc])
@@ -343,7 +344,7 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
   have hbody6 : BlockRunsCall polyTopProg u2 polyTopFunc 6 (.ret none)
       { u2 with mem := sR.mem } := by
     exact BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp)))
-  refine ⟨{ u2 with mem := sR.mem }, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨{ u2 with mem := sR.mem }, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact BlockRunsCall.jump hD1' (BlockRunsCall.jump hD2'
       (BlockRunsCall.jump hD3 hbody6))
   · simp [u2, u1, hroD2, hroD1]
@@ -373,6 +374,7 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
       intro hn
       rw [hn] at hh
       cases hh
+  · exact hklenR
 
 theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
     ∃ b sF, BlockRunsCall polyTopProg s polyTopFunc 0 (.ret none) sF ∧
@@ -381,12 +383,13 @@ theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
       (5 ≤ n → sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
       (5 ≤ n → Memory.load sF.mem (.int IntTy.u32) (.ptr c.kb c.ko) =
         .ok (.int IntTy.u32 (n - 1))) ∧
-      (5 ≤ n → sF.mem c.ob ≠ none) := by
+      (5 ≤ n → sF.mem c.ob ≠ none) ∧
+      (5 ≤ n → (kFold c.K c.ko (n - 2)).length = c.K.length) := by
   rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
 
   by_cases hlt : n < 3
   · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_lt3 s n h30 hlt
-    refine ⟨0, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_⟩
+    refine ⟨0, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_, ?_⟩
     · intro _; rfl
     · intro h3; omega
     · intro h4; omega
@@ -395,10 +398,11 @@ theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
     · intro h; omega
     · intro h; omega
     · intro h; omega
+    · intro h; omega
   · have hge3 : 3 ≤ n := by omega
     by_cases h4 : n = 4
     · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_4 s n h30 h4
-      refine ⟨4, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_⟩
+      refine ⟨4, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_, ?_⟩
       · intro h; omega
       · intro h; omega
       · intro _; rfl
@@ -407,9 +411,10 @@ theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
       · intro h; omega
       · intro h; omega
       · intro h; omega
+      · intro h; omega
     · by_cases h3 : n = 3
       · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_3 s n h30 h3
-        refine ⟨3, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_⟩
+        refine ⟨3, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_, ?_⟩
         · intro h; omega
         · intro _; rfl
         · intro h; omega
@@ -418,9 +423,10 @@ theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
         · intro h; omega
         · intro h; omega
         · intro h; omega
+        · intro h; omega
       · have hge5 : 5 ≤ n := by omega
-        obtain ⟨sF, hrun, hro, hkF, hkcell, hout⟩ := poly_top_ge5 s n ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩ hge5
-        refine ⟨5, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_⟩
+        obtain ⟨sF, hrun, hro, hkF, hkcell, hout, hklen⟩ := poly_top_ge5 s n ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩ hge5
+        refine ⟨5, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_, ?_⟩
         · intro h; omega
         · intro h; omega
         · intro h; omega
@@ -429,5 +435,6 @@ theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
         · intro _; simpa using hkF
         · intro _; simpa using hkcell
         · intro _; simpa using hout
+        · intro _; simpa using hklen
 
 end Obj.C0
