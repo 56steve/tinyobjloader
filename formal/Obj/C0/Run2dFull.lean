@@ -127,6 +127,8 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       (b = 1 → sF.mem c.ob = some (fanFold c.O c.oo (n - 2)) ∧
                (fanFold c.O c.oo (n - 2)).length = c.O.length ∧
                sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
+      (b = 1 → Memory.load sF.mem (.int IntTy.u32) (.ptr c.kb c.ko) =
+        .ok (.int IntTy.u32 (n - 1))) ∧
       (b = 2 → sF.mem c.ob = some (earOFinal
           (earOFoldFrom c.O c.oo 1 c.prev 0 c.d (n - 3)) c.oo (n - 2) 0 c.d c.cc) ∧
         sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
@@ -312,7 +314,8 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       simpa [ear_triangle_count n (by omega)] using hKfE
     have hKFfinal : sEframe.mem kb = some (kFold K ko (n - 2)) := by
       simpa [earKSplice_eq_kFold K ko n (n - 2) (by omega) hkn] using hKfE' 
-    refine ⟨{ w2 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_, ?_, ?_, ?_⟩
+    refine ⟨{ w2 with mem := sEframe.mem }, 2, hrun, ?_, ?_, ?_, Or.inr rfl, ?_, ?_, ?_, ?_⟩
+    · intro hb; omega
     · intro hb; omega
     · intro hb
       have hObFinal : { w2 with mem := sEframe.mem }.mem ob =
@@ -406,12 +409,17 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       unfold run2dTopFunc
       exact BlockRunsCall.jump hdis
         (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
-    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, Or.inl rfl, ?_, ?_, ?_, ?_⟩
+    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, ?_, Or.inl rfl, ?_, ?_, ?_, ?_⟩
     · intro hb
       have hlen := fanFold_length O oo (n - 2) (by
         intro j hj
         exact ⟨hb0 j (by omega), hb1 j (by omega), hb2 j (by omega)⟩)
       exact ⟨by simpa using hOF, by simpa using hlen, by simpa using hKF⟩
+    · intro hb
+      have h : (n - 2) + 1 = n - 1 := by omega
+      change Memory.load sFframe.mem (.int IntTy.u32) (.ptr kb ko) =
+        .ok (.int IntTy.u32 (n - 1))
+      simpa [h] using kFold_load sFframe.mem kb ko (n - 2) K hKF hbk hcnt (by omega)
     · intro hb; omega
     · intro hb; omega
     · simp [u3, u2, u1, Locals.upd]
