@@ -1,0 +1,88 @@
+# Remaining formal verification tasks
+
+This file tracks open gaps found by the audit of the Lean C0 formalization.
+It is **not** a claim that the current proofs are unsound: every instruction in
+the canonical programs is covered by a `StepCall` / `RunsCall` /
+`BlockRunsCall` proof, and all checks are green. The items below are fidelity
+and integration gaps relative to the C implementation.
+
+## Completed before this file was created
+
+- `ear_mem_loop` fold and substitution into `run2d_refines`.
+- Advanced-`k` postcondition (`kFold K ko (n - 2)`) at `run2d_refines` and
+  `poly_top_refines`.
+- Exact emitted-triangle output block for the ear branch (`earOFinal` /
+  `earOFoldFrom`) at `run2d_refines`.
+- `sF.ro = s.ro` at `run2d_refines`.
+- `PolyMemCtx` / `Run2dCtx` bundling; `getFunc` sanity theorems for all
+  program ids on the verified path.
+- `polyTopFunc` block 6 runs `run2dTopFunc` (the former n>=5 stub is gone).
+
+## Open gaps
+
+### GAP 3 — n3/n4 wired branches drop their postconditions
+Severity: moderate.
+
+- `formal/Obj/C0/N3Callable.lean:38` — `n3_full_call` reduces the precise
+  `ob`/`kb`/`rb` facts of `n3_full_refines` to `!= none`.
+- `formal/Obj/C0/N4Callable.lean:52` — `n4_full_call` does the same.
+- `formal/Obj/C0/PolyN3Wire.lean:118` — `poly_n3wire_branch` concludes only
+  `exists sF, BlockRunsCall ... sF`, discarding the `!= none` facts it proves
+  at line 120.
+- `formal/Obj/C0/PolyN4Wire.lean:116` — `poly_n4wire_branch` likewise (facts
+  at line 128).
+
+C emits one triangle plus status for n==3 and two triangles plus status for
+n==4; none of that reaches the wired boundary. Suggested fix: carry the exact
+`ob`/`kb`/`rb` facts through the callable summaries and the wired branch
+theorems.
+
+### GAP 4 — the executed ear loop omits C's clip decision and guard logic
+Severity: significant fidelity gap, but not an uncovered branch of the C0
+program (those branches simply do not exist in it).
+
+- `formal/Obj/C0/EarMemStep.lean:27` — `earMemLoopFunc` only calls
+  `fid_memIter`, decrements `remaining`, and jumps. The called
+  `earOneIterFunc` -> `earClipStepFunc` unconditionally emits and relinks.
+- `tobj_tess.c:204-300` additionally performs ring/reflex initialization,
+  `orient2d`/`point_in_tri` clip decisions, guard escalation, relaxation, and
+  a forced-clip backstop.
+- Proved but not wired into the canonical program: `EarRing`,
+  `EarFlatDecision`, `EarGuardFlat`, `EarGuardCounter`, `EarLoopGuard`,
+  `EarGuard`, `EarDecision`, `Run2dDispatch`.
+
+Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
+prove each new block, then re-run the fold with the wider body.
+
+### GAP 5 — polyTopFunc n3/n4 branches are stubs
+Severity: moderate; same class as the n>=5 stub that was already fixed.
+
+- `formal/Obj/C0/PolyTop.lean` blocks 3 and 5 are `[.ret none]`, so
+  `poly_top_refines` claims `sF.mem = s.mem` and `b = 3` / `b = 4` while C
+  emits triangles and status.
+- The real calls live in separate programs: `polyTopN3WireFunc`
+  (`formal/Obj/C0/PolyN3Wire.lean`) and `polyTopN4WireFunc`
+  (`formal/Obj/C0/PolyN4Wire.lean`), not connected to `polyTopProg`.
+
+Suggested fix: make blocks 3/5 call the n3/n4 callables (as block 6 now calls
+`run2dTopFunc`), extend `polyTopProg` with those functions, update the fids and
+the `poly_top_3` / `poly_top_4` proofs, and expose the output/status
+postconditions at `poly_top_refines`.
+
+### GAP 6 — projection components are not composed
+Severity: integration gap.
+
+- `span_call_summary`, `drop_call_summary` (`BBoxFallback2.lean`) and
+  `fb_loop_refines` (`FallbackLoop.lean`) are proved in separate programs.
+  `bboxProg` (with `bboxLoop`) and `bboxProg2`/`bboxProg3` (with drop and
+  fallback) have no single containing program and no composition theorem.
+
+Suggested fix: define one projection program containing all three stages and
+prove a single `project_refines` that composes them.
+
+## Cosmetic (not tracked as gaps)
+
+- Several component lemmas are unused outside their own files; this is expected
+  for a library of refinements.
+- The `fid_*_correct` sanity theorems are intentionally unused by proofs: they
+  exist to lock program indices against future refactors.

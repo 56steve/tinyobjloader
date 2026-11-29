@@ -6,6 +6,8 @@ became OOM-prone when generated `Stmt.seq` trees were unfolded by `simp`.
 
 ## What is proved
 
+Open fidelity/integration gaps are tracked in [`tasks.md`](tasks.md).
+
 | Module | Contents |
 |---|---|
 | `Obj/Spec.lean` | byte scanners, saturating integer scan, OBJ index resolution, CR/LF handling |
