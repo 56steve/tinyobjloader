@@ -259,6 +259,18 @@ theorem ear_mem_dispatch_step (s : State) (forced : Nat)
     exact RunsCall.stop (rest := []) hbr (by simp)
 
 
+theorem ear_mem_dispatch_step_or (s : State) (forced : Nat)
+    (h38 : s.locals 38 = some (.int IntTy.u32 forced))
+    (hbit : forced = 0 ∨ forced = 1) :
+    (∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 3) sD ∧ sD = s) ∨
+    (∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 4) sD ∧ sD = s) := by
+  rcases hbit with h0 | h1
+  · right
+    simpa [h0] using ear_mem_dispatch_step s forced h38 (Or.inl h0)
+  · left
+    simpa [h1] using ear_mem_dispatch_step s forced h38 (Or.inr h1)
+
+
 
 /-! Callable `orient2d` in the canonical ear program, ready for a future
 geometric decision block. -/
