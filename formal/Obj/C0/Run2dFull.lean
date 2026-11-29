@@ -111,7 +111,9 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
       (b = 1 → sF.mem c.ob = some (fanFold c.O c.oo (n - 2)) ∧
                sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
-      (b = 2 → sF.mem c.ob ≠ none ∧ sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
+      (b = 2 → sF.mem c.ob = some (earOFinal
+          (earOFoldFrom c.O c.oo 1 c.prev 0 c.d (n - 3)) c.oo (n - 2) 0 c.d c.cc) ∧
+        sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
       (b = 1 ∨ b = 2) ∧
       (b = 2 → (n - 3) + 1 = n - 2) := by
   rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h0, h1, h2, h12, h15, h31, h32, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn3, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3, h4, h5, h13, h14, h26, h27, h28, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
@@ -252,7 +254,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         rw [hE]
       · have hj1 : (j - 1) + 1 = j := by omega
         rw [← hj1, hkn (j - 1) (by omega)]
-    obtain ⟨sEframe, hEarFrame, OF, NF, PF, hOfE, hKfE, hNfE, hPfE⟩ :=
+    obtain ⟨sEframe, hEarFrame, hOfE, hKfE, NF, PF, hNfE, hPfE⟩ :=
       ear_mem_loop (n - 3) n frame ob oo kb ko nb no pb po O K N P
         1 prev 0 d cc n (by omega)
         hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22
@@ -287,7 +289,12 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       simpa [earKSplice_eq_kFold K ko n (n - 2) (by omega) hkn] using hKfE' 
     refine ⟨{ w2 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_⟩
     · intro hb; omega
-    · intro hb; exact ⟨by simpa [hOfE], hKFfinal⟩
+    · intro hb
+      have hObFinal : { w2 with mem := sEframe.mem }.mem ob =
+          some (earOFinal (earOFoldFrom O oo 1 prev 0 d (n - 3)) oo (n - 2) 0 d cc) := by
+        have hidx : 1 + (n - 3) = n - 2 := by omega
+        simpa [hidx] using hOfE
+      exact ⟨hObFinal, hKFfinal⟩
     · intro hb; exact ear_triangle_count n (by omega)
   · -- dispatch to label 1
     let u1 := { s with locals := s.locals.upd 40 (.int IntTy.u32 v) }

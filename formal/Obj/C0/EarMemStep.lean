@@ -46,11 +46,16 @@ def earMemLoopFunc : Func where
 
 def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc]
 
+def earOFoldStep (O : Block) (oo k prev cur next : Nat) : Block :=
+  let O1 := splice O (oo + emitI k * 4) (encodeLE 4 prev)
+  let O2 := splice O1 (oo + emitI1 k * 4) (encodeLE 4 cur)
+  splice O2 (oo + emitI2 k * 4) (encodeLE 4 next)
+
 structure EarIterResult (s sf : State) (ob oo kb ko nb no pb po : Nat)
-    (O K N P : Block) (rem k cur b c : Nat) : Prop where
+    (O K N P : Block) (rem k prev cur b c : Nat) : Prop where
   remLocal : sf.locals 12 = some (.int IntTy.u32 (rem - 1))
   progress : (rem - 1) < rem
-  blocks : ∃ OF NF PF, sf.mem ob = some OF ∧
+  blocks : ∃ NF PF, sf.mem ob = some (earOFoldStep O oo k prev cur b) ∧
     sf.mem kb = some (splice K ko (encodeLE 4 (emitKN k))) ∧
     sf.mem nb = some NF ∧ sf.mem pb = some PF ∧
     ((sf.mem ob).getD ([] : Block)).length = O.length ∧
@@ -93,7 +98,7 @@ theorem ear_mem_body_step
     (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
     (hro : s.ro = false) :
     ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 0) sF ∧
-      EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k cur next d := by
+      EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k prev cur next d := by
   -- call earOneIterFunc through a frame
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
     .int IntTy.u32 rem, .int IntTy.u32 0, .int IntTy.u32 0,
@@ -151,7 +156,7 @@ theorem ear_mem_body_step
   · exact RunsCall.step hcall (RunsCall.step hc32
       (RunsCall.step hsub (RunsCall.stop (rest := []) hj0 (by simp))))
   · refine ⟨rfl, Nat.sub_lt (by omega) (by decide), ?_, ?_, ?_⟩
-    · exact ⟨_, _, _, by simpa [u3, u2, u1] using hOf,
+    · exact ⟨_, _, by simpa [earOFoldStep, u3, u2, u1] using hOf,
         by simpa [u3, u2, u1] using hKf,
         by simpa [u3, u2, u1] using hNf,
         by simpa [u3, u2, u1] using hPf,
