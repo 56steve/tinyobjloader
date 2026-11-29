@@ -1,4 +1,4 @@
-import Obj.C0.EarLoopCore
+import Obj.C0.Weaken
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -14,7 +14,7 @@ open Obj.C0.Gen
 `flags & (FORCE_FAN | ASSUME_CONVEX)` is nonzero, and the general ear-clipping
 path otherwise. This module refines the flag test and branch; the fan branch is
 discharged by `fan_loop_refines` and the general branch by the composed ear
-loop (`EarLoopCore` plus the per-step refinements).
+loop (the memory-bearing ear loop plus the per-step refinements).
 -/
 
 def run2dDispatchFunc : Func where
