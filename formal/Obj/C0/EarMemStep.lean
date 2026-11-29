@@ -1,4 +1,5 @@
 import Obj.C0.Orient2d
+import Obj.C0.EarFlatDecision
 import Obj.C0.SpliceLen
 import Obj.C0.EarOneIter
 import Obj.C0.EarFinish
@@ -61,8 +62,13 @@ def earMemLoopFunc : Func where
      .jump 0].toArray
   ]
 
-def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc, orient2dFunc]
+def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]
 def fid_earOrient2d : Nat := earOneIterProg.size + 1
+def fid_earFlatDecisionCanon : Nat := earOneIterProg.size + 2
+
+theorem fid_earFlatDecisionCanon_correct :
+    earMemLoopProg.getFunc fid_earFlatDecisionCanon = some earFlatDecisionFunc := by
+  simp [earMemLoopProg, fid_earFlatDecisionCanon, Prog.getFunc]
 
 theorem fid_earOrient2d_correct :
     earMemLoopProg.getFunc fid_earOrient2d = some orient2dFunc := by
@@ -131,7 +137,7 @@ theorem ear_mem_body_step
   have hf0 : earOneIterProg.getFunc fid_memIter = some earOneIterFunc := by
     simp [earOneIterProg, earClipStepProg, Prog.getFunc, fid_memIter]
   have hf : earMemLoopProg.getFunc fid_memIter = some earOneIterFunc := by
-    exact getFunc_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc]) hf0
+    exact getFunc_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hf0
   have hargs : readArgs s.locals #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22] = some vs := by
     simp [vs, readArgs, h0, h1, h2, h3, h12, h13, h14, h20, h21, h22]
   let frame : State := ⟨frameLocals earOneIterFunc.params vs, s.mem, s.ro⟩
@@ -153,8 +159,8 @@ theorem ear_mem_body_step
       (by simpa [frame] using hload) hb0 hb1 hb2 hbk hnidx hpidx
       hrem hrem32 hneOK hneON hneOP hneKN hneKP hneNP (by simp [frame, hro])
   have hBody' : BlockRunsCall earMemLoopProg frame earOneIterFunc 0 (.ret none) sB := by
-    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc]) frame earOneIterFunc 0 (.ret none) sB
-    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc]) hBody
+    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) frame earOneIterFunc 0 (.ret none) sB
+    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hBody
   have hcall : StepCall earMemLoopProg s
       (.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal
       { s with mem := sB.mem } := by
@@ -282,10 +288,10 @@ theorem ear_orient2d_call
   obtain ⟨sB, hBody, hmemB⟩ := orient2d_refines frame a0 a1 b0 b1 c0 c1 hf0 hf1 hf2 hf3 hf4 hf5
   have hBody'' : BlockRunsCall earMemLoopProg frame orient2dFunc 0
       (.ret (some (.f64 (orient2d a0 a1 b0 b1 c0 c1)))) sB := by
-    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc]) frame orient2dFunc 0
+    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) frame orient2dFunc 0
       (.ret (some (.f64 (orient2d a0 a1 b0 b1 c0 c1)))) sB
     exact blockRunsCall_weaken_append (p := prog)
-      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc]) hBody
+      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hBody
   have hstep : StepCall earMemLoopProg s
       (.call (some 12) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal
       { s with locals := s.locals.upd 12 (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem } := by
@@ -296,5 +302,7 @@ theorem ear_orient2d_call
     hstep, ?_, ?_⟩
   · simp [Locals.upd]
   · simpa [frame] using hmemB
+
+
 
 end Obj.C0
