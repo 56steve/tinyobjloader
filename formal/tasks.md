@@ -142,10 +142,12 @@ calls. Closing this gap requires a unified program with *renumbered* fids for
 every branch function, plus updating all call sites and proofs that mention
 those fids. That is a much larger refactor than the n>=5 fix.
 
-Suggested fix: make blocks 3/5 call the n3/n4 callables (as block 6 now calls
-`run2dTopFunc`), extend `polyTopProg` with those functions, update the fids and
-the `poly_top_3` / `poly_top_4` proofs, and expose the output/status
-postconditions at `poly_top_refines`.
+Progress: `PolyUnified.lean` defines a `unifiedProg` that holds the n4 chain,
+a renumbered n3 chain (`n3FullFuncU`), and the run2d/dispatch layer, together
+with `getFunc_append_shift` / `getFunc_append_left` helpers and sanity theorems
+for all four unified fids. Wiring polyTop blocks 3/5 to those fids still needs
+the n3/n4 call-summary proofs re-established in `unifiedProg` (their current
+proofs are tied to the unshifted subprogram layouts).
 
 ### GAP 6 — projection components are not composed
 Severity: integration gap.
