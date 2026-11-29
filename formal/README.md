@@ -72,6 +72,7 @@ Open fidelity/integration gaps are tracked in [`tasks.md`](tasks.md).
 | `Obj/C0/DiagTie.lean` | n==4 diagonal-length tiebreak (`s02`/`s13`) computation |
 | `Obj/C0/Weaken.lean` | program-extension weakening for `StepCall`/`RunsCall`/`BlockRunsCall` |
 | `Obj/C0/SpliceLen.lean` | nested-splice length and locals-preservation helpers for the ear loop |
+| `Obj/C0/EarGuardCounterCanonical.lean` | guard/relax counter chain proved directly in the canonical ear-loop program (GAP 4 slice) |
 | `Obj/C0/FallbackLoop.lean` | full fallback `p2d` fill loop over `k = 0..n-1` |
 | `Obj/Tests.lean` | kernel-checked parser, record, face, polygon, and `Runs` examples |
 | `ObjDiff.lean` | differential dump driver against `tests/obj_dump.c` |
