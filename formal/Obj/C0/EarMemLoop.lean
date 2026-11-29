@@ -235,4 +235,11 @@ theorem ear_mem_loop
           rw [show sF.mem kb = some (earKSplice KF ko (emitKN k) (m + 1)) from hKF']
           simp [KF, earKSplice_succ]), (by simpa [sF] using hloc63'), NF', PF', hNF', hPF'⟩
 
+theorem ear_branch_final_k_cell (K : Block) (ko n : Nat) (hn2 : 2 ≤ n)
+    (hbk : ko + 4 ≤ K.length)
+    (hcnt : List.take 4 (List.drop ko K) = encodeLE 4 1) :
+    List.take 4 (List.drop ko (kFold K ko (n - 2))) = encodeLE 4 (n - 1) := by
+  have h : (n - 2) + 1 = n - 1 := by omega
+  simpa [h] using kFold_take K ko (n - 2) hbk hcnt
+
 end Obj.C0

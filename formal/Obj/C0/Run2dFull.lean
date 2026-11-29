@@ -130,7 +130,9 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
           (earOFoldFrom c.O c.oo 1 c.prev 0 c.d (n - 3)) c.oo (n - 2) 0 c.d c.cc) ∧
         sF.mem c.kb = some (kFold c.K c.ko (n - 2))) ∧
       (b = 1 ∨ b = 2) ∧
-      (b = 2 → (n - 3) + 1 = n - 2) ∧ sF.ro = s.ro := by
+      (b = 2 → (n - 3) + 1 = n - 2) ∧ sF.ro = s.ro ∧
+      (b = 2 → Memory.load sF.mem (.int IntTy.u32) (.ptr c.kb c.ko) =
+        .ok (.int IntTy.u32 (n - 1))) := by
   rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h0, h1, h2, h12, h15, h31, h32, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn3, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3, h4, h5, h13, h14, h26, h27, h28, h60, h61, h62, h63, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
 
   let v := Nat.land flags mask
@@ -307,7 +309,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       simpa [ear_triangle_count n (by omega)] using hKfE
     have hKFfinal : sEframe.mem kb = some (kFold K ko (n - 2)) := by
       simpa [earKSplice_eq_kFold K ko n (n - 2) (by omega) hkn] using hKfE' 
-    refine ⟨{ w2 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_, ?_⟩
+    refine ⟨{ w2 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_, ?_, ?_⟩
     · intro hb; omega
     · intro hb
       have hObFinal : { w2 with mem := sEframe.mem }.mem ob =
@@ -319,6 +321,15 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       have hc := run2d_ear_branch_triangles n (by omega)
       simpa [Ear.clipCount_eq (fun _ => true)] using hc
     · simp [w2, w1, v3, v2, v1, u3, u2, u1, Locals.upd]
+    · intro hb
+      have hload : Memory.load { w2 with mem := sEframe.mem }.mem (.int IntTy.u32)
+          (.ptr kb ko) = .ok (.int IntTy.u32 (n - 1)) := by
+        change Memory.load sEframe.mem (.int IntTy.u32) (.ptr kb ko) =
+          .ok (.int IntTy.u32 (n - 1))
+        have h : (n - 2) + 1 = n - 1 := by omega
+        simpa [h] using kFold_load sEframe.mem kb ko (n - 2) K
+          hKFfinal hbk hcnt (by omega)
+      exact hload
   · -- dispatch to label 1
     let u1 := { s with locals := s.locals.upd 40 (.int IntTy.u32 v) }
     have hband : StepCall run2dFullProg s (.bin 40 .band (some IntTy.u32) 31 32) .normal u1 := by
@@ -381,11 +392,12 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       unfold run2dTopFunc
       exact BlockRunsCall.jump hdis
         (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
-    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, Or.inl rfl, ?_, ?_⟩
+    refine ⟨{ u3 with mem := sFframe.mem }, 1, hrun, ?_, ?_, Or.inl rfl, ?_, ?_, ?_⟩
     · intro hb
       exact ⟨by simpa using hOF, by simpa using hKF⟩
     · intro hb; omega
     · intro hb; omega
     · simp [u3, u2, u1, Locals.upd]
+    · intro hb; omega
 
 end Obj.C0
