@@ -74,9 +74,10 @@ def earMemLoopFunc : Func where
      .jump 0].toArray
   ]
 
-def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]
+def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]
 def fid_earOrient2d : Nat := earOneIterProg.size + 1
 def fid_earFlatDecisionCanon : Nat := earOneIterProg.size + 2
+def fid_p2dPointCanon : Nat := earOneIterProg.size + 3
 
 theorem fid_earFlatDecisionCanon_correct :
     earMemLoopProg.getFunc fid_earFlatDecisionCanon = some earFlatDecisionFunc := by
@@ -85,6 +86,65 @@ theorem fid_earFlatDecisionCanon_correct :
 theorem fid_earOrient2d_correct :
     earMemLoopProg.getFunc fid_earOrient2d = some orient2dFunc := by
   simp [earMemLoopProg, fid_earOrient2d, Prog.getFunc]
+
+theorem fid_p2dPointCanon_correct :
+    earMemLoopProg.getFunc fid_p2dPointCanon = some p2dPointFunc := by
+  simp [earMemLoopProg, fid_p2dPointCanon, Prog.getFunc]
+
+theorem ear_p2d_point_call (s : State) (p2b p2o i : Nat) (P2 : Block)
+    (h0 : s.locals 0 = some (.ptr p2b p2o))
+    (h1 : s.locals 1 = some (.int IntTy.u32 i))
+    (hP2 : s.mem p2b = some P2)
+    (hbound : p2o + i * 8 + 12 ≤ P2.length) (hro : s.ro = false) :
+    ∃ sF, BlockRunsCall earMemLoopProg s p2dPointFunc 0 (.ret none) sF ∧
+      sF.locals 2 = some (.f64 (pf64d P2 p2o (i * 8))) ∧
+      sF.locals 3 = some (.f64 (pf64d P2 p2o (i * 8 + 4))) ∧
+      sF.mem = s.mem ∧ sF.ro = s.ro := by
+  let p : Val := .ptr p2b (p2o + i * 8)
+  let s1 : State := { s with locals := s.locals.upd 4 p }
+  have hidx : StepCall earMemLoopProg s (.index 4 0 1 8) .normal s1 := by
+    apply StepCall.lift
+    apply StepF.index (pb := .ptr p2b p2o) (t := IntTy.u32) (n := i) (p' := p)
+    · simpa [s1] using h0
+    · simpa [s1] using h1
+    · simp [p, Memory.ptrAddN, hP2]
+      omega
+  let s2 : State := { s1 with locals := s1.locals.upd 2 (.f64 (pf64d P2 p2o (i * 8))) }
+  have hld2 : StepCall earMemLoopProg s1 (.load 2 (.f64) 4) .normal s2 := by
+    apply StepCall.lift
+    apply StepF.load (pv := p) (v := .f64 (pf64d P2 p2o (i * 8)))
+    · simp [s2, s1, Locals.upd]
+    · have hb : p2o + i * 8 + 8 ≤ P2.length := by omega
+      have hb' : p2o + (i * 8 + 8) ≤ P2.length := by omega
+      simp [p, Memory.load, readBytes, pf64d, hP2, hb, hb', s1]
+  let s3 : State := { s2 with locals := s2.locals.upd 5 (.ptr p2b (p2o + i * 8 + 4)) }
+  have hfld : StepCall earMemLoopProg s2 (.field 5 4 4) .normal s3 := by
+    apply StepCall.lift
+    apply StepF.field (pv := p) (p' := .ptr p2b (p2o + i * 8 + 4))
+    · rfl
+    · simp [p, s2, s1, Memory.ptrAddN, hP2]
+      omega
+  let s4 : State := { s3 with locals := s3.locals.upd 3 (.f64 (pf64d P2 p2o (i * 8 + 4))) }
+  have hld3 : StepCall earMemLoopProg s3 (.load 3 (.f64) 5) .normal s4 := by
+    apply StepCall.lift
+    apply StepF.load (pv := .ptr p2b (p2o + i * 8 + 4)) (v := .f64 (pf64d P2 p2o (i * 8 + 4)))
+    · simp [s4, s3, Locals.upd]
+    · have hb : p2o + i * 8 + 4 + 8 ≤ P2.length := by omega
+      have hb' : p2o + (i * 8 + 4) + 8 ≤ P2.length := by omega
+      have hb'' : p2o + (i * 8 + 4) = p2o + i * 8 + 4 := by omega
+      simp [Memory.load, readBytes, pf64d, hP2, hb, hb', hb'', s3, s2, s1]
+  have hret : StepCall earMemLoopProg s4 (.ret none) (.ret none) s4 :=
+    StepCall.lift StepF.retNone
+  refine ⟨s4, ?_, ?_, ?_, ?_, ?_⟩
+  · exact BlockRunsCall.ret (by
+      unfold p2dPointFunc
+      exact RunsCall.step hidx (RunsCall.step hld2
+        (RunsCall.step hfld (RunsCall.step hld3
+          (RunsCall.stop (rest := []) hret (by simp))))))
+  · rfl
+  · rfl
+  · rfl
+  · rfl
 
 def earOFoldStep (O : Block) (oo k prev cur next : Nat) : Block :=
   let O1 := splice O (oo + emitI k * 4) (encodeLE 4 prev)
@@ -146,7 +206,7 @@ theorem ear_mem_body_step
   have hf0 : earOneIterProg.getFunc fid_memIter = some earOneIterFunc := by
     simp [earOneIterProg, earClipStepProg, Prog.getFunc, fid_memIter]
   have hf : earMemLoopProg.getFunc fid_memIter = some earOneIterFunc := by
-    exact getFunc_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hf0
+    exact getFunc_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) hf0
   have hargs : readArgs s.locals #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22] = some vs := by
     simp [vs, readArgs, h0, h1, h2, h3, h12, h13, h14, h20, h21, h22]
   let frame : State := ⟨frameLocals earOneIterFunc.params vs, s.mem, s.ro⟩
@@ -168,8 +228,8 @@ theorem ear_mem_body_step
       (by simpa [frame] using hload) hb0 hb1 hb2 hbk hnidx hpidx
       hrem hrem32 hneOK hneON hneOP hneKN hneKP hneNP (by simp [frame, hro])
   have hBody' : BlockRunsCall earMemLoopProg frame earOneIterFunc 0 (.ret none) sB := by
-    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) frame earOneIterFunc 0 (.ret none) sB
-    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hBody
+    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) frame earOneIterFunc 0 (.ret none) sB
+    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) hBody
   have hcall : StepCall earMemLoopProg s
       (.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal
       { s with mem := sB.mem } := by
@@ -257,10 +317,10 @@ theorem ear_mem_decision_step (s : State)
   have hDabs0 : StepCall prog u4 (.call (some 70) 9 #[65]) .normal u5 := by
     simpa [u5] using tobj_dabs_call_summary u4 70 65 0 (by simpa [u4] using h65) (by simpa [u4] using hro)
   have hDabs : StepCall earMemLoopProg u4 (.call (some 70) 9 #[65]) .normal u5 := by
-    change StepCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc])
+    change StepCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc])
       u4 (.call (some 70) 9 #[65]) .normal u5
     exact stepCall_weaken_append (p := prog)
-      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hDabs0
+      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) hDabs0
   let u6 := { u5 with locals := u5.locals.upd 71 (.f64 (fmulBits 0 0)) }
   have hmul : StepCall earMemLoopProg u5 (.fbin 71 .mul .f64 66 65) .normal u6 := by
     apply StepCall.lift
@@ -369,10 +429,10 @@ theorem ear_orient2d_call
   obtain ⟨sB, hBody, hmemB⟩ := orient2d_refines frame a0 a1 b0 b1 c0 c1 hf0 hf1 hf2 hf3 hf4 hf5
   have hBody'' : BlockRunsCall earMemLoopProg frame orient2dFunc 0
       (.ret (some (.f64 (orient2d a0 a1 b0 b1 c0 c1)))) sB := by
-    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) frame orient2dFunc 0
+    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) frame orient2dFunc 0
       (.ret (some (.f64 (orient2d a0 a1 b0 b1 c0 c1)))) sB
     exact blockRunsCall_weaken_append (p := prog)
-      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hBody
+      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) hBody
   have hstep : StepCall earMemLoopProg s
       (.call (some 12) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal
       { s with locals := s.locals.upd 12 (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem } := by
@@ -389,10 +449,11 @@ theorem ear_orient2d_call
 
 
 
-/-! The forced-clip body (label 3) has exactly the same refinement as the
-normal body (label 4), because the two blocks are definitionally equal. This
-justifies the guard-driven dispatch: whichever way the guard bit selects, the
-executed body refines `ear_mem_body_step`. -/
+/-! The clip body (label 3) emits a triangle and decrements `remaining`, while
+the no-clip body (label 4) advances `cur` to the stored next vertex, loads the
+following vertex, and increments the guard without emitting. Both bodies are
+proved separately (`ear_mem_body_step` and `ear_mem_no_clip_step`), and the
+decision block selects between them. -/
 
 
 /-! The executed decision register equals the pure `clipDecision` clip bit for

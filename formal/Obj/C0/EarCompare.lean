@@ -31,10 +31,10 @@ theorem ear_compare_step (s : State) (raw wind eps deg convex : Nat)
   have hDabs0 : StepCall prog s (.call (some 70) 9 #[65]) .normal u1 := by
     simpa [u1] using tobj_dabs_call_summary s 70 65 raw h65 hro
   have hDabs : StepCall earMemLoopProg s (.call (some 70) 9 #[65]) .normal u1 := by
-    change StepCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc])
+    change StepCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc])
       s (.call (some 70) 9 #[65]) .normal u1
     exact stepCall_weaken_append (p := prog)
-      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) hDabs0
+      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) hDabs0
   let u2 := { u1 with locals := u1.locals.upd 71 (.f64 (fmulBits wind raw)) }
   have hmul : StepCall earMemLoopProg u1 (.fbin 71 .mul .f64 66 65) .normal u2 := by
     apply StepCall.lift

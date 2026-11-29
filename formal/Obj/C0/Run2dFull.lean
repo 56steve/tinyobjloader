@@ -302,7 +302,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         hne hneON hneOP hneKN hneKP hneNP
         (by simpa [frame, w2, w1, u3, u2, u1] using hro)
     have hbody : BlockRunsCall run2dFullProg frame earMemLoopFunc 0 (.ret none) sEframe := by
-      change BlockRunsCall (earClipStepProg ++ #[earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, fanLoop, run2dTopFunc])
+      change BlockRunsCall (earClipStepProg ++ #[earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc, fanLoop, run2dTopFunc])
         frame earMemLoopFunc 0 (.ret none) sEframe
       exact blockRunsCall_weaken_append (p := earMemLoopProg)
         (q := #[fanLoop, run2dTopFunc]) hEarFrame
@@ -403,11 +403,11 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         (by intro j hj; simpa [frame] using hb2 j hj)
         hn3 hn32 (by simp [frame, hne]) (by simpa [frame, u3, u2, u1] using hro)
     have hbody : BlockRunsCall run2dFullProg frame fanLoop 0 (.ret none) sFframe := by
-      change BlockRunsCall (earClipStepProg ++ #[earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, fanLoop, run2dTopFunc])
+      change BlockRunsCall (earClipStepProg ++ #[earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc, fanLoop, run2dTopFunc])
         frame fanLoop 0 (.ret none) sFframe
       exact blockRunsCall_weaken_append (p := earMemLoopProg)
         (q := #[fanLoop, run2dTopFunc]) (blockRunsCall_weaken_append (p := earClipStepProg)
-          (q := #[earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc]) (blockRunsCall_weaken_append
+          (q := #[earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc]) (blockRunsCall_weaken_append
             (p := fanStepProg) (q := #[earClipStepFunc]) hFanFrame))
     have hcall : StepCall run2dFullProg u3 (.call none fid_fanTop #[0, 1, 2]) .normal
         { u3 with mem := sFframe.mem } := by

@@ -92,6 +92,8 @@ budget.
 executed chain's outputs to the pure C guard model `guardBits` /
 `guardOutcome` in `EarGuard.lean`. `ear_orient2d_call` (`EarMemStep.lean`)
 provides a callable `orient2d` in the canonical program, and
+`ear_p2d_point_call` (`EarMemStep.lean`) does the same for the p2d point loader,
+registered as `fid_p2dPointCanon`;
 `EarDecision.lean` connects the pure `clipDecision` bit to `Ear.step`'s
 `decide` predicate. Both `orient2dFunc` and `earFlatDecisionFunc` are now
 registered in the canonical `earMemLoopProg` with `getFunc` sanity theorems
