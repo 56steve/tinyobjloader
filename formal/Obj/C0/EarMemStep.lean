@@ -352,7 +352,7 @@ theorem ear_orient2d_call
     (h5 : s.locals 5 = some (.f64 c1)) :
     ∃ sF, StepCall earMemLoopProg s
       (.call (some 12) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal sF ∧
-      sF.locals 12 = some (.f64 (orient2d a0 a1 b0 b1 c0 c1)) ∧ sF.mem = s.mem := by
+      sF.locals 12 = some (.f64 (orient2d a0 a1 b0 b1 c0 c1)) ∧ sF.mem = s.mem ∧ sF.ro = s.ro := by
   let vs : Array Val := #[.f64 a0, .f64 a1, .f64 b0, .f64 b1, .f64 c0, .f64 c1]
   have hargs : readArgs s.locals #[0, 1, 2, 3, 4, 5] = some vs := by
     simp [vs, readArgs, h0, h1, h2, h3, h4, h5]
@@ -378,10 +378,11 @@ theorem ear_orient2d_call
       (args := #[0, 1, 2, 3, 4, 5]) (vs := vs) (fn := orient2dFunc)
       (v := .f64 (orient2d a0 a1 b0 b1 c0 c1)) (s' := sB) hargs hf rfl hBody''
   refine ⟨{ s with locals := s.locals.upd 12 (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem },
-    hstep, ?_, ?_⟩
+    hstep, ?_, ?_, ?_⟩
   · simp [Locals.upd]
   · simpa [frame] using hmemB
 
+  · rfl
 
 
 
