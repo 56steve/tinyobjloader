@@ -4,6 +4,12 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 namespace Obj.C0
+open Obj.C0.Gen
+
+def earLoopGuardOldInstrs : List Instr :=
+  [.const 50 (.int IntTy.u32 3),
+   .bin 51 .gt (some IntTy.u32) 12 50,
+   .branch 51 1 2]
 
 open Obj.C0.Gen
 
@@ -11,7 +17,7 @@ open Obj.C0.Gen
 
 theorem ear_mem_guard_continue (s : State) (rem : Nat)
     (h12 : s.locals 12 = some (.int IntTy.u32 rem)) (hgt : 3 < rem) :
-    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 0) (.jump 1) sD ∧
+    ∃ sD, RunsCall earMemLoopProg s (earLoopGuardOldInstrs) (.jump 1) sD ∧
       sD.locals 12 = s.locals 12 ∧
       (GuardPres sD s) ∧
       sD.mem = s.mem ∧ sD.ro = s.ro := by
@@ -38,7 +44,7 @@ theorem ear_mem_guard_continue (s : State) (rem : Nat)
 
 theorem ear_mem_guard_exit (s : State) (rem : Nat)
     (h12 : s.locals 12 = some (.int IntTy.u32 rem)) (hle : rem ≤ 3) :
-    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 0) (.jump 2) sD ∧
+    ∃ sD, RunsCall earMemLoopProg s (earLoopGuardOldInstrs) (.jump 2) sD ∧
       sD.locals 12 = s.locals 12 ∧
       (GuardPres sD s) ∧
       sD.mem = s.mem ∧ sD.ro = s.ro := by

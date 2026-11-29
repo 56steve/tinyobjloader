@@ -25,10 +25,18 @@ theorem fid_memIter_correct :
 
 
 def earMemLoopFunc : Func where
-  params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]
+  params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22, 60, 61, 62, 63]
   entry := 0
   blocks := #[
-    [.const 50 (.int IntTy.u32 3),
+    [.const 30 (.int IntTy.u32 1),
+     .bin 31 .sub (some IntTy.u32) 30 60,
+     .bin 32 .mul (some IntTy.u32) 62 31,
+     .bin 33 .band (some IntTy.u32) 60 61,
+     .bin 34 .add (some IntTy.u32) 63 30,
+     .bin 35 .mul (some IntTy.u32) 34 33,
+     .bin 36 .mul (some IntTy.u32) 63 31,
+     .bin 37 .bor (some IntTy.u32) 35 36,
+     .const 50 (.int IntTy.u32 3),
      .bin 51 .gt (some IntTy.u32) 12 50,
      .branch 51 1 2].toArray,
     [.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],

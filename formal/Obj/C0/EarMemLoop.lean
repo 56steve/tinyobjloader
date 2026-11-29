@@ -1,4 +1,4 @@
-import Obj.C0.EarMemGuard
+import Obj.C0.EarGuardCanon
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -72,6 +72,10 @@ theorem ear_mem_loop
     (h20 : s.locals 20 = some (.int IntTy.u32 prev))
     (h21 : s.locals 21 = some (.int IntTy.u32 cur))
     (h22 : s.locals 22 = some (.int IntTy.u32 b))
+    (h60 : s.locals 60 = some (.int IntTy.u32 0))
+    (h61 : s.locals 61 = some (.int IntTy.u32 0))
+    (h62 : s.locals 62 = some (.int IntTy.u32 0))
+    (h63 : s.locals 63 = some (.int IntTy.u32 0))
     (hO : s.mem ob = some O) (hK : s.mem kb = some K)
     (hN : s.mem nb = some N) (hP : s.mem pb = some P)
     (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
@@ -100,7 +104,7 @@ theorem ear_mem_loop
   | zero =>
       have hrem : rem = 3 := by omega
       subst rem
-      obtain ⟨sD, hG, hl12, hlocG, hmD, hroD⟩ := ear_mem_guard_exit s 3 h12 (by omega)
+      obtain ⟨sD, hG, hl12, hlocG, hmD, hroD⟩ := ear_mem_guard_exit_canon s 3 0 0 0 0 h12 (by omega) h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
       have hcellAD : Cell N (no + cur * 4) 4 b := by simpa [hmD] using hcellA
       have hcellBD : Cell N (no + b * 4) 4 c := by simpa [hmD] using hcellB
       have hloadA : Memory.load sD.mem (.int IntTy.u32) (.ptr nb (no + cur * 4)) =
@@ -123,10 +127,10 @@ theorem ear_mem_loop
         simpa [IntTy.u32, IntTy.bytes] using hcellBD.2.2
       obtain ⟨sF, hF, hOf, hKf, hNf, hPf, hlenO, hlenK, hlenN⟩ :=
         ear_mem_finish_step sD ob oo kb ko nb no pb po O K N P k cur b c
-          (by simpa [hlocG.get 0 (by decide) (by decide)] using h0)
-          (by simpa [hlocG.get 1 (by decide) (by decide)] using h1)
-          (by simpa [hlocG.get 2 (by decide) (by decide)] using h2)
-          (by simpa [hlocG.get 15 (by decide) (by decide)] using h15)
+          (by simpa [hlocG 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h0)
+          (by simpa [hlocG 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h1)
+          (by simpa [hlocG 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h2)
+          (by simpa [hlocG 15 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h15)
           (by simpa [hmD] using hO) (by simpa [hmD] using hK) (by simpa [hmD] using hN)
           (by simpa [hmD] using hP)
           hcellAD.1 hcellBD.1 hloadA hloadBc
@@ -138,18 +142,18 @@ theorem ear_mem_loop
         (by simpa [earKSplice, kIter] using hKf), _, _, hNf, hPf⟩
   | succ m ih =>
       have hgt : 3 < rem := by omega
-      obtain ⟨sD, hG, hl12, hlocG, hmD, hroD⟩ := ear_mem_guard_continue s rem h12 hgt
+      obtain ⟨sD, hG, hl12, hlocG, hmD, hroD⟩ := ear_mem_guard_continue_canon s rem 0 0 0 0 h12 hgt h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
       let hBodyEx := ear_mem_body_step sD ob oo kb ko nb no pb po O K N P k prev cur b c rem
-          (by simpa [hlocG.get 0 (by decide) (by decide)] using h0)
-          (by simpa [hlocG.get 1 (by decide) (by decide)] using h1)
-          (by simpa [hlocG.get 2 (by decide) (by decide)] using h2)
-          (by simpa [hlocG.get 3 (by decide) (by decide)] using h3)
-          (by simpa [hlocG.get 12 (by decide) (by decide)] using h12)
-          (by simpa [hlocG.get 13 (by decide) (by decide)] using h13)
-          (by simpa [hlocG.get 14 (by decide) (by decide)] using h14)
-          (by simpa [hlocG.get 20 (by decide) (by decide)] using h20)
-          (by simpa [hlocG.get 21 (by decide) (by decide)] using h21)
-          (by simpa [hlocG.get 22 (by decide) (by decide)] using h22)
+          (by simpa [hlocG 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h0)
+          (by simpa [hlocG 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h1)
+          (by simpa [hlocG 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h2)
+          (by simpa [hlocG 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h3)
+          (by simpa [hlocG 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h12)
+          (by simpa [hlocG 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h13)
+          (by simpa [hlocG 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h14)
+          (by simpa [hlocG 20 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h20)
+          (by simpa [hlocG 21 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h21)
+          (by simpa [hlocG 22 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h22)
           (by simpa [hmD] using hO) (by simpa [hmD] using hK)
           (by simpa [hmD] using hN) (by simpa [hmD] using hP)
           (by simpa [hmD] using hload)
@@ -191,17 +195,21 @@ theorem ear_mem_loop
         intro j hj; rw [hPFl']; exact hpidx j hj
       have hkm' : m + 3 = rem - 1 := by omega
       let hEx := ih sB OF KF NF PF (emitKN k) prev cur b c (rem - 1) hkm'
-          (by rw [hloc.get 0 (by decide) (by decide), hlocG.get 0 (by decide) (by decide)]; exact h0)
-          (by rw [hloc.get 1 (by decide) (by decide), hlocG.get 1 (by decide) (by decide)]; exact h1)
-          (by rw [hloc.get 2 (by decide) (by decide), hlocG.get 2 (by decide) (by decide)]; exact h2)
-          (by rw [hloc.get 3 (by decide) (by decide), hlocG.get 3 (by decide) (by decide)]; exact h3)
+          (by rw [hloc.get 0 (by decide) (by decide), hlocG 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h0)
+          (by rw [hloc.get 1 (by decide) (by decide), hlocG 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h1)
+          (by rw [hloc.get 2 (by decide) (by decide), hlocG 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h2)
+          (by rw [hloc.get 3 (by decide) (by decide), hlocG 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h3)
           hl12B
-          (by rw [hloc.get 13 (by decide) (by decide), hlocG.get 13 (by decide) (by decide)]; exact h13)
-          (by rw [hloc.get 14 (by decide) (by decide), hlocG.get 14 (by decide) (by decide)]; exact h14)
-          (by rw [hloc.get 15 (by decide) (by decide), hlocG.get 15 (by decide) (by decide)]; exact h15)
-          (by rw [hloc.get 20 (by decide) (by decide), hlocG.get 20 (by decide) (by decide)]; exact h20)
-          (by rw [hloc.get 21 (by decide) (by decide), hlocG.get 21 (by decide) (by decide)]; exact h21)
-          (by rw [hloc.get 22 (by decide) (by decide), hlocG.get 22 (by decide) (by decide)]; exact h22)
+          (by rw [hloc.get 13 (by decide) (by decide), hlocG 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h13)
+          (by rw [hloc.get 14 (by decide) (by decide), hlocG 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h14)
+          (by rw [hloc.get 15 (by decide) (by decide), hlocG 15 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h15)
+          (by rw [hloc.get 20 (by decide) (by decide), hlocG 20 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h20)
+          (by rw [hloc.get 21 (by decide) (by decide), hlocG 21 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h21)
+          (by rw [hloc.get 22 (by decide) (by decide), hlocG 22 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h22)
+          (by rw [hloc.get 60 (by decide) (by decide), hlocG 60 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h60)
+          (by rw [hloc.get 61 (by decide) (by decide), hlocG 61 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h61)
+          (by rw [hloc.get 62 (by decide) (by decide), hlocG 62 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h62)
+          (by rw [hloc.get 63 (by decide) (by decide), hlocG 63 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h63)
           hOF hKF hNF hPF hloadB hcellAnext hcellBnext
           hb0' hb1' hb2' hbk' (by rw [hkEqFn k (by omega)]; omega)
           (by rw [hkEqFn k (by omega)]; omega)

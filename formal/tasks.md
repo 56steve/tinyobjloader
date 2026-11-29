@@ -53,11 +53,13 @@ program (those branches simply do not exist in it).
   `EarFlatDecision`, `EarGuardFlat`, `EarGuardCounter`, `EarLoopGuard`,
   `EarGuard`, `EarDecision`, `Run2dDispatch`.
 
-Progress: `ear_guard_counter_canonical` (`EarGuardCounterCanonical.lean`) proves
-the guard/relax counter instruction chain runs in the canonical ear-loop
-program without a new function id. It is not yet executed by
-`earMemLoopFunc` — the register layout there reserves 20-22 for prev/cur/next,
-so the chain must be remapped to free registers before it can be inlined.
+Progress: the guard/relax counter chain is now **executed** by
+`earMemLoopFunc`'s guard block (`EarMemStep.lean`), using guard-state registers
+60-63 and temporaries 30-37. `EarGuardCanon.lean` proves the composed guard
+(`RunsCall.append_normal` of `ear_guard_counter_run` and the old branch), and
+`ear_mem_loop` / `run2d_refines` thread the new register facts. No new function
+ids were introduced. The chain is still not used for control flow: clip
+decisions and forced-clip escalation remain to be wired.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.
