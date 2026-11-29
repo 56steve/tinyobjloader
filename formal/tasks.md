@@ -67,7 +67,11 @@ and convex comparison bits, forms `clipBits`, writes the clip bit to register
 38, and branches to the clip body (label 3). The decision inputs are now data-driven from registers 65-68 threaded through
 `Run2dCtx`, `run2d_refines` and the fold (the values passed are the degenerate
 case `raw = wind = eps = 0`, `blocked = 0`), for which the decision provably clips,
-preserving the fold's progress invariant. The full `point_in_tri` blocked scan
+preserving the fold's progress invariant. A genuine no-clip body (label 4:
+advance `cur`, increment guard, no emit) is now in `earMemLoopFunc` with
+`ear_mem_no_clip_step` proving its refinement, and `noClip_then_clip_bounded`
+supplies the termination budget. The main fold still takes only the clip path
+because the threaded decision inputs are degenerate. The full `point_in_tri` blocked scan
 and non-degenerate geometry are not modeled, so the loop remains an always-clip
 refinement of C. As a prerequisite for a no-clip body path,
 `noClip_then_clip_bounded` (`EarProgress.lean`) proves that with a bounded
