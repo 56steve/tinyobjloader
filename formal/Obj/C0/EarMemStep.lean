@@ -305,4 +305,48 @@ theorem ear_orient2d_call
 
 
 
+
+
+/-! The forced-clip body (label 3) has exactly the same refinement as the
+normal body (label 4), because the two blocks are definitionally equal. This
+justifies the guard-driven dispatch: whichever way the guard bit selects, the
+executed body refines `ear_mem_body_step`. -/
+
+theorem ear_mem_body_step_forced
+    (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
+    (k prev cur next d rem : Nat)
+    (h0 : s.locals 0 = some (.ptr ob oo))
+    (h1 : s.locals 1 = some (.ptr kb ko))
+    (h2 : s.locals 2 = some (.ptr nb no))
+    (h3 : s.locals 3 = some (.ptr pb po))
+    (h12 : s.locals 12 = some (.int IntTy.u32 rem))
+    (h13 : s.locals 13 = some (.int IntTy.u32 0))
+    (h14 : s.locals 14 = some (.int IntTy.u32 0))
+    (h20 : s.locals 20 = some (.int IntTy.u32 prev))
+    (h21 : s.locals 21 = some (.int IntTy.u32 cur))
+    (h22 : s.locals 22 = some (.int IntTy.u32 next))
+    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
+    (hN : s.mem nb = some N) (hP : s.mem pb = some P)
+    (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
+    (hb0 : oo + emitI k * 4 + 4 ≤ O.length)
+    (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
+    (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
+    (hbk : ko + 4 ≤ K.length) (hk1lt : emitKN k < 2 ^ 32)
+    (hnidx : no + prev * 4 + 4 ≤ N.length) (hcellCur : Cell N (no + cur * 4) 4 next)
+    (hcellNext : Cell N (no + next * 4) 4 d)
+    (hposA : no + cur * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + cur * 4)
+    (hposB : no + next * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + next * 4)
+    (hpidx : po + next * 4 + 4 ≤ P.length)
+    (hrem : 3 < rem) (hrem32 : rem < 2 ^ 32)
+    (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
+    (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
+    (hro : s.ro = false) :
+    ∃ sF, RunsCall earMemLoopProg s (earMemLoopFunc.block 3) (.jump 0) sF ∧
+      EarIterResult s sF ob oo kb ko nb no pb po O K N P rem k prev cur next d := by
+  rw [earMemLoopFunc_forced_body_eq]
+  exact ear_mem_body_step s ob oo kb ko nb no pb po O K N P k prev cur next d rem
+    h0 h1 h2 h3 h12 h13 h14 h20 h21 h22 hO hK hN hP hload hb0 hb1 hb2
+    hbk hk1lt hnidx hcellCur hcellNext hposA hposB hpidx hrem hrem32
+    hneOK hneON hneOP hneKN hneKP hneNP hro
+
 end Obj.C0
