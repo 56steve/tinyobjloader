@@ -197,6 +197,7 @@ theorem ear_mem_loop_with_noclip
     (hro : s.ro = false) :
     ∃ sF, BlockRunsCall earMemLoopProg s earMemLoopFunc 0 (.ret none) sF ∧
       sF.mem ob = some (earOFinal (earOFoldFrom O oo k prev next d m) oo (k + m) next d cc) ∧
+      sF.mem kb = some (earKSplice K ko k (m + 1)) ∧
       ∃ NF PF, sF.mem nb = some NF ∧ sF.mem pb = some PF := by
   obtain ⟨sD, sGeo, sD', sN, hG, hGeo, hDisc, hBody, h21N, h15N, h22N, h62N,
     h12N, h20N, h0N, h1N, h2N, h3N, h13N, h14N, h60N, h61N, h63N,
@@ -216,6 +217,6 @@ theorem ear_mem_loop_with_noclip
       hnidx hpidx hnext hdn hprev hposB hposC (by omega) (by omega)
       hneOK hneON hneOP hneKN hneKP hneNP (by rw [hroN]; exact hro)
   exact ⟨sF, BlockRunsCall.jump hG (BlockRunsCall.jump hGeo
-    (BlockRunsCall.jump hDisc (BlockRunsCall.jump hBody hTail))), hOf, NF, PF, hNF, hPF⟩
+    (BlockRunsCall.jump hDisc (BlockRunsCall.jump hBody hTail))), hOf, hKf, NF, PF, hNF, hPF⟩
 
 end Obj.C0

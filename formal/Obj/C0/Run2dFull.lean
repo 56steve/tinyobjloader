@@ -1,5 +1,6 @@
 import Obj.C0.Run2dDispatch
 import Obj.C0.EarMemLoop
+import Obj.C0.EarDualFold
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -109,6 +110,12 @@ structure Run2dCtx (s : State) (n : Nat) where
   hneNP2 : nb ≠ p2b
   hnePP2 : pb ≠ p2b
   hrawEq : 0 = earRaw P2 p2o prev 0 d
+  hmpos : 3 < n
+  next3 : Nat
+  hcellD : Cell N (no + cc * 4) 4 next3
+  hposC : no + cc * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + cc * 4
+  hn3c : next3 ≤ n
+  hrawCclip : fle (dabsM (earRaw P2 p2o prev d cc)) 0
   hN : s.mem nb = some N
   hP : s.mem pb = some P
   hcellA0 : Cell N (no + 0 * 4) 4 d
@@ -154,7 +161,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       (b = 2 → (earOFinal (earOFoldFrom c.O c.oo 1 c.prev 0 c.d (n - 3))
         c.oo (n - 2) 0 c.d c.cc).length = c.O.length) ∧
       (kFold c.K c.ko (n - 2)).length = c.K.length := by
-  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h0, h1, h2, h12, h15, h31, h32, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn3, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3, h4, h5, h13, h14, h26, h27, h28, h60, h61, h62, h63, h65, h66, h67, h68, p2b, p2o, P2, h6, hP2, hp2idx, hneOP2, hneKP2, hneNP2, hnePP2, hrawEq, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
+  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h0, h1, h2, h12, h15, h31, h32, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn3, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3, h4, h5, h13, h14, h26, h27, h28, h60, h61, h62, h63, h65, h66, h67, h68, p2b, p2o, P2, h6, hP2, hp2idx, hneOP2, hneKP2, hneNP2, hnePP2, hrawEq, hmpos, next3, hcellD, hposC, hn3c, hrawCclip, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
 
   let v := Nat.land flags mask
   by_cases hv0 : v = 0
@@ -308,15 +315,22 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         rw [hE]
       · have hj1 : (j - 1) + 1 = j := by omega
         rw [← hj1, hkn (j - 1) (by omega)]
-    obtain ⟨sEframe, hEarFrame, hOfE, hKfE, hloc63E, hloc32E, hloc38E, NF, PF, hNfE, hPfE⟩ :=
-      ear_mem_loop (n - 3) n frame ob oo kb ko nb no pb po O K N P
-        1 prev 0 d cc n 1 0 0 0 0 1 0 1 p2b p2o P2 (by omega)
-        hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22 hfr60 hfr61 hfr62 (by decide) hfr63 hfr81 hP2f hp2idx hneOP2 hneKP2 hneNP2 hnePP2 hrawEq hfr66 hfr67 hfr68
-        (Or.inl rfl) (by decide) (by decide) (by decide) rfl
-        hOfFrame hKfFrame hNfFrame hPfFrame hloadFrame
-        hcellAFrame hcellBFrame hb0e hb1e hb2e hbk (by omega) hkIter hkEqFn (by omega)
-        hnidx hpidx (by omega) (hdn) (hprevn) hposA hposB (by omega) (by omega)
-        hne hneON hneOP hneKN hneKP hneNP
+    obtain ⟨sEframe, curF, bF, cF, hEarFrame, hOfE, hKfE, hCurEq, NF, PF, hNfE, hPfE⟩ :=
+      ear_mem_loop_dual (n - 3) n frame ob oo kb ko nb no pb po p2b p2o O K N P P2
+        1 prev 0 d cc cc next3 n 1 0 0 0 0 1 0 1 (earRaw P2 p2o prev d cc) 1
+        (if fgt' (fmulBits 0 (earRaw P2 p2o prev d cc)) 0 then 1 else 0) 1
+        (by omega) (by omega)
+        hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22
+        hfr60 hfr61 hfr62 hfr63 hfr66 hfr67 hfr68 hfr81
+        hOfFrame hKfFrame hNfFrame hPfFrame hP2f hloadFrame
+        hcellAFrame hcellBFrame hcellBFrame (by simpa [frame] using hcellD)
+        hb0e hb1e hb2e hbk (by omega) hkIter hkEqFn (by omega)
+        hnidx hpidx hp2idx (by omega) hdn hprevn hccn
+        (by simpa [frame] using hn3c) hposA hposB (by simpa [frame] using hposC)
+        (by omega) (by omega) (by decide) (by decide)
+        hne hneON hneOP hneKN hneKP hneNP hneOP2 hneKP2 hneNP2 hnePP2
+        (Or.inl rfl) (by decide) (by decide) (by decide) (Or.inr rfl) hrawEq
+        (by simp [hrawCclip]) rfl (by by_cases hcv : fgt' (fmulBits 0 (earRaw P2 p2o prev d cc)) 0 <;> simp [hcv]) rfl rfl
         (by simpa [frame, w2, w1, u3, u2, u1] using hro)
     have hbody : BlockRunsCall run2dFullProg frame earMemLoopFunc 0 (.ret none) sEframe := by
       change BlockRunsCall (earClipStepProg ++ #[earOneIterFunc, earMemLoopFunc, orient2dFunc, earFlatDecisionFunc, p2dPointFunc, fanLoop, run2dTopFunc])
@@ -349,6 +363,8 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
       have hObFinal : { w2' with mem := sEframe.mem }.mem ob =
           some (earOFinal (earOFoldFrom O oo 1 prev 0 d (n - 3)) oo (n - 2) 0 d cc) := by
         have hidx : 1 + (n - 3) = n - 2 := by omega
+        have hce := hCurEq rfl
+        rcases hce with ⟨rfl, rfl, rfl⟩
         simpa [hidx] using hOfE
       exact ⟨hObFinal, hKFfinal⟩
     · intro hb

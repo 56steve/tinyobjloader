@@ -71,9 +71,11 @@ theorem ear_mem_loop_dual
     (hro : s.ro = false) :
     ∃ sF curF bF cF, BlockRunsCall earMemLoopProg s earMemLoopFunc 0 (.ret none) sF ∧
       sF.mem ob = some (earOFinal (earOFoldFrom O oo k prev curF bF m) oo (k + m) curF bF cF) ∧
+      sF.mem kb = some (earKSplice K ko k (m + 1)) ∧
+      (clip = 1 → curF = cur ∧ bF = b ∧ cF = c) ∧
       ∃ NF PF, sF.mem nb = some NF ∧ sF.mem pb = some PF := by
   rcases hclip01 with hclip0 | hclip1
-  · obtain ⟨sF, hRun, hOf, NF, PF, hNF, hPF⟩ :=
+  · obtain ⟨sF, hRun, hOf, hKf, NF, PF, hNF, hPF⟩ :=
       ear_mem_loop_with_noclip m n s ob oo kb ko nb no pb po p2b p2o O K N P P2
         k prev cur b next2 next3 rem g raw wind eps blocked deg convex clip rawC degC convexC clipC
         hkm hmpos h0 h1 h2 h3 h12 h13 h14 h15 h20 h21 h22 h60 h61 h62 h63 h66 h67 h68 h81
@@ -81,7 +83,7 @@ theorem ear_mem_loop_dual
         hnidx hpidx hp2idx hcur hbnd hprev hn2 hposB hposC hrem32 hremn hg32 hg32'
         hneOK hneON hneOP hneKN hneKP hneNP hneOP2 hneKP2 hneNP2 hnePP2
         hblocked hdeg hconv hclipEq hclip0 hrawEq hdegC hconvC hclipEqC hclip1C hrawEqC hro
-    exact ⟨sF, b, next2, next3, hRun, hOf, NF, PF, hNF, hPF⟩
+    exact ⟨sF, b, next2, next3, hRun, hOf, hKf, (fun h => by omega), NF, PF, hNF, hPF⟩
   · obtain ⟨sF, hRun, hOf, hKf, h63f, h32f, h38f, NF, PF, hNF, hPF⟩ :=
       ear_mem_loop m n s ob oo kb ko nb no pb po O K N P
         k prev cur b c rem g raw wind eps blocked deg convex clip
@@ -90,6 +92,6 @@ theorem ear_mem_loop_dual
         hblocked hdeg hconv hclipEq hclip1 hO hK hN hP hload hcellA hcellB
         hb0 hb1 hb2 hbk hk hkIter hkEqFn hksum hnidx hpidx hcur hbnd hprev
         hposA hposB (by omega) (by omega) hneOK hneON hneOP hneKN hneKP hneNP hro
-    exact ⟨sF, cur, b, c, hRun, hOf, NF, PF, hNF, hPF⟩
+    exact ⟨sF, cur, b, c, hRun, hOf, hKf, (fun _ => ⟨rfl, rfl, rfl⟩), NF, PF, hNF, hPF⟩
 
 end Obj.C0

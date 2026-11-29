@@ -114,10 +114,12 @@ result with a subsequent clip fold is proved by `ear_mem_loop_with_noclip`
 (`EarNoClipFold.lean`), which composes guard → geometry → no-clip decision →
 no-clip body → clip-only fold with the evolved `(prev, cur, next)` triple.
 `ear_mem_loop_dual` (`EarDualFold.lean`) bundles both outcomes with a
-parameterised final `(cur, next, next2)` output spec. The canonical
-`run2d_refines` still instantiates the clip-only fold; wiring the dual fold
-there requires extending `Run2dCtx`/`PolyMemCtx` with the no-clip case's
-geometry and bound hypotheses.
+parameterised final `(cur, next, next2)` output spec. `run2d_refines` now calls `ear_mem_loop_dual` (with `Run2dCtx`/`PolyMemCtx`
+extended by the no-clip case's geometry and bound hypotheses), so the executed
+top-level path goes through the dual-outcome fold. The concrete instance still
+selects the clipping branch; a non-degenerate p2d instance selecting the
+no-clip branch is proved by `ear_mem_loop_with_noclip` but is not yet
+instantiated at the C entry point.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.
