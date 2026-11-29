@@ -62,6 +62,9 @@ result is moved into the relax register 63 (`.mov 63 37`), and the guard
 theorems expose its updated value; so the guard state now actually evolves.
 No new function ids were introduced. The chain is still not used for control
 flow: clip decisions and forced-clip escalation remain to be wired.
+`ear_guard_counter_matches_guardBits` (`EarGuardCounterRun.lean`) connects the
+executed chain's outputs to the pure C guard model `guardBits` /
+`guardOutcome` in `EarGuard.lean`.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.

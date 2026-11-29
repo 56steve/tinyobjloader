@@ -1,4 +1,5 @@
 import Obj.C0.EarMemGuard
+import Obj.C0.EarGuard
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -117,5 +118,31 @@ theorem ear_guard_counter_run
   · simp [u1, u2, u3, u4, u5, u6, u7, u8, hro]
   · intro r h30 h31 h32 h33 h34 h35 h36 h37 h63
     simp [u1, u2, u3, u4, u5, u6, u7, u8, Locals.upd, h30, h31, h32, h33, h34, h35, h36, h37, h63]
+
+
+
+/-! The executed chain computes exactly the bit-level `guardBits` update from
+the C guard/relax model (`EarGuard.lean`). -/
+
+theorem ear_guard_counter_matches_guardBits
+    (s : State) (rem g relax over under : Nat)
+    (h60 : s.locals 60 = some (.int IntTy.u32 over))
+    (h61 : s.locals 61 = some (.int IntTy.u32 under))
+    (h62 : s.locals 62 = some (.int IntTy.u32 (g + 1)))
+    (h63 : s.locals 63 = some (.int IntTy.u32 relax))
+    (hover : over = if g + 1 > rem then 1 else 0)
+    (hunder : under = if relax < 2 then 1 else 0)
+    (hg1_32 : g + 1 < 2 ^ 32) (hrl : relax ≤ 2) (hro : s.ro = false) :
+    ∃ sF, RunsCall earMemLoopProg s earGuardCounterInstrsCanon (.normal) sF ∧
+      sF.locals 32 = some (.int IntTy.u32 (guardBits rem g relax).1) ∧
+      sF.locals 37 = some (.int IntTy.u32 (guardBits rem g relax).2.1) := by
+  have hover' : over = 0 ∨ over = 1 := by rw [hover]; split <;> simp
+  have hunder' : under = 0 ∨ under = 1 := by rw [hunder]; split <;> simp
+  obtain ⟨sF, hRun, hG32, hG37, _, _, _⟩ :=
+    ear_guard_counter_run s (g + 1) over under relax h60 h61 h62 h63
+      hover' hunder' hg1_32 hrl hro
+  refine ⟨sF, hRun, ?_, ?_⟩
+  · simpa [guardBits, hover, hunder] using hG32
+  · simpa [guardBits, hover, hunder] using hG37
 
 end Obj.C0
