@@ -24,8 +24,8 @@ private theorem ear_guard_canon_pre
         (((relax + 1) * (over &&& under)) ||| (relax * (1 - over)))) ∧
       sG'.mem = s.mem ∧ sG'.ro = s.ro ∧
       (∀ r, r ≠ 30 → r ≠ 31 → r ≠ 32 → r ≠ 33 → r ≠ 34 → r ≠ 35 → r ≠ 36 → r ≠ 37 →
-        r ≠ 63 → sG'.locals r = s.locals r) := by
-  obtain ⟨sG, hChain, hG72, hG77, hmemG, hroG, hlocG⟩ :=
+        r ≠ 38 → r ≠ 39 → r ≠ 63 → sG'.locals r = s.locals r) := by
+  obtain ⟨sG, hChain, hG72, hG77, hG38, hmemG, hroG, hlocG⟩ :=
     ear_guard_counter_run s g over under relax h60 h61 h62 h63 hover hunder hg32 hrl hro
   let sG' : State := { sG with locals := sG.locals.upd 63 (.int IntTy.u32
     (((relax + 1) * (over &&& under)) ||| (relax * (1 - over)))) }
@@ -36,11 +36,11 @@ private theorem ear_guard_canon_pre
   · simp [sG', Locals.upd]
   · simp [sG', hmemG, Locals.upd]
   · simp [sG', hroG, Locals.upd]
-  · intro r h30 h31 h32 h33 h34 h35 h36 h37 h63'
+  · intro r h30 h31 h32 h33 h34 h35 h36 h37 h38 h39 h63'
     by_cases hr : r = 63
     · exact (h63' hr).elim
     · simp [sG', Locals.upd, hr]
-      exact hlocG r h30 h31 h32 h33 h34 h35 h36 h37 h63'
+      exact hlocG r h30 h31 h32 h33 h34 h35 h36 h37 h38 h39 h63'
 
 theorem ear_mem_guard_continue_canon (s : State) (rem over under g relax : Nat)
     (h12 : s.locals 12 = some (.int IntTy.u32 rem)) (hgt : 3 < rem)
@@ -55,13 +55,13 @@ theorem ear_mem_guard_continue_canon (s : State) (rem over under g relax : Nat)
       sD.locals 63 = some (.int IntTy.u32
         (((relax + 1) * (over &&& under)) ||| (relax * (1 - over)))) ∧
       (∀ r, r ≠ 30 → r ≠ 31 → r ≠ 32 → r ≠ 33 → r ≠ 34 → r ≠ 35 → r ≠ 36 → r ≠ 37 →
-        r ≠ 50 → r ≠ 51 → r ≠ 63 → sD.locals r = s.locals r) ∧
+        r ≠ 50 → r ≠ 51 → r ≠ 38 → r ≠ 39 → r ≠ 63 → sD.locals r = s.locals r) ∧
       sD.mem = s.mem ∧ sD.ro = s.ro := by
   obtain ⟨sG', hPre, h63G, hmemG, hroG, hlocG⟩ :=
     ear_guard_canon_pre s over under g relax h60 h61 h62 h63 hover hunder hg32 hrl hro
   have h12G : sG'.locals 12 = some (.int IntTy.u32 rem) := by
     rw [hlocG 12 (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide)]
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact h12
   obtain ⟨sD, hGuard, h12D, hlocD, hmemD, hroD⟩ :=
     ear_mem_guard_continue sG' rem h12G hgt
@@ -70,9 +70,9 @@ theorem ear_mem_guard_continue_canon (s : State) (rem over under g relax : Nat)
     exact RunsCall.append_normal hPre hGuard
   · rw [hlocD.get 63 (by decide) (by decide)]
     exact h63G
-  · intro r h30 h31 h32 h33 h34 h35 h36 h37 h50 h51 h63'
+  · intro r h30 h31 h32 h33 h34 h35 h36 h37 h50 h51 h38 h39 h63'
     rw [hlocD.get r h50 h51]
-    exact hlocG r h30 h31 h32 h33 h34 h35 h36 h37 h63'
+    exact hlocG r h30 h31 h32 h33 h34 h35 h36 h37 h38 h39 h63'
   · rw [hmemD, hmemG]
   · rw [hroD, hroG]
 
@@ -89,13 +89,13 @@ theorem ear_mem_guard_exit_canon (s : State) (rem over under g relax : Nat)
       sD.locals 63 = some (.int IntTy.u32
         (((relax + 1) * (over &&& under)) ||| (relax * (1 - over)))) ∧
       (∀ r, r ≠ 30 → r ≠ 31 → r ≠ 32 → r ≠ 33 → r ≠ 34 → r ≠ 35 → r ≠ 36 → r ≠ 37 →
-        r ≠ 50 → r ≠ 51 → r ≠ 63 → sD.locals r = s.locals r) ∧
+        r ≠ 50 → r ≠ 51 → r ≠ 38 → r ≠ 39 → r ≠ 63 → sD.locals r = s.locals r) ∧
       sD.mem = s.mem ∧ sD.ro = s.ro := by
   obtain ⟨sG', hPre, h63G, hmemG, hroG, hlocG⟩ :=
     ear_guard_canon_pre s over under g relax h60 h61 h62 h63 hover hunder hg32 hrl hro
   have h12G : sG'.locals 12 = some (.int IntTy.u32 rem) := by
     rw [hlocG 12 (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide)]
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact h12
   obtain ⟨sD, hGuard, h12D, hlocD, hmemD, hroD⟩ :=
     ear_mem_guard_exit sG' rem h12G hle
@@ -104,9 +104,9 @@ theorem ear_mem_guard_exit_canon (s : State) (rem over under g relax : Nat)
     exact RunsCall.append_normal hPre hGuard
   · rw [hlocD.get 63 (by decide) (by decide)]
     exact h63G
-  · intro r h30 h31 h32 h33 h34 h35 h36 h37 h50 h51 h63'
+  · intro r h30 h31 h32 h33 h34 h35 h36 h37 h50 h51 h38 h39 h63'
     rw [hlocD.get r h50 h51]
-    exact hlocG r h30 h31 h32 h33 h34 h35 h36 h37 h63'
+    exact hlocG r h30 h31 h32 h33 h34 h35 h36 h37 h38 h39 h63'
   · rw [hmemD, hmemG]
   · rw [hroD, hroG]
 
