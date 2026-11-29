@@ -60,8 +60,8 @@ Progress: the guard/relax counter chain is now **executed** by
 `ear_mem_loop` / `run2d_refines` thread the new register facts. The chain's
 result is moved into the relax register 63 (`.mov 63 37`), and the guard
 theorems expose its updated value; so the guard state now actually evolves.
-No new function ids were introduced. The chain is still not used for control
-flow: the label-1 block now executes the geometric decision instructions
+No new function ids were introduced. The guard chain drives the branch to
+the geometry/decision blocks. The label-1 block now executes the geometric decision instructions
 (`ear_mem_decision_step`): it calls `dabs`, computes `wind*raw`, the degenerate
 and convex comparison bits, forms `clipBits`, writes the clip bit to register
 38, and branches to the clip body (label 3). The decision inputs are now data-driven from registers 65-68 threaded through
@@ -104,9 +104,10 @@ body-refinement theorems;
 `decide` predicate. Both `orient2dFunc` and `earFlatDecisionFunc` are now
 registered in the canonical `earMemLoopProg` with `getFunc` sanity theorems
 (`fid_earOrient2d_correct`, `fid_earFlatDecisionCanon_correct`), so the
-geometric decision is executable in the canonical program. The block is not
-yet called by `earMemLoopFunc` — that requires threading p2d/wind/eps/blocked
-through the fold.
+geometric decision is executable in the canonical program, and the geometry
+block is called on every loop iteration. The remaining fidelity gap is that
+the fold still assumes a clipping decision (`raw = wind = eps = blocked = 0`):
+the no-clip outcome is proved executable but is not yet composed into the fold.
 
 Suggested fix: extend `earMemLoopFunc` with the decision/guard instructions and
 prove each new block, then re-run the fold with the wider body.
