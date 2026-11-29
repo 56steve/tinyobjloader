@@ -33,7 +33,7 @@ def polyTopFunc : Func where
      .branch 25 5 6].toArray,
     [.ret none].toArray,
     [.call none fid_run2dTop
-      #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63],
+      #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63, 65, 66, 67, 68],
      .ret none].toArray
   ]
 
@@ -161,6 +161,10 @@ structure PolyMemCtx (s : State) (n : Nat) where
   h61s : s.locals 61 = some (.int IntTy.u32 0)
   h62s : s.locals 62 = some (.int IntTy.u32 1)
   h63s : s.locals 63 = some (.int IntTy.u32 0)
+  h65s : s.locals 65 = some (.f64 0)
+  h66s : s.locals 66 = some (.f64 0)
+  h67s : s.locals 67 = some (.f64 0)
+  h68s : s.locals 68 = some (.int IntTy.i32 0)
   hN : s.mem nb = some N
   hP : s.mem pb = some P
   hcellA0 : Cell N (no + 0 * 4) 4 d
@@ -185,7 +189,7 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
         .ok (.int IntTy.u32 (n - 1)) ∧
       sF.mem c.ob ≠ none ∧
       (kFold c.K c.ko (n - 2)).length = c.K.length := by
-  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
+  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, h65s, h66s, h67s, h68s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
   obtain ⟨sD1, hD1, hmemD1, hroD1, h30D1, hlocD1⟩ := poly_dispatch_ge3 s n h30 (by omega)
   obtain ⟨sD2, hD2, hmemD2, hroD2, h30D2, hlocD2⟩ :=
     poly_dispatch_ne4 sD1 n (by rw [h30D1]; exact h30) (by omega : n ≠ 4)
@@ -221,7 +225,8 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
     .int IntTy.u32 prev, .int IntTy.u32 0, .int IntTy.u32 d,
     .int IntTy.u32 flags, .int IntTy.u32 mask,
     .int IntTy.u32 n, .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0,
-    .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 1, .int IntTy.u32 0]
+    .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 1, .int IntTy.u32 0,
+    .f64 0, .f64 0, .f64 0, .int IntTy.i32 0]
   have hf0 : run2dFullProg.getFunc fid_run2dTop = some run2dTopFunc := by
     simp [run2dFullProg, Prog.getFunc, fid_run2dTop]
   have hf : polyTopProg.getFunc fid_run2dTop = some run2dTopFunc := by
@@ -304,10 +309,26 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
     calc u2.locals 63 = sD2.locals 63 := by simp [u2, u1, Locals.upd]
       _ = sD1.locals 63 := hlocD2 63 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       _ = s.locals 63 := hlocD1 63 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h65u : u2.locals 65 = s.locals 65 := by
+    calc u2.locals 65 = sD2.locals 65 := by simp [u2, u1, Locals.upd]
+      _ = sD1.locals 65 := hlocD2 65 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      _ = s.locals 65 := hlocD1 65 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h66u : u2.locals 66 = s.locals 66 := by
+    calc u2.locals 66 = sD2.locals 66 := by simp [u2, u1, Locals.upd]
+      _ = sD1.locals 66 := hlocD2 66 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      _ = s.locals 66 := hlocD1 66 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h67u : u2.locals 67 = s.locals 67 := by
+    calc u2.locals 67 = sD2.locals 67 := by simp [u2, u1, Locals.upd]
+      _ = sD1.locals 67 := hlocD2 67 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      _ = s.locals 67 := hlocD1 67 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h68u : u2.locals 68 = s.locals 68 := by
+    calc u2.locals 68 = sD2.locals 68 := by simp [u2, u1, Locals.upd]
+      _ = sD1.locals 68 := hlocD2 68 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      _ = s.locals 68 := hlocD1 68 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have hargs : readArgs u2.locals
-      #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63] = some vs := by
-    simp [vs, readArgs, h0, h1, h2, h3s, h4s, h5s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, h31, h32, h12, h13s, h14s, h15,
-      h0u, h1u, h2u, h3u, h4u, h5u, h26u, h27u, h28u, h60u, h61u, h62u, h63u, h31u, h32u, h12u, h13u, h14u, h15u]
+      #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63, 65, 66, 67, 68] = some vs := by
+    simp [vs, readArgs, h0, h1, h2, h3s, h4s, h5s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, h65s, h66s, h67s, h68s, h31, h32, h12, h13s, h14s, h15,
+      h0u, h1u, h2u, h3u, h4u, h5u, h26u, h27u, h28u, h60u, h61u, h62u, h63u, h65u, h66u, h67u, h68u, h31u, h32u, h12u, h13u, h14u, h15u]
   let frame : State := ⟨frameLocals run2dTopFunc.params vs, u2.mem, u2.ro⟩
   have hf0l : frame.locals 0 = some (.ptr ob oo) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf1l : frame.locals 1 = some (.ptr kb ko) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
@@ -328,16 +349,24 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
   have hf61l : frame.locals 61 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf62l : frame.locals 62 = some (.int IntTy.u32 1) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
   have hf63l : frame.locals 63 = some (.int IntTy.u32 0) := by simp [frame, vs, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf65l : frame.locals 65 = some (.f64 0) := by
+    simp [frame, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go, vs]
+  have hf66l : frame.locals 66 = some (.f64 0) := by
+    simp [frame, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go, vs]
+  have hf67l : frame.locals 67 = some (.f64 0) := by
+    simp [frame, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go, vs]
+  have hf68l : frame.locals 68 = some (.int IntTy.i32 0) := by
+    simp [frame, run2dTopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go, vs]
   obtain ⟨sR, bR, hRbody, hfanPost, hfanKLoad, hearPost, hbR12, harith, hRro, hkcellR, hlenR, hklenR⟩ :=
-    run2d_refines frame n ⟨ob, oo, kb, ko, O, K, flags, mask, hf0l, hf1l, hf2l, hf12l, hf15l, hf31l, hf32l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hO)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hK)), hcnt, hbk, hkn, (by intro j hj; simpa [frame] using hb0 j hj), (by intro j hj; simpa [frame] using hb1 j hj), (by intro j hj; simpa [frame] using hb2 j hj), (by omega : 3 ≤ n), hn32, (by simp [frame, hne]), (by simpa [frame, u2, u1] using (by rw [hroD2, hroD1]; exact hro)), nb, no, pb, po, N, P, prev, d, cc, hf3l, hf4l, hf5l, hf13l, hf14l, hf26l, hf27l, hf28l, hf60l, hf61l, hf62l, hf63l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hN)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hP)), (by simpa [frame] using hcellA0), (by simpa [frame] using hcellB0), (by intro j hj; simpa [frame] using hnidx j hj), (by intro j hj; simpa [frame] using hpidx j hj), hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
+    run2d_refines frame n ⟨ob, oo, kb, ko, O, K, flags, mask, hf0l, hf1l, hf2l, hf12l, hf15l, hf31l, hf32l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hO)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hK)), hcnt, hbk, hkn, (by intro j hj; simpa [frame] using hb0 j hj), (by intro j hj; simpa [frame] using hb1 j hj), (by intro j hj; simpa [frame] using hb2 j hj), (by omega : 3 ≤ n), hn32, (by simp [frame, hne]), (by simpa [frame, u2, u1] using (by rw [hroD2, hroD1]; exact hro)), nb, no, pb, po, N, P, prev, d, cc, hf3l, hf4l, hf5l, hf13l, hf14l, hf26l, hf27l, hf28l, hf60l, hf61l, hf62l, hf63l, hf65l, hf66l, hf67l, hf68l, (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hN)), (by simpa [frame, u2, u1] using (by rw [hmemD2, hmemD1]; exact hP)), (by simpa [frame] using hcellA0), (by simpa [frame] using hcellB0), (by intro j hj; simpa [frame] using hnidx j hj), (by intro j hj; simpa [frame] using hpidx j hj), hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
   have hRbody' : BlockRunsCall polyTopProg frame run2dTopFunc 0 (.ret none) sR := by
     exact blockRunsCall_weaken_append (p := run2dFullProg ++ #[polyDispatchFunc])
       (q := #[polyTopFunc]) (blockRunsCall_weaken_append (p := run2dFullProg)
         (q := #[polyDispatchFunc]) hRbody)
   have hcall : StepCall polyTopProg u2
-      (.call none fid_run2dTop #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63]) .normal { u2 with mem := sR.mem } := by
+      (.call none fid_run2dTop #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63, 65, 66, 67, 68]) .normal { u2 with mem := sR.mem } := by
     exact StepCall.callNone (p := polyTopProg) (f := fid_run2dTop)
-      (args := #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63]) (vs := vs) (fn := run2dTopFunc) (v := none)
+      (args := #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63, 65, 66, 67, 68]) (vs := vs) (fn := run2dTopFunc) (v := none)
       (s' := sR) hargs hf rfl hRbody'
   have hret : StepCall polyTopProg { u2 with mem := sR.mem } (.ret none) (.ret none)
       { u2 with mem := sR.mem } := StepCall.lift StepF.retNone
@@ -385,7 +414,7 @@ theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
         .ok (.int IntTy.u32 (n - 1))) ∧
       (5 ≤ n → sF.mem c.ob ≠ none) ∧
       (5 ≤ n → (kFold c.K c.ko (n - 2)).length = c.K.length) := by
-  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
+  rcases c with ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, h65s, h66s, h67s, h68s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩
 
   by_cases hlt : n < 3
   · obtain ⟨sF, hrun, hmem, hro⟩ := poly_top_lt3 s n h30 hlt
@@ -425,7 +454,7 @@ theorem poly_top_refines (s : State) (n : Nat) (c : PolyMemCtx s n) :
         · intro h; omega
         · intro h; omega
       · have hge5 : 5 ≤ n := by omega
-        obtain ⟨sF, hrun, hro, hkF, hkcell, hout, hklen⟩ := poly_top_ge5 s n ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩ hge5
+        obtain ⟨sF, hrun, hro, hkF, hkcell, hout, hklen⟩ := poly_top_ge5 s n ⟨ob, oo, kb, ko, O, K, flags, mask, h30, h0, h1, h2, h31, h32, h12, h15, hO, hK, hcnt, hbk, hkn, hb0, hb1, hb2, hn32, hne, hro, nb, no, pb, po, N, P, prev, d, cc, h3s, h4s, h5s, h13s, h14s, h26s, h27s, h28s, h60s, h61s, h62s, h63s, h65s, h66s, h67s, h68s, hN, hP, hcellA0, hcellB0, hnidx, hpidx, hprevn, hdn, hccn, hposA, hposB, hneON, hneOP, hneKN, hneKP, hneNP⟩ hge5
         refine ⟨5, sF, hrun, ?_, ?_, ?_, ?_, ?_, hro, ?_, ?_, ?_, ?_⟩
         · intro h; omega
         · intro h; omega
