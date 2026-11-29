@@ -133,13 +133,12 @@ own fid layouts; a single program requires renumbering their internal calls.
 Suggested fix: define one projection program containing all three stages and
 prove a single `project_refines` that composes them.
 
-### Modeling note — Ear.clipCount undercounts backstop clips
-`Ear.clipCount` (`EarProgress.lean`) increments only when `decide e = true`.
-The C loop also clips at relax level 2 (backstop) when `decide` returned false.
-Consequently `Ear.clipCount` need not equal the number of emitted triangles on
-a general decision path. Any clip-count-indexed fold must either count backstop
-clips explicitly or restrict to decision paths with no backstop (the concrete
-ear loop currently does the latter).
+### RESOLVED — Ear.clipCount undercounts backstop clips
+`Ear.clipCount` increments only when `decide e = true`, but C also clips at
+relax level 2. The corrected model `Ear.realClipCount` / `Ear.emitted`
+(`EarProgress.lean`) counts both. `realClipCount_at_termination` proves
+`Ear.realClipCount decide e k = e.rem - 3` for any terminating decision path,
+so a clip-count-indexed fold now has a sound count model.
 
 ## Cosmetic (not tracked as gaps)
 
