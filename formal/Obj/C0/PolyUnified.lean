@@ -70,11 +70,11 @@ theorem n3FullProgU_size : n3FullProgU.size = n3FullProg.size := rfl
 def fid_run2dTopU : Nat := n4CallableProg.size + n3CallableProgU.size + fid_run2dTop
 
 def polyTopUFunc : Func where
-  params := polyTopFunc.params
+  params := polyTopFunc.params ++ #[7]
   entry := 0
   blocks := ((polyTopFunc.blocks.set 5
     ([.mov 30 6, .call none fid_n3CallableU #[0, 1, 2, 30], .ret none].toArray)).set 3
-    ([.call none fid_n4Callable n4TopFunc.params, .ret none].toArray)).set 6
+    ([.mov 30 6, .mov 2 7, .call none fid_n4Callable n4TopFunc.params, .ret none].toArray)).set 6
     ([.call none fid_run2dTopU
       #[0, 1, 2, 3, 4, 5, 6, 26, 27, 28, 31, 32, 12, 13, 14, 15, 60, 61, 62, 63, 65, 66, 67, 68],
       .ret none].toArray)
@@ -909,7 +909,7 @@ theorem n4_full_callU
           diagTie p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 = 1)
     (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb) (hro : s.ro = false) :
     ∃ sF, StepCall unifiedProg s (.call none fid_n4Callable n4TopFunc.params) .normal sF ∧
-      ∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB := by
+      ∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB ∧ sF.ro = s.ro := by
   let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr rb rof,
     .f64 q0, .f64 q1, .f64 q2, .f64 q3, .f64 q4, .f64 q5, .f64 q6, .f64 q7,
     .f64 eps,
@@ -964,7 +964,7 @@ theorem n4_full_callU
   let OB : Block := (sB.mem ob).getD []
   let KB : Block := (sB.mem kb).getD []
   let RB : Block := (sB.mem rb).getD []
-  refine ⟨{ s with mem := sB.mem }, hstep, OB, KB, RB, ?_, ?_, ?_⟩
+  refine ⟨{ s with mem := sB.mem }, hstep, OB, KB, RB, ?_, ?_, ?_, rfl⟩
   · simpa [OB, hOf]
   · simpa [KB, hKf]
   · simpa [RB, hRf]
@@ -1133,5 +1133,116 @@ theorem poly_top_3U (s : State) (n : Nat)
   have hrun : BlockRunsCall unifiedProg s polyTopUFunc 0 (.ret none) sF := by
     exact BlockRunsCall.jump hD1 (BlockRunsCall.jump hD2 (BlockRunsCall.jump hD3 hbody))
   exact ⟨sF, hrun, hOf, hKf, hRf, by rw [hRoCall]; simpa [u3, u2, u1, hro2, hro1] using hro⟩
+
+
+theorem poly_top_4U (s : State) (n : Nat)
+    (ob oo kb ko rb rof : Nat) (O K R : Block)
+    (k eps : Nat)
+    (q0 q1 q2 q3 q4 q5 q6 q7 : Nat)
+    (p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 : Nat)
+    (h30 : s.locals 30 = some (.int IntTy.u32 n))
+    (h6 : s.locals 6 = some (.f64 eps))
+    (h7 : s.locals 7 = some (.ptr rb rof))
+    (h0 : s.locals 0 = some (.ptr ob oo))
+    (h1 : s.locals 1 = some (.ptr kb ko))
+    (h10 : s.locals 10 = some (.f64 q0)) (h11 : s.locals 11 = some (.f64 q1))
+    (h12 : s.locals 12 = some (.f64 q2)) (h13 : s.locals 13 = some (.f64 q3))
+    (h14 : s.locals 14 = some (.f64 q4)) (h15 : s.locals 15 = some (.f64 q5))
+    (h16 : s.locals 16 = some (.f64 q6)) (h17 : s.locals 17 = some (.f64 q7))
+    (h40 : s.locals 40 = some (.f64 p0)) (h41 : s.locals 41 = some (.f64 p1))
+    (h42 : s.locals 42 = some (.f64 p2)) (h43 : s.locals 43 = some (.f64 p3))
+    (h44 : s.locals 44 = some (.f64 p4)) (h45 : s.locals 45 = some (.f64 p5))
+    (h46 : s.locals 46 = some (.f64 p6)) (h47 : s.locals 47 = some (.f64 p7))
+    (h48 : s.locals 48 = some (.f64 p8)) (h49 : s.locals 49 = some (.f64 p9))
+    (h50 : s.locals 50 = some (.f64 p10)) (h51 : s.locals 51 = some (.f64 p11))
+    (hO : s.mem ob = some O) (hK : s.mem kb = some K) (hR : s.mem rb = some R)
+    (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
+    (hb0 : oo + emitI k * 4 + 4 ≤ O.length)
+    (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
+    (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
+    (hb0' : oo + emitI (emitKN k) * 4 + 4 ≤ O.length)
+    (hb1' : oo + emitI1 (emitKN k) * 4 + 4 ≤ O.length)
+    (hb2' : oo + emitI2 (emitKN k) * 4 + 4 ≤ O.length)
+    (hbk : ko + 4 ≤ K.length) (hk1lt : emitKN k < 2 ^ 32)
+    (hRoff : rof + 12 + 4 ≤ R.length)
+    (hd0 : convexDecision (orient2d q0 q1 q2 q3 q4 q5) (orient2d q0 q1 q4 q5 q6 q7) eps = 0 ∨
+           convexDecision (orient2d q0 q1 q2 q3 q4 q5) (orient2d q0 q1 q4 q5 q6 q7) eps = 1)
+    (hd1 : convexDecision (orient2d q2 q3 q4 q5 q6 q7) (orient2d q2 q3 q6 q7 q0 q1) eps = 0 ∨
+           convexDecision (orient2d q2 q3 q4 q5 q6 q7) (orient2d q2 q3 q6 q7 q0 q1) eps = 1)
+    (ht : diagTie p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 = 0 ∨
+          diagTie p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 = 1)
+    (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb)
+    (hn : n = 4) (hro : s.ro = false) :
+    ∃ sF, BlockRunsCall unifiedProg s polyTopUFunc 0 (.ret none) sF ∧
+      ∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB ∧ sF.ro = s.ro := by
+  obtain ⟨sD1, hD1, hmem1, hro1, h30_1, hpres1⟩ := unified_dispatch_ge3 s n h30 (by omega)
+  obtain ⟨sD, hD2, hmem, hroD, h30D, hpres2⟩ := unified_dispatch_4 sD1 n (by rw [h30_1]; exact h30) hn
+  have h6D : sD.locals 6 = some (.f64 eps) := by rw [hpres2 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h6
+  have h7D : sD.locals 7 = some (.ptr rb rof) := by rw [hpres2 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h7
+  have h0D : sD.locals 0 = some (.ptr ob oo) := by rw [hpres2 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h0
+  have h1D : sD.locals 1 = some (.ptr kb ko) := by rw [hpres2 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h1
+  have h10D : sD.locals 10 = some (.f64 q0) := by rw [hpres2 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h10
+  have h11D : sD.locals 11 = some (.f64 q1) := by rw [hpres2 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h11
+  have h12D : sD.locals 12 = some (.f64 q2) := by rw [hpres2 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h12
+  have h13D : sD.locals 13 = some (.f64 q3) := by rw [hpres2 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h13
+  have h14D : sD.locals 14 = some (.f64 q4) := by rw [hpres2 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h14
+  have h15D : sD.locals 15 = some (.f64 q5) := by rw [hpres2 15 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 15 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h15
+  have h16D : sD.locals 16 = some (.f64 q6) := by rw [hpres2 16 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 16 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h16
+  have h17D : sD.locals 17 = some (.f64 q7) := by rw [hpres2 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h17
+  have h40D : sD.locals 40 = some (.f64 p0) := by rw [hpres2 40 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 40 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h40
+  have h41D : sD.locals 41 = some (.f64 p1) := by rw [hpres2 41 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 41 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h41
+  have h42D : sD.locals 42 = some (.f64 p2) := by rw [hpres2 42 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 42 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h42
+  have h43D : sD.locals 43 = some (.f64 p3) := by rw [hpres2 43 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 43 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h43
+  have h44D : sD.locals 44 = some (.f64 p4) := by rw [hpres2 44 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 44 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h44
+  have h45D : sD.locals 45 = some (.f64 p5) := by rw [hpres2 45 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 45 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h45
+  have h46D : sD.locals 46 = some (.f64 p6) := by rw [hpres2 46 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 46 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h46
+  have h47D : sD.locals 47 = some (.f64 p7) := by rw [hpres2 47 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 47 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h47
+  have h48D : sD.locals 48 = some (.f64 p8) := by rw [hpres2 48 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 48 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h48
+  have h49D : sD.locals 49 = some (.f64 p9) := by rw [hpres2 49 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 49 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h49
+  have h50D : sD.locals 50 = some (.f64 p10) := by rw [hpres2 50 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 50 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h50
+  have h51D : sD.locals 51 = some (.f64 p11) := by rw [hpres2 51 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hpres1 51 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h51
+  let u1 := { sD with locals := sD.locals.upd 30 (.f64 eps) }
+  have hmov30 : StepCall unifiedProg sD (.mov 30 6) .normal u1 := by
+    exact StepCall.lift (StepF.mov h6D)
+  let u2 := { u1 with locals := u1.locals.upd 2 (.ptr rb rof) }
+  have hmov2 : StepCall unifiedProg u1 (.mov 2 7) .normal u2 := by
+    exact StepCall.lift (StepF.mov (by simpa [u2, u1, Locals.upd] using h7D))
+  obtain ⟨sF, hCall, OB, KB, RB, hOf, hKf, hRf, hRoCall⟩ :=
+    n4_full_callU u2 ob oo kb ko rb rof O K R k eps
+      q0 q1 q2 q3 q4 q5 q6 q7 p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11
+      (by simpa [u2, u1, Locals.upd] using h0D) (by simpa [u2, u1, Locals.upd] using h1D)
+      (by simpa [u2, u1, Locals.upd] using h7D)
+      (by simpa [u2, u1, Locals.upd] using h10D)
+      (by simpa [u2, u1, Locals.upd] using h11D)
+      (by simpa [u2, u1, Locals.upd] using h12D)
+      (by simpa [u2, u1, Locals.upd] using h13D)
+      (by simpa [u2, u1, Locals.upd] using h14D)
+      (by simpa [u2, u1, Locals.upd] using h15D)
+      (by simpa [u2, u1, Locals.upd] using h16D)
+      (by simpa [u2, u1, Locals.upd] using h17D)
+      (by simpa [u2, u1, Locals.upd] using h40D)
+      (by simpa [u2, u1, Locals.upd] using h41D)
+      (by simpa [u2, u1, Locals.upd] using h42D)
+      (by simpa [u2, u1, Locals.upd] using h43D)
+      (by simpa [u2, u1, Locals.upd] using h44D)
+      (by simpa [u2, u1, Locals.upd] using h45D)
+      (by simpa [u2, u1, Locals.upd] using h46D)
+      (by simpa [u2, u1, Locals.upd] using h47D)
+      (by simpa [u2, u1, Locals.upd] using h48D)
+      (by simpa [u2, u1, Locals.upd] using h49D)
+      (by simpa [u2, u1, Locals.upd] using h50D)
+      (by simpa [u2, u1, Locals.upd] using h51D)
+      rfl
+      (by rw [hmem, hmem1]; exact hO) (by rw [hmem, hmem1]; exact hK)
+      (by rw [hmem, hmem1]; exact hR)
+      (by rw [hmem, hmem1]; exact hload)
+      hb0 hb1 hb2 hb0' hb1' hb2' hbk hk1lt hRoff hd0 hd1 ht
+      hneOK hneOR hneKR (by simpa [u2, u1, hroD, hro1] using hro)
+  have hbody : BlockRunsCall unifiedProg sD polyTopUFunc 3 (.ret none) sF := by
+    exact BlockRunsCall.ret (RunsCall.step hmov30 (RunsCall.step hmov2
+      (RunsCall.step hCall (RunsCall.stop (rest := []) (StepCall.lift StepF.retNone) (by simp)))))
+  have hrun : BlockRunsCall unifiedProg s polyTopUFunc 0 (.ret none) sF := by
+    exact BlockRunsCall.jump hD1 (BlockRunsCall.jump hD2 hbody)
+  exact ⟨sF, hrun, OB, KB, RB, hOf, hKf, hRf, by rw [hRoCall]; simpa [u2, u1, hroD, hro1] using hro⟩
 
 end Obj.C0
