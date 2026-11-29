@@ -349,12 +349,12 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
   · simp [u2, u1, hroD2, hroD1]
   · have hkR : sR.mem kb = some (kFold K ko (n - 2)) := by
       rcases hbR12 with hb1 | hb2
-      · exact (hfanPost hb1).2
+      · exact (hfanPost hb1).2.2
       · exact (hearPost hb2).2
     simpa using hkR
   · have hkF : sR.mem kb = some (kFold K ko (n - 2)) := by
       rcases hbR12 with hb1 | hb2
-      · exact (hfanPost hb1).2
+      · exact (hfanPost hb1).2.2
       · exact (hearPost hb2).2
     have h : (n - 2) + 1 = n - 1 := by omega
     change Memory.load sR.mem (.int IntTy.u32) (.ptr kb ko) =
@@ -362,7 +362,7 @@ theorem poly_top_ge5 (s : State) (n : Nat) (c : PolyMemCtx s n) (hn5 : 5 ≤ n) 
     simpa [h] using kFold_load sR.mem kb ko (n - 2) K hkF hbk hcnt (by omega)
   · have hkF : sR.mem kb = some (kFold K ko (n - 2)) := by
       rcases hbR12 with hb1 | hb2
-      · exact (hfanPost hb1).2
+      · exact (hfanPost hb1).2.2
       · exact (hearPost hb2).2
     rcases hbR12 with hb1 | hb2
     · have hh := (hfanPost hb1).1
