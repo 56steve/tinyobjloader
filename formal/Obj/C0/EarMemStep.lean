@@ -252,4 +252,49 @@ theorem ear_mem_dispatch_step (s : State) (forced : Nat)
     change RunsCall earMemLoopProg s [.branch 38 3 4] (.jump 3) s
     exact RunsCall.stop (rest := []) hbr (by simp)
 
+
+
+/-! Callable `orient2d` in the canonical ear program, ready for a future
+geometric decision block. -/
+
+theorem ear_orient2d_call
+    (s : State) (a0 a1 b0 b1 c0 c1 : Nat)
+    (h0 : s.locals 0 = some (.f64 a0))
+    (h1 : s.locals 1 = some (.f64 a1))
+    (h2 : s.locals 2 = some (.f64 b0))
+    (h3 : s.locals 3 = some (.f64 b1))
+    (h4 : s.locals 4 = some (.f64 c0))
+    (h5 : s.locals 5 = some (.f64 c1)) :
+    ∃ sF, StepCall earMemLoopProg s
+      (.call (some 12) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal sF ∧
+      sF.locals 12 = some (.f64 (orient2d a0 a1 b0 b1 c0 c1)) ∧ sF.mem = s.mem := by
+  let vs : Array Val := #[.f64 a0, .f64 a1, .f64 b0, .f64 b1, .f64 c0, .f64 c1]
+  have hargs : readArgs s.locals #[0, 1, 2, 3, 4, 5] = some vs := by
+    simp [vs, readArgs, h0, h1, h2, h3, h4, h5]
+  have hf : earMemLoopProg.getFunc fid_earOrient2d = some orient2dFunc := fid_earOrient2d_correct
+  let frame : State := ⟨frameLocals orient2dFunc.params vs, s.mem, s.ro⟩
+  have hf0 : frame.locals 0 = some (.f64 a0) := by simp [frame, vs, orient2dFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf1 : frame.locals 1 = some (.f64 a1) := by simp [frame, vs, orient2dFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf2 : frame.locals 2 = some (.f64 b0) := by simp [frame, vs, orient2dFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf3 : frame.locals 3 = some (.f64 b1) := by simp [frame, vs, orient2dFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf4 : frame.locals 4 = some (.f64 c0) := by simp [frame, vs, orient2dFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  have hf5 : frame.locals 5 = some (.f64 c1) := by simp [frame, vs, orient2dFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+  obtain ⟨sB, hBody, hmemB⟩ := orient2d_refines frame a0 a1 b0 b1 c0 c1 hf0 hf1 hf2 hf3 hf4 hf5
+  have hBody'' : BlockRunsCall earMemLoopProg frame orient2dFunc 0
+      (.ret (some (.f64 (orient2d a0 a1 b0 b1 c0 c1)))) sB := by
+    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc]) frame orient2dFunc 0
+      (.ret (some (.f64 (orient2d a0 a1 b0 b1 c0 c1)))) sB
+    exact blockRunsCall_weaken_append (p := prog)
+      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc, orient2dFunc]) hBody
+  have hstep : StepCall earMemLoopProg s
+      (.call (some 12) fid_earOrient2d #[0, 1, 2, 3, 4, 5]) .normal
+      { s with locals := s.locals.upd 12 (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem } := by
+    exact StepCall.callSome (p := earMemLoopProg) (dst := 12) (f := fid_earOrient2d)
+      (args := #[0, 1, 2, 3, 4, 5]) (vs := vs) (fn := orient2dFunc)
+      (v := .f64 (orient2d a0 a1 b0 b1 c0 c1)) (s' := sB) hargs hf rfl hBody''
+  refine ⟨{ s with locals := s.locals.upd 12 (.f64 (orient2d a0 a1 b0 b1 c0 c1)), mem := sB.mem },
+    hstep, ?_, ?_⟩
+  · simp [Locals.upd]
+  · simpa [frame] using hmemB
+
 end Obj.C0
