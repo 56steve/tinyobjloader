@@ -1,3 +1,4 @@
+import Obj.C0.Orient2d
 import Obj.C0.SpliceLen
 import Obj.C0.EarOneIter
 import Obj.C0.EarFinish
@@ -60,7 +61,12 @@ def earMemLoopFunc : Func where
      .jump 0].toArray
   ]
 
-def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc]
+def earMemLoopProg : Prog := earOneIterProg ++ #[earMemLoopFunc, orient2dFunc]
+def fid_earOrient2d : Nat := earOneIterProg.size + 1
+
+theorem fid_earOrient2d_correct :
+    earMemLoopProg.getFunc fid_earOrient2d = some orient2dFunc := by
+  simp [earMemLoopProg, fid_earOrient2d, Prog.getFunc]
 
 theorem earMemLoopFunc_forced_body_eq :
     earMemLoopFunc.block 3 = earMemLoopFunc.block 4 := rfl
@@ -125,7 +131,7 @@ theorem ear_mem_body_step
   have hf0 : earOneIterProg.getFunc fid_memIter = some earOneIterFunc := by
     simp [earOneIterProg, earClipStepProg, Prog.getFunc, fid_memIter]
   have hf : earMemLoopProg.getFunc fid_memIter = some earOneIterFunc := by
-    exact getFunc_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc]) hf0
+    exact getFunc_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc]) hf0
   have hargs : readArgs s.locals #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22] = some vs := by
     simp [vs, readArgs, h0, h1, h2, h3, h12, h13, h14, h20, h21, h22]
   let frame : State := ⟨frameLocals earOneIterFunc.params vs, s.mem, s.ro⟩
@@ -147,8 +153,8 @@ theorem ear_mem_body_step
       (by simpa [frame] using hload) hb0 hb1 hb2 hbk hnidx hpidx
       hrem hrem32 hneOK hneON hneOP hneKN hneKP hneNP (by simp [frame, hro])
   have hBody' : BlockRunsCall earMemLoopProg frame earOneIterFunc 0 (.ret none) sB := by
-    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc]) frame earOneIterFunc 0 (.ret none) sB
-    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc]) hBody
+    change BlockRunsCall (earOneIterProg ++ #[earMemLoopFunc, orient2dFunc]) frame earOneIterFunc 0 (.ret none) sB
+    exact blockRunsCall_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc, orient2dFunc]) hBody
   have hcall : StepCall earMemLoopProg s
       (.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal
       { s with mem := sB.mem } := by
