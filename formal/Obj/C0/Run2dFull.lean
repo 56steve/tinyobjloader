@@ -1,5 +1,5 @@
 import Obj.C0.Run2dDispatch
-import Obj.C0.EarLoopCore
+import Obj.C0.EarMemLoop
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -10,23 +10,24 @@ open Obj.C0.Gen
 
 /-! End-to-end run2d refinement over one canonical program. -/
 
-def fid_earTop : Nat := prog.size + 1
-def fid_fanTop : Nat := earCoreProg.size
-def fid_run2dTop : Nat := earCoreProg.size + 1
+def fid_earTop : Nat := prog.size + 3
+def fid_fanTop : Nat := earMemLoopProg.size
+def fid_run2dTop : Nat := earMemLoopProg.size + 1
 
 def run2dTopFunc : Func where
-  params := #[0, 1, 2, 31, 32, 12, 15]
+  params := #[0, 1, 2, 3, 4, 5, 26, 27, 28, 31, 32, 12, 13, 14, 15]
   entry := 0
   blocks := #[
-    [.bin 20 .band (some IntTy.u32) 31 32,
+    [.bin 40 .band (some IntTy.u32) 31 32,
      .const 33 (.int IntTy.u32 0),
-     .bin 21 .ne (some IntTy.u32) 20 33,
-     .branch 21 1 2].toArray,
+     .bin 41 .ne (some IntTy.u32) 40 33,
+     .branch 41 1 2].toArray,
     [.call none fid_fanTop #[0, 1, 2], .ret none].toArray,
-    [.call none fid_earTop #[12, 15], .ret none].toArray
+    [.mov 20 26, .mov 21 27, .mov 22 28, .mov 2 4, .mov 3 5,
+     .call none fid_earTop #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22], .ret none].toArray
   ]
 
-def run2dFullProg : Prog := earCoreProg ++ #[fanLoop, run2dTopFunc]
+def run2dFullProg : Prog := earMemLoopProg ++ #[fanLoop, run2dTopFunc]
 
 theorem run2d_refines
     (s : State) (ob oo kb ko : Nat) (O K : Block) (n flags mask : Nat)
@@ -45,7 +46,26 @@ theorem run2d_refines
     (hb1 : ∀ j ≤ n, oo + emitI1 (j + 1) * 4 + 4 ≤ O.length)
     (hb2 : ∀ j ≤ n, oo + emitI2 (j + 1) * 4 + 4 ≤ O.length)
     (hn3 : 3 ≤ n) (hn32 : n < 2 ^ 32)
-    (hne : ob ≠ kb) (hro : s.ro = false) :
+    (hne : ob ≠ kb) (hro : s.ro = false)
+    (nb no pb po : Nat) (N P : Block) (prev d cc : Nat)
+    (h3 : s.locals 3 = some (.int IntTy.u32 0))
+    (h4 : s.locals 4 = some (.ptr nb no))
+    (h5 : s.locals 5 = some (.ptr pb po))
+    (h13 : s.locals 13 = some (.int IntTy.u32 0))
+    (h14 : s.locals 14 = some (.int IntTy.u32 0))
+    (h26 : s.locals 26 = some (.int IntTy.u32 prev))
+    (h27 : s.locals 27 = some (.int IntTy.u32 0))
+    (h28 : s.locals 28 = some (.int IntTy.u32 d))
+    (hN : s.mem nb = some N) (hP : s.mem pb = some P)
+    (hcellA0 : Cell N (no + 0 * 4) 4 d)
+    (hcellB0 : Cell N (no + d * 4) 4 cc)
+    (hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length)
+    (hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length)
+    (hprevn : prev ≤ n) (hdn : d ≤ n) (hccn : cc ≤ n)
+    (hposA : no + 0 * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + 0 * 4)
+    (hposB : no + d * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + d * 4)
+    (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
+    (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb) :
     ∃ sF b, BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none) sF ∧
       (b = 1 → sF.mem ob = some (fanFold O oo (n - 2)) ∧
                sF.mem kb = some (kFold K ko (n - 2))) ∧
@@ -54,8 +74,8 @@ theorem run2d_refines
   let v := Nat.land flags mask
   by_cases hv0 : v = 0
   · -- dispatch to label 2
-    let u1 := { s with locals := s.locals.upd 20 (.int IntTy.u32 0) }
-    have hband : StepCall run2dFullProg s (.bin 20 .band (some IntTy.u32) 31 32) .normal u1 := by
+    let u1 := { s with locals := s.locals.upd 40 (.int IntTy.u32 0) }
+    have hband : StepCall run2dFullProg s (.bin 40 .band (some IntTy.u32) 31 32) .normal u1 := by
       apply StepCall.lift
       apply StepF.bin (va := .int IntTy.u32 flags) (vb := .int IntTy.u32 mask) (v := .int IntTy.u32 0)
       · simpa [u1, Locals.upd] using h31
@@ -64,14 +84,14 @@ theorem run2d_refines
     let u2 := { u1 with locals := u1.locals.upd 33 (.int IntTy.u32 0) }
     have hc0 : StepCall run2dFullProg u1 (.const 33 (.int IntTy.u32 0)) .normal u2 :=
       StepCall.lift StepF.const
-    let u3 := { u2 with locals := u2.locals.upd 21 (.int IntTy.i32 0) }
-    have hne' : StepCall run2dFullProg u2 (.bin 21 .ne (some IntTy.u32) 20 33) .normal u3 := by
+    let u3 := { u2 with locals := u2.locals.upd 41 (.int IntTy.i32 0) }
+    have hne' : StepCall run2dFullProg u2 (.bin 41 .ne (some IntTy.u32) 40 33) .normal u3 := by
       apply StepCall.lift
       apply StepF.bin (va := .int IntTy.u32 0) (vb := .int IntTy.u32 0) (v := .int IntTy.i32 0)
       · rfl
       · rfl
       · simp [Memory.evalBin, IntTy.u32, Memory.boolVal]
-    have hbr : StepCall run2dFullProg u3 (.branch 21 1 2) (.jump 2) u3 := by
+    have hbr : StepCall run2dFullProg u3 (.branch 41 1 2) (.jump 2) u3 := by
       apply StepCall.lift
       apply StepF.branch (v := .int IntTy.i32 0) (b := false)
       · rfl
@@ -79,43 +99,150 @@ theorem run2d_refines
     have hdis : RunsCall run2dFullProg s (run2dTopFunc.block 0) (.jump 2) u3 :=
       RunsCall.step hband (RunsCall.step hc0 (RunsCall.step hne'
         (RunsCall.stop (rest := []) hbr (by simp))))
-    -- ear branch: build a frame for earCoreFunc
-    let vs : Array Val := #[.int IntTy.u32 n, .int IntTy.u32 0]
-    have hfe : run2dFullProg.getFunc fid_earTop = some earCoreFunc := by
-      simp [run2dFullProg, earCoreProg, Prog.getFunc, fid_earTop]
-    have hargs : readArgs u3.locals #[12, 15] = some vs := by
-      simp [vs, readArgs, h12, h15, u3, u2, u1, Locals.upd]
-    let frame : State := ⟨frameLocals earCoreFunc.params vs, u3.mem, u3.ro⟩
-    have hfr12 : frame.locals 12 = some (.int IntTy.u32 n) := by
-      simp [frame, vs, earCoreFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
-    have hfr15 : frame.locals 15 = some (.int IntTy.u32 0) := by
-      simp [frame, vs, earCoreFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
-    obtain ⟨sEframe, hEarFrame, h12E, hmemE, hroE⟩ :=
-      ear_core_loop (n - 3) frame n 0 (by omega) hfr12 hfr15 hn32
-        (by simpa [frame, u3, u2, u1] using hro)
-    have hbody : BlockRunsCall run2dFullProg frame earCoreFunc 0 (.ret none) sEframe := by
-      change BlockRunsCall (earCoreProg ++ #[fanLoop, run2dTopFunc]) frame earCoreFunc 0 (.ret none) sEframe
-      exact blockRunsCall_weaken_append (p := earCoreProg) (q := #[fanLoop, run2dTopFunc]) hEarFrame
-    have hcall : StepCall run2dFullProg u3 (.call none fid_earTop #[12, 15]) .normal
-        { u3 with mem := sEframe.mem } := by
+    -- ear branch: build a frame for the memory-bearing ear loop
+    let vs : Array Val := #[.ptr ob oo, .ptr kb ko, .ptr nb no, .ptr pb po,
+      .int IntTy.u32 n, .int IntTy.u32 0, .int IntTy.u32 0, .int IntTy.u32 0,
+      .int IntTy.u32 prev, .int IntTy.u32 0, .int IntTy.u32 d]
+    have hfe : run2dFullProg.getFunc fid_earTop = some earMemLoopFunc := by
+      simp [run2dFullProg, earMemLoopProg, earOneIterProg, earClipStepProg, Prog.getFunc, fid_earTop, fid_memIter]
+    have h4u : u3.locals 4 = some (.ptr nb no) := by simpa [u3, u2, u1, Locals.upd] using h4
+    have h5u : u3.locals 5 = some (.ptr pb po) := by simpa [u3, u2, u1, Locals.upd] using h5
+    have h26u : u3.locals 26 = some (.int IntTy.u32 prev) := by simpa [u3, u2, u1, Locals.upd] using h26
+    have h27u : u3.locals 27 = some (.int IntTy.u32 0) := by simpa [u3, u2, u1, Locals.upd] using h27
+    have h28u : u3.locals 28 = some (.int IntTy.u32 d) := by simpa [u3, u2, u1, Locals.upd] using h28
+    let v1 := { u3 with locals := u3.locals.upd 20 (.int IntTy.u32 prev) }
+    have hmov20 : StepCall run2dFullProg u3 (.mov 20 26) .normal v1 := by
+      exact StepCall.lift (StepF.mov h26u)
+    let v2 := { v1 with locals := v1.locals.upd 21 (.int IntTy.u32 0) }
+    have hmov21 : StepCall run2dFullProg v1 (.mov 21 27) .normal v2 := by
+      exact StepCall.lift (StepF.mov (by simpa [v1, Locals.upd] using h27u))
+    let v3 := { v2 with locals := v2.locals.upd 22 (.int IntTy.u32 d) }
+    have hmov22 : StepCall run2dFullProg v2 (.mov 22 28) .normal v3 := by
+      exact StepCall.lift (StepF.mov (by simpa [v2, v1, Locals.upd] using h28u))
+    let w1 := { v3 with locals := v3.locals.upd 2 (.ptr nb no) }
+    have hmov2 : StepCall run2dFullProg v3 (.mov 2 4) .normal w1 := by
+      apply StepCall.lift
+      exact StepF.mov (by simpa [v3, v2, v1, Locals.upd] using h4u)
+    let w2 := { w1 with locals := w1.locals.upd 3 (.ptr pb po) }
+    have hmov3 : StepCall run2dFullProg w1 (.mov 3 5) .normal w2 := by
+      apply StepCall.lift
+      exact StepF.mov (by simpa [w1, v3, v2, v1, Locals.upd] using h5u)
+    have hargs : readArgs w2.locals
+        #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22] = some vs := by
+      simp [vs, readArgs, w2, w1, v3, v2, v1, u3, u2, u1, Locals.upd,
+        h0, h1, h2, h3, h12, h13, h14, h15]
+    let frame : State := ⟨frameLocals earMemLoopFunc.params vs, u3.mem, u3.ro⟩
+    have hfr0 : frame.locals 0 = some (.ptr ob oo) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr1 : frame.locals 1 = some (.ptr kb ko) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr2 : frame.locals 2 = some (.ptr nb no) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr3 : frame.locals 3 = some (.ptr pb po) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr12 : frame.locals 12 = some (.int IntTy.u32 n) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr13 : frame.locals 13 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr14 : frame.locals 14 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr15 : frame.locals 15 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr20 : frame.locals 20 = some (.int IntTy.u32 prev) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr21 : frame.locals 21 = some (.int IntTy.u32 0) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hfr22 : frame.locals 22 = some (.int IntTy.u32 d) := by simp [frame, vs, earMemLoopFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
+    have hOfFrame : frame.mem ob = some O := by simpa [frame] using hO
+    have hKfFrame : frame.mem kb = some K := by simpa [frame] using hK
+    have hNfFrame : frame.mem nb = some N := by simpa [frame] using hN
+    have hPfFrame : frame.mem pb = some P := by simpa [frame] using hP
+    have hloadFrame : Memory.load frame.mem (.int IntTy.u32) (.ptr kb ko) =
+        .ok (.int IntTy.u32 1) := by
+      simpa using kFold_load frame.mem kb ko 0 K hKfFrame hbk hcnt (by omega)
+    have hcellAFrame : Cell N (no + 0 * 4) 4 d := hcellA0
+    have hcellBFrame : Cell N (no + d * 4) 4 cc := hcellB0
+    have hb0e : ∀ j ≤ n, oo + emitI j * 4 + 4 ≤ O.length := by
+      intro j hj
+      by_cases hj0 : j = 0
+      · subst j
+        have hE : emitI 0 = 0 := by decide
+        have h := hb0 0 (by omega)
+        simp [hE] at h ⊢
+        omega
+      · have hj1 : (j - 1) + 1 = j := by omega
+        have h := hb0 (j - 1) (by omega)
+        simpa [hj1] using h
+    have hb1e : ∀ j ≤ n, oo + emitI1 j * 4 + 4 ≤ O.length := by
+      intro j hj
+      by_cases hj0 : j = 0
+      · subst j
+        have hE0 : emitI 0 = 0 := by decide
+        have hE1 : emitI1 0 = 1 := by decide
+        have hE1s : emitI1 1 = 4 := by decide
+        have h := hb1 0 (by omega)
+        simp [hE0, hE1, hE1s] at h ⊢
+        omega
+      · have hj1 : (j - 1) + 1 = j := by omega
+        have h := hb1 (j - 1) (by omega)
+        simpa [hj1] using h
+    have hb2e : ∀ j ≤ n, oo + emitI2 j * 4 + 4 ≤ O.length := by
+      intro j hj
+      by_cases hj0 : j = 0
+      · subst j
+        have hE0 : emitI 0 = 0 := by decide
+        have hE2 : emitI2 0 = 2 := by decide
+        have hE2s : emitI2 1 = 5 := by decide
+        have h := hb2 0 (by omega)
+        simp [hE0, hE2, hE2s] at h ⊢
+        omega
+      · have hj1 : (j - 1) + 1 = j := by omega
+        have h := hb2 (j - 1) (by omega)
+        simpa [hj1] using h
+    have hkIter : ∀ j ≤ n - 1, emitKN j < 2 ^ 32 := by
+      intro j hj
+      by_cases hj0 : j = 0
+      · subst j
+        have hE : emitKN 0 = 1 := by decide
+        rw [hE]
+        decide
+      · have hj1 : (j - 1) + 1 = j := by omega
+        rw [← hj1, hkn (j - 1) (by omega)]
+        omega
+    have hkEqFn : ∀ j ≤ n - 1, emitKN j = j + 1 := by
+      intro j hj
+      by_cases hj0 : j = 0
+      · subst j
+        have hE : emitKN 0 = 1 := by decide
+        rw [hE]
+      · have hj1 : (j - 1) + 1 = j := by omega
+        rw [← hj1, hkn (j - 1) (by omega)]
+    obtain ⟨sEframe, hEarFrame, OF, KF, NF, PF, hOfE, hKfE, hNfE, hPfE⟩ :=
+      ear_mem_loop (n - 3) n frame ob oo kb ko nb no pb po O K N P
+        1 prev 0 d cc n (by omega)
+        hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22
+        hOfFrame hKfFrame hNfFrame hPfFrame hloadFrame
+        hcellAFrame hcellBFrame hb0e hb1e hb2e hbk (by omega) hkIter hkEqFn (by omega)
+        hnidx hpidx (by omega) (hdn) (hprevn) hposA hposB (by omega) (by omega)
+        hne hneON hneOP hneKN hneKP hneNP
+        (by simpa [frame, w2, w1, u3, u2, u1] using hro)
+    have hbody : BlockRunsCall run2dFullProg frame earMemLoopFunc 0 (.ret none) sEframe := by
+      change BlockRunsCall (earClipStepProg ++ #[earOneIterFunc, earMemLoopFunc, fanLoop, run2dTopFunc])
+        frame earMemLoopFunc 0 (.ret none) sEframe
+      exact blockRunsCall_weaken_append (p := earMemLoopProg)
+        (q := #[fanLoop, run2dTopFunc]) hEarFrame
+    have hcall : StepCall run2dFullProg w2
+        (.call none fid_earTop #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]) .normal
+        { w2 with mem := sEframe.mem } := by
       exact StepCall.callNone (p := run2dFullProg) (f := fid_earTop)
-        (args := #[12, 15]) (vs := vs) (fn := earCoreFunc) (v := none)
-        (s' := sEframe) hargs hfe rfl hbody
-    have hret : StepCall run2dFullProg { u3 with mem := sEframe.mem } (.ret none) (.ret none)
-        { u3 with mem := sEframe.mem } := StepCall.lift StepF.retNone
+        (args := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]) (vs := vs)
+        (fn := earMemLoopFunc) (v := none) (s' := sEframe) hargs hfe rfl hbody
+    have hret : StepCall run2dFullProg { w2 with mem := sEframe.mem } (.ret none) (.ret none)
+        { w2 with mem := sEframe.mem } := StepCall.lift StepF.retNone
     have hrun : BlockRunsCall run2dFullProg s run2dTopFunc 0 (.ret none)
-        { u3 with mem := sEframe.mem } := by
+        { w2 with mem := sEframe.mem } := by
       unfold run2dTopFunc
       exact BlockRunsCall.jump hdis
-        (BlockRunsCall.ret (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp))))
-    refine ⟨{ u3 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_⟩
+        (BlockRunsCall.ret (RunsCall.step hmov20 (RunsCall.step hmov21
+          (RunsCall.step hmov22 (RunsCall.step hmov2 (RunsCall.step hmov3
+            (RunsCall.step hcall (RunsCall.stop (rest := []) hret (by simp)))))))))
+    refine ⟨{ w2 with mem := sEframe.mem }, 2, hrun, ?_, ?_, Or.inr rfl, ?_⟩
     · intro hb; omega
-    · intro hb; exact ⟨by simp [hmemE, frame, u3, u2, u1, hO],
-        by simp [hmemE, frame, u3, u2, u1, hK]⟩
+    · intro hb; exact ⟨by simpa [hOfE], by simpa [hKfE]⟩
     · intro hb; exact ear_triangle_count n (by omega)
   · -- dispatch to label 1
-    let u1 := { s with locals := s.locals.upd 20 (.int IntTy.u32 v) }
-    have hband : StepCall run2dFullProg s (.bin 20 .band (some IntTy.u32) 31 32) .normal u1 := by
+    let u1 := { s with locals := s.locals.upd 40 (.int IntTy.u32 v) }
+    have hband : StepCall run2dFullProg s (.bin 40 .band (some IntTy.u32) 31 32) .normal u1 := by
       apply StepCall.lift
       apply StepF.bin (va := .int IntTy.u32 flags) (vb := .int IntTy.u32 mask) (v := .int IntTy.u32 v)
       · simpa [u1, Locals.upd] using h31
@@ -124,14 +251,14 @@ theorem run2d_refines
     let u2 := { u1 with locals := u1.locals.upd 33 (.int IntTy.u32 0) }
     have hc0 : StepCall run2dFullProg u1 (.const 33 (.int IntTy.u32 0)) .normal u2 :=
       StepCall.lift StepF.const
-    let u3 := { u2 with locals := u2.locals.upd 21 (.int IntTy.i32 1) }
-    have hne' : StepCall run2dFullProg u2 (.bin 21 .ne (some IntTy.u32) 20 33) .normal u3 := by
+    let u3 := { u2 with locals := u2.locals.upd 41 (.int IntTy.i32 1) }
+    have hne' : StepCall run2dFullProg u2 (.bin 41 .ne (some IntTy.u32) 40 33) .normal u3 := by
       apply StepCall.lift
       apply StepF.bin (va := .int IntTy.u32 v) (vb := .int IntTy.u32 0) (v := .int IntTy.i32 1)
       · rfl
       · rfl
       · simp [Memory.evalBin, IntTy.u32, Memory.boolVal, hv0]
-    have hbr : StepCall run2dFullProg u3 (.branch 21 1 2) (.jump 1) u3 := by
+    have hbr : StepCall run2dFullProg u3 (.branch 41 1 2) (.jump 1) u3 := by
       apply StepCall.lift
       apply StepF.branch (v := .int IntTy.i32 1) (b := true)
       · rfl
@@ -157,8 +284,12 @@ theorem run2d_refines
         (by intro j hj; simpa [frame] using hb2 j hj)
         hn3 hn32 (by simp [frame, hne]) (by simpa [frame, u3, u2, u1] using hro)
     have hbody : BlockRunsCall run2dFullProg frame fanLoop 0 (.ret none) sFframe := by
-      change BlockRunsCall (fanStepProg ++ #[earCoreFunc, fanLoop, run2dTopFunc]) frame fanLoop 0 (.ret none) sFframe
-      exact blockRunsCall_weaken_append (p := fanStepProg) (q := #[earCoreFunc, fanLoop, run2dTopFunc]) hFanFrame
+      change BlockRunsCall (earClipStepProg ++ #[earOneIterFunc, earMemLoopFunc, fanLoop, run2dTopFunc])
+        frame fanLoop 0 (.ret none) sFframe
+      exact blockRunsCall_weaken_append (p := earMemLoopProg)
+        (q := #[fanLoop, run2dTopFunc]) (blockRunsCall_weaken_append (p := earClipStepProg)
+          (q := #[earOneIterFunc, earMemLoopFunc]) (blockRunsCall_weaken_append
+            (p := fanStepProg) (q := #[earClipStepFunc]) hFanFrame))
     have hcall : StepCall run2dFullProg u3 (.call none fid_fanTop #[0, 1, 2]) .normal
         { u3 with mem := sFframe.mem } := by
       exact StepCall.callNone (p := run2dFullProg) (f := fid_fanTop)

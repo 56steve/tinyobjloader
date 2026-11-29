@@ -30,11 +30,13 @@ theorem ear_mem_loop
     (hb1 : ∀ j ≤ n, oo + emitI1 j * 4 + 4 ≤ O.length)
     (hb2 : ∀ j ≤ n, oo + emitI2 j * 4 + 4 ≤ O.length)
     (hbk : ko + 4 ≤ K.length) (hk : k ≤ n)
-    (hkIter : ∀ j, emitKN j < 2 ^ 32) (hkIterN : ∀ j, emitKN j ≤ n)
+    (hkIter : ∀ j ≤ n - 1, emitKN j < 2 ^ 32)
+    (hkEqFn : ∀ j ≤ n - 1, emitKN j = j + 1) (hksum : k + rem = n + 1)
     (hnidx : ∀ j ≤ n, no + j * 4 + 4 ≤ N.length)
     (hpidx : ∀ j ≤ n, po + j * 4 + 4 ≤ P.length)
     (hcur : cur ≤ n) (hbnd : b ≤ n) (hprev : prev ≤ n)
-    (hprevA : prev < cur) (hprevB : prev < b)
+    (hposA : no + cur * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + cur * 4)
+    (hposB : no + b * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + b * 4)
     (hrem32 : rem < 2 ^ 32) (hremn : rem ≤ n)
     (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
     (hneKN : kb ≠ nb) (hneKP : kb ≠ pb) (hneNP : nb ≠ pb)
@@ -97,8 +99,8 @@ theorem ear_mem_loop
           (by simpa [hmD] using hO) (by simpa [hmD] using hK)
           (by simpa [hmD] using hN) (by simpa [hmD] using hP)
           (by simpa [hmD] using hload)
-          (hb0 k hk) (hb1 k hk) (hb2 k hk) hbk (hkIter k)
-          (hnidx prev hprev) hcellA hcellB hprevA hprevB (hpidx b hbnd)
+          (hb0 k hk) (hb1 k hk) (hb2 k hk) hbk (hkIter k (by omega))
+          (hnidx prev hprev) hcellA hcellB hposA hposB (hpidx b hbnd)
           hgt hrem32 hneOK hneON hneOP hneKN hneKP hneNP
           (by simpa [hroD] using hro)
       let sB := Classical.choose hBodyEx
@@ -145,8 +147,9 @@ theorem ear_mem_loop
           (by rw [hloc.get 21 (by decide) (by decide), hlocG.get 21 (by decide) (by decide)]; exact h21)
           (by rw [hloc.get 22 (by decide) (by decide), hlocG.get 22 (by decide) (by decide)]; exact h22)
           hOF hKF hNF hPF hloadB hcellAnext hcellBnext
-          hb0' hb1' hb2' hbk' (hkIterN k)
-          hnidx' hpidx' hcur hbnd hprev hprevA hprevB
+          hb0' hb1' hb2' hbk' (by rw [hkEqFn k (by omega)]; omega)
+          (by rw [hkEqFn k (by omega)]; omega)
+          hnidx' hpidx' hcur hbnd hprev hposA hposB
           (by omega) (by omega)
           (by rw [hres.roSame, hroD]; exact hro)
       let sF := Classical.choose hEx

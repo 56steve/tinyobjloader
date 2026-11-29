@@ -17,7 +17,7 @@ decrements `remaining` in the caller. This is the memory-bearing counterpart
 of `earCoreFunc`'s remaining-only body.
 -/
 
-def fid_memIter : Nat := prog.size + 1
+def fid_memIter : Nat := prog.size + 2
 
 def earMemLoopFunc : Func where
   params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22]
@@ -78,7 +78,9 @@ theorem ear_mem_body_step
     (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
     (hbk : ko + 4 ≤ K.length) (hk1lt : emitKN k < 2 ^ 32)
     (hnidx : no + prev * 4 + 4 ≤ N.length) (hcellCur : Cell N (no + cur * 4) 4 next)
-    (hcellNext : Cell N (no + next * 4) 4 d) (hprevcur : prev < cur) (hprevnext : prev < next)
+    (hcellNext : Cell N (no + next * 4) 4 d)
+    (hposA : no + cur * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + cur * 4)
+    (hposB : no + next * 4 + 4 ≤ no + prev * 4 ∨ no + prev * 4 + 4 ≤ no + next * 4)
     (hpidx : po + next * 4 + 4 ≤ P.length)
     (hrem : 3 < rem) (hrem32 : rem < 2 ^ 32)
     (hneOK : ob ≠ kb) (hneON : ob ≠ nb) (hneOP : ob ≠ pb)
@@ -91,9 +93,7 @@ theorem ear_mem_body_step
     .int IntTy.u32 rem, .int IntTy.u32 0, .int IntTy.u32 0,
     .int IntTy.u32 prev, .int IntTy.u32 cur, .int IntTy.u32 next]
   have hf0 : earOneIterProg.getFunc fid_memIter = some earOneIterFunc := by
-    change (((prog.push earClipStepFunc).push earOneIterFunc)[prog.size + 1]?) = some earOneIterFunc
-    rw [Array.getElem?_push]
-    simp
+    simp [earOneIterProg, earClipStepProg, Prog.getFunc, fid_memIter]
   have hf : earMemLoopProg.getFunc fid_memIter = some earOneIterFunc := by
     exact getFunc_weaken_append (p := earOneIterProg) (q := #[earMemLoopFunc]) hf0
   have hargs : readArgs s.locals #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22] = some vs := by
@@ -175,13 +175,13 @@ theorem ear_mem_body_step
           apply cell_splice_other N (no + prev * 4) (encodeLE 4 next) (no + cur * 4) 4 next
           · simpa [encodeLE_length] using hsp
           · exact hcellCur
-          · exact Or.inr (by simp [encodeLE_length]; omega),
+          · simpa [encodeLE_length] using hposA,
         by
           have hsp : no + prev * 4 + 4 ≤ N.length := by simpa [encodeLE_length] using hnidx
           apply cell_splice_other N (no + prev * 4) (encodeLE 4 next) (no + next * 4) 4 d
           · simpa [encodeLE_length] using hsp
           · exact hcellNext
-          · exact Or.inr (by simp [encodeLE_length]; omega)⟩
+          · simpa [encodeLE_length] using hposB⟩
     · exact ⟨by
         intro r h12' h32'
         simp [u3, u2, u1, Locals.upd, h12', h32']⟩

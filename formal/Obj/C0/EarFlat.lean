@@ -2,6 +2,7 @@ import Obj.C0.EarProgress
 import Obj.C0.WorkBind
 import Obj.C0.PolyCore4Proof
 import Obj.C0.Weaken
+import Obj.C0.Run2d
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -42,8 +43,8 @@ def earClipStepFunc : Func where
      .ret none].toArray
   ]
 
-def earClipStepProg : Prog := prog ++ #[earClipStepFunc]
-def fid_earClipStep : Nat := prog.size
+def earClipStepProg : Prog := prog ++ #[fanStepFunc, earClipStepFunc]
+def fid_earClipStep : Nat := prog.size + 1
 
 theorem ear_clip_step_refines
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
@@ -117,9 +118,10 @@ theorem ear_clip_step_refines
   have hu1l12 : u1.locals 12 = some (.int IntTy.u32 rem) := by simpa [hu1loc] using h12
   have hEmit2 : StepCall earClipStepProg s
       (.call none 8 #[0, 1, 20, 21, 22]) .normal u1 := by
-    change StepCall (prog ++ #[earClipStepFunc]) s
-      (.call none 8 #[0, 1, 20, 21, 22]) .normal { s with mem := w1.mem }
-    simpa [hw1eq] using stepCall_weaken_append (p := prog) (q := #[earClipStepFunc]) hEmit
+    have hEmit' := hEmit
+    rw [hw1eq] at hEmit'
+    simpa [earClipStepProg] using stepCall_weaken_append (p := prog)
+      (q := #[fanStepFunc, earClipStepFunc]) hEmit' 
   -- 2. nxt[prev] = next
   have hnptr : Memory.ptrAddN u1.mem (.ptr nb no) (prev * 4) =
       .ok (.ptr nb (no + prev * 4)) := by

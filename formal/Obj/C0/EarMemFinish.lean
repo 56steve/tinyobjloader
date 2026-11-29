@@ -102,10 +102,10 @@ theorem ear_mem_finish_step
       (by simpa [u5, u4, u3, u2, u1] using hload)
       hb0 hb1 hb2 hbk hneOK (by simpa [u5, u4, u3, u2, u1] using hro)
   have hEmit2 : StepCall earMemLoopProg u5 (.call none 8 #[0, 1, 20, 21, 22]) .normal w1 := by
-    change StepCall (earOneIterProg ++ #[earMemLoopFunc]) u5
+    change StepCall earMemLoopProg u5
       (.call none 8 #[0, 1, 20, 21, 22]) .normal w1
     exact stepCall_weaken_append (p := prog)
-      (q := #[earClipStepFunc, earOneIterFunc, earMemLoopFunc]) hEmit
+      (q := #[fanStepFunc, earClipStepFunc, earOneIterFunc, earMemLoopFunc]) hEmit
   have hret : StepCall earMemLoopProg w1 (.ret none) (.ret none) w1 :=
     StepCall.lift StepF.retNone
   have hrun : BlockRunsCall earMemLoopProg s earMemLoopFunc 2 (.ret none) w1 := by

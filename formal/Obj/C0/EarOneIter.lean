@@ -21,13 +21,13 @@ def earOneIterFunc : Func where
   params := #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]
   entry := 0
   blocks := #[
-    [.call none (prog.size) #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],
+    [.call none (prog.size + 1) #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],
      .ret none].toArray
   ]
 
 def earOneIterProg : Prog := earClipStepProg ++ #[earOneIterFunc]
 def fid_earOneIter : Nat := earClipStepProg.size
-def fid_clip_in_iter : Nat := prog.size
+def fid_clip_in_iter : Nat := prog.size + 1
 
 theorem ear_one_iter_refines
     (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
@@ -71,8 +71,8 @@ theorem ear_one_iter_refines
     .int IntTy.u32 rem, .int IntTy.u32 0, .int IntTy.u32 0,
     .int IntTy.u32 prev, .int IntTy.u32 cur, .int IntTy.u32 next]
   let frame : State := ⟨frameLocals earClipStepFunc.params vs, s.mem, s.ro⟩
-  have hf : earClipStepProg.getFunc prog.size = some earClipStepFunc := by
-    simp [earClipStepProg, Prog.getFunc]
+  have hf : earClipStepProg.getFunc fid_clip_in_iter = some earClipStepFunc := by
+    simp [earClipStepProg, Prog.getFunc, fid_clip_in_iter]
   have hargs : readArgs s.locals #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22] = some vs := by
     simp [vs, readArgs, h0, h1, h2, h3, h12, h13, h14, h20, h21, h22]
   have hf0 : frame.locals 0 = some (.ptr ob oo) := by simp [frame, vs, earClipStepFunc, frameLocals, List.idxOf?, List.findIdx?, List.findIdx?.go]
@@ -93,14 +93,14 @@ theorem ear_one_iter_refines
       hneOK hneON hneOP hneKN hneKP hneNP (by simp [frame, hro])
   let w2 : State := { s with mem := w1.mem }
   have hStep : StepCall earClipStepProg s
-      (.call none prog.size #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal w2 := by
-    exact StepCall.callNone (p := earClipStepProg) (f := prog.size)
+      (.call none fid_clip_in_iter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal w2 := by
+    exact StepCall.callNone (p := earClipStepProg) (f := fid_clip_in_iter)
       (args := #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) (vs := vs)
       (fn := earClipStepFunc) (v := none) (s' := w1) hargs hf rfl hBody
   have hStep2 : StepCall earOneIterProg s
       (.call none fid_clip_in_iter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal w2 := by
     change StepCall (earClipStepProg ++ #[earOneIterFunc]) s
-      (.call none prog.size #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal w2
+      (.call none fid_clip_in_iter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22]) .normal w2
     exact stepCall_weaken_append (p := earClipStepProg) (q := #[earOneIterFunc]) hStep
   have hj0 : StepCall earOneIterProg w2 (.jump 0) (.jump 0) w2 :=
     StepCall.lift (StepF.jump (target := 0))
