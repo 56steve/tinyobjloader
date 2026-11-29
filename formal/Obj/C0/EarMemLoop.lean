@@ -242,4 +242,46 @@ theorem ear_branch_final_k_cell (K : Block) (ko n : Nat) (hn2 : 2 ≤ n)
   have h : (n - 2) + 1 = n - 1 := by omega
   simpa [h] using kFold_take K ko (n - 2) hbk hcnt
 
+theorem earOFoldFrom_length (O : Block) (oo k prev cur next : Nat) (d : Nat)
+    (hkpos : 1 ≤ k)
+    (h : ∀ j, 1 ≤ j → j ≤ k + d - 1 →
+      oo + emitI j * 4 + 4 ≤ O.length ∧
+      oo + emitI1 j * 4 + 4 ≤ O.length ∧
+      oo + emitI2 j * 4 + 4 ≤ O.length) :
+    (earOFoldFrom O oo k prev cur next d).length = O.length := by
+  induction d generalizing O k with
+  | zero => rfl
+  | succ d ih =>
+      dsimp [earOFoldFrom]
+      have hk := h k hkpos (by omega)
+      have hstep : (earOFoldStep O oo k prev cur next).length = O.length := by
+        dsimp [earOFoldStep]
+        exact splice3_length O
+          (oo + emitI k * 4) (oo + emitI1 k * 4) (oo + emitI2 k * 4)
+          (encodeLE 4 prev) (encodeLE 4 cur) (encodeLE 4 next)
+          (by simpa [encodeLE_length] using hk.1)
+          (by simpa [encodeLE_length] using hk.2.1)
+          (by simpa [encodeLE_length] using hk.2.2)
+      simpa [hstep] using ih (earOFoldStep O oo k prev cur next) (k + 1) (by omega) (by
+        intro j hj hjle
+        rw [hstep]
+        exact h j hj (by omega))
+
+theorem earOFinal_length (O : Block) (oo k prev cur b c d : Nat) (hkpos : 1 ≤ k)
+    (h : ∀ j, 1 ≤ j → j ≤ k + d →
+      oo + emitI j * 4 + 4 ≤ O.length ∧
+      oo + emitI1 j * 4 + 4 ≤ O.length ∧
+      oo + emitI2 j * 4 + 4 ≤ O.length) :
+    (earOFinal (earOFoldFrom O oo k prev cur b d) oo (k + d) cur b c).length = O.length := by
+  have hlen := earOFoldFrom_length O oo k prev cur b d hkpos (by
+    intro j hj hjle
+    exact h j hj (by omega))
+  dsimp [earOFinal]
+  exact (splice3_length (earOFoldFrom O oo k prev cur b d)
+    (oo + emitI (k + d) * 4) (oo + emitI1 (k + d) * 4) (oo + emitI2 (k + d) * 4)
+    (encodeLE 4 cur) (encodeLE 4 b) (encodeLE 4 c)
+    (by simpa [encodeLE_length, hlen] using (h (k + d) (by omega) (by omega)).1)
+    (by simpa [encodeLE_length, hlen] using (h (k + d) (by omega) (by omega)).2.1)
+    (by simpa [encodeLE_length, hlen] using (h (k + d) (by omega) (by omega)).2.2)).trans hlen
+
 end Obj.C0
