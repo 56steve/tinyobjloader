@@ -43,8 +43,8 @@ def earMemLoopFunc : Func where
      .bin 51 .gt (some IntTy.u32) 12 50,
      .branch 51 1 2].toArray,
     [.call none fid_memIter #[0, 1, 2, 3, 12, 13, 14, 20, 21, 22],
-     .const 32 (.int IntTy.u32 1),
-     .bin 12 .sub (some IntTy.u32) 12 32,
+     .const 64 (.int IntTy.u32 1),
+     .bin 12 .sub (some IntTy.u32) 12 64,
      .jump 0].toArray,
     [.mov 20 15,
      .index 30 2 20 4,
@@ -150,11 +150,11 @@ theorem ear_mem_body_step
   -- decrement in caller
   let u1 := { s with mem := sB.mem }
   have hu12 : u1.locals 12 = some (.int IntTy.u32 rem) := by simpa [u1] using h12
-  let u2 := { u1 with locals := u1.locals.upd 32 (.int IntTy.u32 1) }
-  have hc32 : StepCall earMemLoopProg u1 (.const 32 (.int IntTy.u32 1)) .normal u2 :=
+  let u2 := { u1 with locals := u1.locals.upd 64 (.int IntTy.u32 1) }
+  have hc32 : StepCall earMemLoopProg u1 (.const 64 (.int IntTy.u32 1)) .normal u2 :=
     StepCall.lift StepF.const
   let u3 := { u2 with locals := u2.locals.upd 12 (.int IntTy.u32 (rem - 1)) }
-  have hsub : StepCall earMemLoopProg u2 (.bin 12 .sub (some IntTy.u32) 12 32) .normal u3 := by
+  have hsub : StepCall earMemLoopProg u2 (.bin 12 .sub (some IntTy.u32) 12 64) .normal u3 := by
     apply StepCall.lift
     apply StepF.bin (va := .int IntTy.u32 rem) (vb := .int IntTy.u32 1)
       (v := .int IntTy.u32 (rem - 1))
