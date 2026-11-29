@@ -73,6 +73,7 @@ import Obj.C0.EarGuardCounterCanonical
 import Obj.C0.EarGuardCounterRun
 import Obj.C0.EarGuardCanon
 import Obj.C0.EarDecision
+import Obj.C0.EarGeom
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
 import Obj.C0.N3Prepare

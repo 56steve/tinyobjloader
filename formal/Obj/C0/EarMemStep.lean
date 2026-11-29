@@ -1,3 +1,4 @@
+import Obj.C0.EarGeom
 import Obj.C0.Orient2d
 import Obj.C0.EarFlatDecision
 import Obj.C0.SpliceLen
