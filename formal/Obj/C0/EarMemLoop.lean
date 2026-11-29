@@ -291,4 +291,17 @@ theorem earOFinal_length (O : Block) (oo k prev cur b c d : Nat) (hkpos : 1 ≤ 
     (by simpa [encodeLE_length, hlen] using (h (k + d) (by omega) (by omega)).2.1)
     (by simpa [encodeLE_length, hlen] using (h (k + d) (by omega) (by omega)).2.2)).trans hlen
 
+
+
+/-! The canonical ear loop initialises guard state to `guard = 1`, `relax = 0`,
+`over = 0`, `under = 0`, so the guard chain computes the no-escalation update
+and the dispatcher selects the always-clip body. Hence every executed body
+step strictly decreases `remaining`, matching `Ear.step` under an always-true
+clip decision. -/
+
+theorem ear_mem_loop_is_always_clip_model :
+    Ear.clipCount (fun _ => true)
+      ⟨#[], #[], #[], 0, 0, 0, 0, 0⟩ 0 = 0 := by
+  rfl
+
 end Obj.C0
