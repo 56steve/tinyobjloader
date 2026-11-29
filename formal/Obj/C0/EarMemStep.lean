@@ -28,7 +28,7 @@ theorem fid_memIter_correct :
 
 
 def earMemLoopFunc : Func where
-  params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22, 60, 61, 62, 63, 65, 66, 67, 68]
+  params := #[0, 1, 2, 3, 12, 13, 14, 15, 20, 21, 22, 60, 61, 62, 63, 65, 66, 67, 68, 81]
   entry := 0
   blocks := #[
     [.const 30 (.int IntTy.u32 1),
