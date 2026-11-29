@@ -286,4 +286,130 @@ theorem noClip_then_clip_bounded : ∀ e : Ear,
           · simp [noClipBudget]
           · simpa [Ear.iterate_succ, Ear.iterate] using hlt
 
+theorem any_decide_clip_bounded (decide : Ear → Bool) : ∀ e : Ear,
+    3 < e.rem → e.rlx ≤ 2 → e.grd ≤ e.rem + 1 →
+    ∃ k, k ≤ noClipBudget e + 1 ∧ (Ear.iterate decide k e).rem < e.rem := by
+  intro e
+  induction hb : noClipBudget e using Nat.strongRecOn generalizing e with
+  | ind b ih =>
+      intro hgt hrl hgrd
+      by_cases hclip : decide e = true
+      · refine ⟨1, ?_, ?_⟩
+        · simp [noClipBudget]
+        · simpa [Ear.iterate_succ, Ear.iterate] using Ear.step_clip decide e hgt hclip
+      · have hfalse : decide e = false := by cases hde : decide e <;> simp_all
+        by_cases hg : e.grd + 1 ≤ e.rem
+        · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+          have hbdec := noClipBudget_step decide e hgt hfalse hrl hgrd (Or.inl hg)
+          have hsteprem : (Ear.step decide e).rem = e.rem := by
+            simp [Ear.step, Nat.not_le.mpr hgt, hfalse, hng]
+          obtain ⟨k, hk, hkrem⟩ := ih (noClipBudget (Ear.step decide e))
+            (by rw [← hb]; exact hbdec) (Ear.step decide e) rfl
+            (by simpa [hsteprem] using hgt)
+            (by simp [Ear.step, Nat.not_le.mpr hgt, hfalse, hng]; exact hrl)
+            (by simp [Ear.step, Nat.not_le.mpr hgt, hfalse, hng]; omega)
+          refine ⟨k + 1, ?_, ?_⟩
+          · omega
+          · simpa [Ear.iterate_succ, hsteprem] using hkrem
+        · by_cases hr : e.rlx < 2
+          · have hbdec := noClipBudget_step decide e hgt hfalse hrl hgrd (Or.inr hr)
+            have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+            have hsteprem : (Ear.step decide e).rem = e.rem := by
+              simp [Ear.step, Nat.not_le.mpr hgt, hfalse, hglt, hr]
+            obtain ⟨k, hk, hkrem⟩ := ih (noClipBudget (Ear.step decide e))
+              (by rw [← hb]; exact hbdec) (Ear.step decide e) rfl
+              (by simpa [hsteprem] using hgt)
+              (by simp [Ear.step, Nat.not_le.mpr hgt, hfalse, hglt, hr]; omega)
+              (by simp [Ear.step, Nat.not_le.mpr hgt, hfalse, hglt, hr])
+            refine ⟨k + 1, ?_, ?_⟩
+            · omega
+            · simpa [Ear.iterate_succ, hsteprem] using hkrem
+          · have hglt : e.grd + 1 > e.rem := Nat.lt_of_not_ge hg
+            have hlt : (Ear.step decide e).rem < e.rem :=
+              Ear.step_backstop decide e hgt hfalse hglt hrl hr
+            refine ⟨1, ?_, ?_⟩
+            · simp [noClipBudget]
+            · simpa [Ear.iterate_succ, Ear.iterate] using hlt
+
+theorem step_rlx_le_two (decide : Ear → Bool) (e : Ear) (h : e.rlx ≤ 2) :
+    (Ear.step decide e).rlx ≤ 2 := by
+  by_cases hd : e.rem ≤ 3
+  · simp [Ear.step, hd]
+    exact h
+  · by_cases hdec : decide e = true
+    · simp [Ear.step, hd, hdec, Ear.clip]
+    · by_cases hg : e.grd + 1 ≤ e.rem
+      · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+        simpa [Ear.step, hd, hdec, hng] using h
+      · have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+        by_cases hr : e.rlx < 2
+        · simp [Ear.step, hd, hdec, hglt, hr]
+          omega
+        · simp [Ear.step, hd, hdec, hglt, hr, Ear.clip]
+
+theorem step_grd_le_rem (decide : Ear → Bool) (e : Ear) (h : e.grd ≤ e.rem + 1) :
+    (Ear.step decide e).grd ≤ (Ear.step decide e).rem + 1 := by
+  by_cases hd : e.rem ≤ 3
+  · simpa [Ear.step, hd] using h
+  · by_cases hdec : decide e = true
+    · simp [Ear.step, hd, hdec, Ear.clip]
+    · by_cases hg : e.grd + 1 ≤ e.rem
+      · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+        simp [Ear.step, hd, hdec, hng]
+        omega
+      · have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+        by_cases hr : e.rlx < 2
+        · simp [Ear.step, hd, hdec, hglt, hr]
+        · simp [Ear.step, hd, hdec, hglt, hr, Ear.clip]
+
+theorem iterate_rlx_le_two (decide : Ear → Bool) (e : Ear) (k : Nat) (h : e.rlx ≤ 2) :
+    (Ear.iterate decide k e).rlx ≤ 2 := by
+  induction k generalizing e with
+  | zero => exact h
+  | succ k ih =>
+      rw [Ear.iterate_succ]
+      exact ih (Ear.step decide e) (step_rlx_le_two decide e h)
+
+theorem iterate_grd_le_rem (decide : Ear → Bool) (e : Ear) (k : Nat) (h : e.grd ≤ e.rem + 1) :
+    (Ear.iterate decide k e).grd ≤ (Ear.iterate decide k e).rem + 1 := by
+  induction k generalizing e with
+  | zero => exact h
+  | succ k ih =>
+      rw [Ear.iterate_succ]
+      exact ih (Ear.step decide e) (step_grd_le_rem decide e h)
+
+theorem iterate_add (decide : Ear → Bool) (e : Ear) (i j : Nat) :
+    Ear.iterate decide (i + j) e = Ear.iterate decide j (Ear.iterate decide i e) := by
+  induction i generalizing e with
+  | zero => simp [Ear.iterate]
+  | succ i ih =>
+      rw [Nat.succ_add, Ear.iterate_succ, ih]
+      simp [Ear.iterate_succ]
+
+theorem clip_loop_terminates_any (decide : Ear → Bool) (e : Ear)
+    (hrl : e.rlx ≤ 2) (hgrd : e.grd ≤ e.rem + 1) :
+    ∃ k, (Ear.iterate decide k e).rem ≤ 3 := by
+  induction hrem : e.rem using Nat.strongRecOn generalizing e with
+  | ind m ih =>
+      by_cases hdone : e.rem ≤ 3
+      · exact ⟨0, hdone⟩
+      · have hgt : 3 < e.rem := Nat.lt_of_not_ge hdone
+        by_cases hclip : decide e = true
+        · have hlt : (Ear.step decide e).rem < e.rem := Ear.step_clip decide e hgt hclip
+          have hrl' : (Ear.step decide e).rlx ≤ 2 := step_rlx_le_two decide e hrl
+          have hgrd' : (Ear.step decide e).grd ≤ (Ear.step decide e).rem + 1 :=
+            step_grd_le_rem decide e hgrd
+          obtain ⟨k, hk⟩ := ih (Ear.step decide e).rem (by rw [← hrem]; exact hlt)
+            (Ear.step decide e) hrl' hgrd' rfl
+          exact ⟨k + 1, by simpa [Ear.iterate_succ] using hk⟩
+        · obtain ⟨j, hj, hjrem⟩ := any_decide_clip_bounded decide e hgt hrl hgrd
+          let e' := Ear.iterate decide j e
+          have hlt : e'.rem < e.rem := hjrem
+          have hrl' : e'.rlx ≤ 2 := iterate_rlx_le_two decide e j hrl
+          have hgrd' : e'.grd ≤ e'.rem + 1 := iterate_grd_le_rem decide e j hgrd
+          obtain ⟨k, hk⟩ := ih e'.rem (by rw [← hrem]; exact hlt) e' hrl' hgrd' rfl
+          refine ⟨j + k, ?_⟩
+          rw [iterate_add]
+          exact hk
+
 end Obj.C0
