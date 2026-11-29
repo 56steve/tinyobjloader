@@ -21,7 +21,9 @@ and integration gaps relative to the C implementation.
 ## Open gaps
 
 ### GAP 3 — n3/n4 wired branches drop their postconditions
-Severity: moderate.
+Status: **CLOSED** (commit `0d0f824`). `n3_full_call`, `n4_full_call` and the
+two wired branch theorems now expose concrete output-block witnesses for
+`ob`/`kb`/`rb` instead of `!= none` or bare existence.
 
 - `formal/Obj/C0/N3Callable.lean:38` — `n3_full_call` reduces the precise
   `ob`/`kb`/`rb` facts of `n3_full_refines` to `!= none`.
@@ -64,6 +66,14 @@ Severity: moderate; same class as the n>=5 stub that was already fixed.
   (`formal/Obj/C0/PolyN3Wire.lean`) and `polyTopN4WireFunc`
   (`formal/Obj/C0/PolyN4Wire.lean`), not connected to `polyTopProg`.
 
+**Structural blocker:** the n3/n4 functions cannot simply be appended to
+`polyTopProg`. Their internal fids point into their own base programs — e.g.
+`fid_scale6_full := prog.size + 1 = 14` (`N3Full.lean:23`), which in
+`polyTopProg` is `earClipStepFunc` — so any concatenation silently misroutes
+calls. Closing this gap requires a unified program with *renumbered* fids for
+every branch function, plus updating all call sites and proofs that mention
+those fids. That is a much larger refactor than the n>=5 fix.
+
 Suggested fix: make blocks 3/5 call the n3/n4 callables (as block 6 now calls
 `run2dTopFunc`), extend `polyTopProg` with those functions, update the fids and
 the `poly_top_3` / `poly_top_4` proofs, and expose the output/status
@@ -76,6 +86,9 @@ Severity: integration gap.
   `fb_loop_refines` (`FallbackLoop.lean`) are proved in separate programs.
   `bboxProg` (with `bboxLoop`) and `bboxProg2`/`bboxProg3` (with drop and
   fallback) have no single containing program and no composition theorem.
+
+**Structural blocker:** as with GAP 5, `bboxProg` and `bboxProg2/3` have their
+own fid layouts; a single program requires renumbering their internal calls.
 
 Suggested fix: define one projection program containing all three stages and
 prove a single `project_refines` that composes them.
