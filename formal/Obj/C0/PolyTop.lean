@@ -38,7 +38,10 @@ def polyTopFunc : Func where
   ]
 
 def polyTopProg : Prog := polyDispatchProg ++ #[polyTopFunc]
-def fid_polyTop : Nat := prog.size
+def fid_polyTop : Nat := polyDispatchProg.size
+theorem fid_polyTop_correct : polyTopProg.getFunc fid_polyTop = some polyTopFunc := by
+  simp [polyTopProg, fid_polyTop, Prog.getFunc]
+
 
 theorem polyTop_eq0 : polyTopFunc.block 0 = polyDispatchFunc.block 0 := rfl
 theorem polyTop_eq2 : polyTopFunc.block 2 = polyDispatchFunc.block 2 := rfl

@@ -37,7 +37,11 @@ def polyDispatchFunc : Func where
   ]
 
 def polyDispatchProg : Prog := run2dFullProg ++ #[polyDispatchFunc]
-def fid_polyDispatch : Nat := prog.size
+def fid_polyDispatch : Nat := run2dFullProg.size
+theorem fid_polyDispatch_correct :
+    polyDispatchProg.getFunc fid_polyDispatch = some polyDispatchFunc := by
+  simp [polyDispatchProg, fid_polyDispatch, Prog.getFunc]
+
 
 theorem poly_dispatch_lt3 (s : State) (n : Nat)
     (h30 : s.locals 30 = some (.int IntTy.u32 n)) (hn : n < 3) :
