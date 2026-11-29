@@ -41,7 +41,8 @@ theorem ear_mem_finish_step
       ((sF.mem ob).getD ([] : Block)).length = O.length ∧
       ((sF.mem kb).getD ([] : Block)).length = K.length ∧
       ((sF.mem nb).getD ([] : Block)).length = N.length ∧
-      sF.locals 63 = s.locals 63 := by
+      sF.locals 63 = s.locals 63 ∧
+      sF.locals 32 = s.locals 32 ∧ sF.locals 38 = s.locals 38 := by
   -- mov 20 15
   let u1 := { s with locals := s.locals.upd 20 (.int IntTy.u32 a) }
   have hmov : StepCall earMemLoopProg s (.mov 20 15) .normal u1 := by
@@ -113,7 +114,7 @@ theorem ear_mem_finish_step
     exact BlockRunsCall.ret (RunsCall.step hmov <| RunsCall.step hidxA <|
       RunsCall.step hldB <| RunsCall.step hidxB <| RunsCall.step hldC <|
       RunsCall.step hEmit2 (RunsCall.stop hret (by simp)))
-  refine ⟨w1, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨w1, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa [u5, u4, u3, u2, u1, hneON, hneKN] using hO3
   · simpa [u5, u4, u3, u2, u1, hK1]
   · have hwN : w1.mem nb = s.mem nb := hother nb (Ne.symm hneON) (Ne.symm hneKN)
@@ -127,6 +128,10 @@ theorem ear_mem_finish_step
   · have hwN : w1.mem nb = s.mem nb := hother nb (Ne.symm hneON) (Ne.symm hneKN)
     rw [hwN, hN]
     rfl
+  · rw [hloc]
+    simp [u5, u4, u3, u2, u1, Locals.upd]
+  · rw [hloc]
+    simp [u5, u4, u3, u2, u1, Locals.upd]
   · rw [hloc]
     simp [u5, u4, u3, u2, u1, Locals.upd]
 

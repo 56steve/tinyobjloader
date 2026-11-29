@@ -279,7 +279,7 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         rw [hE]
       · have hj1 : (j - 1) + 1 = j := by omega
         rw [← hj1, hkn (j - 1) (by omega)]
-    obtain ⟨sEframe, hEarFrame, hOfE, hKfE, NF, PF, hNfE, hPfE⟩ :=
+    obtain ⟨sEframe, hEarFrame, hOfE, hKfE, hloc63E, hloc32E, hloc38E, NF, PF, hNfE, hPfE⟩ :=
       ear_mem_loop (n - 3) n frame ob oo kb ko nb no pb po O K N P
         1 prev 0 d cc n (by omega)
         hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22 hfr60 hfr61 hfr62 hfr63
