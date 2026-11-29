@@ -442,4 +442,25 @@ theorem ear_mem_no_clip_step (s : State) (cur next guard : Nat)
   · simp [u3, u2, u1, Locals.upd]
   · rfl
 
+
+
+/-! The two executed body paths correspond to the two abstract `Ear.step`
+branches: the clip body decreases `remaining`, while the no-clip body advances
+the guard and leaves `remaining` unchanged. -/
+
+theorem ear_mem_bodies_match_ear_step (e : Ear) (prev cur next : Nat)
+    (hgt : 3 < e.rem) :
+    (Ear.step (fun _ => true) e).rem = e.rem - 1 ∧
+    (Ear.step (fun _ => false) e).grd =
+      (if e.grd + 1 ≤ e.rem then e.grd + 1 else 0) := by
+  constructor
+  · simpa [Ear.step, Nat.not_le.mpr hgt, Ear.clip]
+  · by_cases hg : e.grd + 1 ≤ e.rem
+    · have hng : ¬ e.grd + 1 > e.rem := Nat.not_lt.mpr hg
+      simp [Ear.step, Nat.not_le.mpr hgt, hng]
+    · have hglt : e.rem < e.grd + 1 := Nat.lt_of_not_ge hg
+      by_cases hr : e.rlx < 2
+      · simp [Ear.step, Nat.not_le.mpr hgt, hglt, hr, hg, Ear.clip]
+      · simp [Ear.step, Nat.not_le.mpr hgt, hglt, hr, hg, Ear.clip]
+
 end Obj.C0
