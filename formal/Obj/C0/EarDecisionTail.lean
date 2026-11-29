@@ -23,9 +23,13 @@ theorem ear_decision_tail (s : State) (deg convex blocked clip : Nat)
     (hblocked : blocked = 0 ∨ blocked = 1)
     (hclip : clip = Nat.lor deg (Nat.land convex (1 - blocked))) :
     (clip = 1 → ∃ sD, RunsCall earMemLoopProg s (earDecisionTailInstrs ++ [.mov 38 77, .branch 38 3 4]) (.jump 3) sD ∧
-      sD.locals 38 = some (.int IntTy.i32 clip)) ∧
+      sD.locals 38 = some (.int IntTy.i32 clip) ∧
+      (∀ r, r ≠ 38 → r ≠ 74 → r ≠ 75 → r ≠ 76 → r ≠ 77 → sD.locals r = s.locals r) ∧
+      sD.mem = s.mem ∧ sD.ro = s.ro) ∧
     (clip = 0 → ∃ sD, RunsCall earMemLoopProg s (earDecisionTailInstrs ++ [.mov 38 77, .branch 38 3 4]) (.jump 4) sD ∧
-      sD.locals 38 = some (.int IntTy.i32 clip)) := by
+      sD.locals 38 = some (.int IntTy.i32 clip) ∧
+      (∀ r, r ≠ 38 → r ≠ 74 → r ≠ 75 → r ≠ 76 → r ≠ 77 → sD.locals r = s.locals r) ∧
+      sD.mem = s.mem ∧ sD.ro = s.ro) := by
   have hnb : 1 - blocked = 0 ∨ 1 - blocked = 1 := by
     rcases hblocked with h0 | h1
     · right; simp [h0]
@@ -81,8 +85,12 @@ theorem ear_decision_tail (s : State) (deg convex blocked clip : Nat)
       apply StepF.branch (v := .int IntTy.i32 clip) (b := true)
       · exact hv
       · simp [hc1, Memory.truthy]
-    exact ⟨u5, RunsCall.append_normal (RunsCall.append_normal hrun
-      (RunsCall.step hmov RunsCall.nil)) (RunsCall.stop (rest := []) hb (by simp)), hv⟩
+    refine ⟨u5, RunsCall.append_normal (RunsCall.append_normal hrun
+      (RunsCall.step hmov RunsCall.nil)) (RunsCall.stop (rest := []) hb (by simp)), hv, ?_, ?_, ?_⟩
+    · intro r h38 h74 h75 h76 h77
+      simp [u5, u4, u3, u2, u1, Locals.upd, h38, h74, h75, h76, h77]
+    · rfl
+    · rfl
   · intro hc0
     have hv : u5.locals 38 = some (.int IntTy.i32 clip) := by simp [u5, Locals.upd]
     have hb : StepCall earMemLoopProg u5 (.branch 38 3 4) (.jump 4) u5 := by
@@ -90,7 +98,11 @@ theorem ear_decision_tail (s : State) (deg convex blocked clip : Nat)
       apply StepF.branch (v := .int IntTy.i32 clip) (b := false)
       · exact hv
       · simp [hc0, Memory.truthy]
-    exact ⟨u5, RunsCall.append_normal (RunsCall.append_normal hrun
-      (RunsCall.step hmov RunsCall.nil)) (RunsCall.stop (rest := []) hb (by simp)), hv⟩
+    refine ⟨u5, RunsCall.append_normal (RunsCall.append_normal hrun
+      (RunsCall.step hmov RunsCall.nil)) (RunsCall.stop (rest := []) hb (by simp)), hv, ?_, ?_, ?_⟩
+    · intro r h38 h74 h75 h76 h77
+      simp [u5, u4, u3, u2, u1, Locals.upd, h38, h74, h75, h76, h77]
+    · rfl
+    · rfl
 
 end Obj.C0

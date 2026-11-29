@@ -1,4 +1,5 @@
 import Obj.C0.EarGuardCanon
+import Obj.C0.EarCompare
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -59,7 +60,7 @@ theorem earKSplice_eq_kFold (K : Block) (ko n d : Nat) (hd : d ≤ n)
 
 theorem ear_mem_loop
     (m n : Nat) (s : State) (ob oo kb ko nb no pb po : Nat) (O K N P : Block)
-    (k prev cur b c rem : Nat)
+    (k prev cur b c rem : Nat) (raw wind eps blocked deg convex clip : Nat)
     (hkm : m + 3 = rem)
     (h0 : s.locals 0 = some (.ptr ob oo))
     (h1 : s.locals 1 = some (.ptr kb ko))
@@ -76,8 +77,13 @@ theorem ear_mem_loop
     (h61 : s.locals 61 = some (.int IntTy.u32 0))
     (h62 : s.locals 62 = some (.int IntTy.u32 1))
     (h63 : s.locals 63 = some (.int IntTy.u32 0))
-    (h65 : s.locals 65 = some (.f64 0)) (h66 : s.locals 66 = some (.f64 0))
-    (h67 : s.locals 67 = some (.f64 0)) (h68 : s.locals 68 = some (.int IntTy.i32 0))
+    (h65 : s.locals 65 = some (.f64 raw)) (h66 : s.locals 66 = some (.f64 wind))
+    (h67 : s.locals 67 = some (.f64 eps)) (h68 : s.locals 68 = some (.int IntTy.i32 blocked))
+    (hblocked : blocked = 0 ∨ blocked = 1)
+    (hdeg : deg = if fle (dabsM raw) eps then 1 else 0)
+    (hconv : convex = if fgt' (fmulBits wind raw) eps then 1 else 0)
+    (hclipEq : clip = Nat.lor deg (Nat.land convex (1 - blocked)))
+    (hclip1 : clip = 1)
     (hO : s.mem ob = some O) (hK : s.mem kb = some K)
     (hN : s.mem nb = some N) (hP : s.mem pb = some P)
     (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
@@ -151,11 +157,12 @@ theorem ear_mem_loop
       have hgt : 3 < rem := by omega
       obtain ⟨sD, hG, hl12, h32new, h38new, h63new, hlocG, hmD, hroD⟩ := ear_mem_guard_continue_canon s rem 0 0 1 0 h12 hgt h60 h61 h62 h63 (Or.inl rfl) (Or.inl rfl) (by omega) (by omega) hro
       obtain ⟨sD', hDisp, h38D, hlocD', hmemD', hroD'⟩ :=
-        ear_mem_decision_step sD
+        ear_mem_decision_step_general sD raw wind eps blocked deg convex clip
           (by rw [hlocG 65 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h65)
           (by rw [hlocG 66 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h66)
           (by rw [hlocG 67 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h67)
           (by rw [hlocG 68 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h68)
+          hblocked hdeg hconv hclipEq hclip1
           (by rw [hroD]; exact hro)
       let hBodyEx := ear_mem_body_step sD' ob oo kb ko nb no pb po O K N P k prev cur b c rem
           (by rw [hlocD' 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; simpa [hlocG 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)] using h0)

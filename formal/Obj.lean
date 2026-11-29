@@ -75,6 +75,7 @@ import Obj.C0.EarGuardCanon
 import Obj.C0.EarDecision
 import Obj.C0.EarGeom
 import Obj.C0.EarDecisionTail
+import Obj.C0.EarCompare
 import Obj.C0.EarFlatDecision
 import Obj.C0.Scale2d
 import Obj.C0.N3Prepare

@@ -95,10 +95,10 @@ theorem ear_mem_decision_general (s : State)
   have hres := ear_decision_tail sC deg convex blocked clip h72 h73 h68C hblocked hclip
   constructor
   · intro hc1
-    obtain ⟨sD, hD, hv⟩ := hres.1 hc1
+    obtain ⟨sD, hD, hv, _, _, _⟩ := hres.1 hc1
     exact ⟨sD, RunsCall.append_normal hC hD, hv⟩
   · intro hc0
-    obtain ⟨sD, hD, hv⟩ := hres.2 hc0
+    obtain ⟨sD, hD, hv, _, _, _⟩ := hres.2 hc0
     exact ⟨sD, RunsCall.append_normal hC hD, hv⟩
 
 
@@ -168,5 +168,67 @@ theorem ear_geometry_decides (s : State)
   · intro hc0
     obtain ⟨sF, hF, _⟩ := hres.2 hc0
     exact ⟨sF, RunsCall.append_normal hpre hF⟩
+
+
+/-! The pure clip bit computed by the executed block equals the first component
+of `clipDecision`, for any blocked flag in {0,1}. -/
+
+theorem ear_clip_eq_clipDecision (raw wind eps blocked deg convex clip : Nat)
+    (hblocked : blocked = 0 ∨ blocked = 1)
+    (hdeg : deg = if fle (dabsM raw) eps then 1 else 0)
+    (hconv : convex = if fgt' (fmulBits wind raw) eps then 1 else 0)
+    (hclip : clip = Nat.lor deg (Nat.land convex (1 - blocked))) :
+    clip = (clipDecision raw wind eps blocked).1 := by
+  by_cases hd : fle (dabsM raw) eps
+  · have hd' : deg = 1 := by simp [hdeg, hd]
+    subst deg
+    rw [hclip]
+    have hc01 : convex = 0 ∨ convex = 1 := by rw [hconv]; split <;> simp
+    rcases hc01 with rfl | rfl <;> rcases hblocked with rfl | rfl <;>
+      simp [clipDecision, hd]
+  · have hd' : deg = 0 := by simp [hdeg, hd]
+    subst deg
+    by_cases hc : fgt' (fmulBits wind raw) eps
+    · have hc' : convex = 1 := by simp [hconv, hc]
+      subst convex
+      rw [hclip]
+      rcases hblocked with rfl | rfl <;> simp [clipDecision, hd, hc]
+    · have hc' : convex = 0 := by simp [hconv, hc]
+      subst convex
+      rw [hclip]
+      simp [clipDecision, hd, hc]
+
+/-! A drop-in replacement for `ear_mem_decision_step` with data-driven inputs.
+When the pure clip decision is 1, the whole block dispatches to label 3. -/
+
+theorem ear_mem_decision_step_general (s : State)
+    (raw wind eps blocked deg convex clip : Nat)
+    (h65 : s.locals 65 = some (.f64 raw))
+    (h66 : s.locals 66 = some (.f64 wind))
+    (h67 : s.locals 67 = some (.f64 eps))
+    (h68 : s.locals 68 = some (.int IntTy.i32 blocked))
+    (hblocked : blocked = 0 ∨ blocked = 1)
+    (hdeg : deg = if fle (dabsM raw) eps then 1 else 0)
+    (hconv : convex = if fgt' (fmulBits wind raw) eps then 1 else 0)
+    (hclip : clip = Nat.lor deg (Nat.land convex (1 - blocked)))
+    (hclip1 : clip = 1)
+    (hro : s.ro = false) :
+    ∃ sD, RunsCall earMemLoopProg s (earMemLoopFunc.block 1) (.jump 3) sD ∧
+      sD.locals 38 = some (.int IntTy.i32 clip) ∧
+      (∀ r, r ≠ 38 → r ≠ 70 → r ≠ 71 → r ≠ 72 → r ≠ 73 → r ≠ 74 → r ≠ 75 → r ≠ 76 → r ≠ 77 →
+        sD.locals r = s.locals r) ∧ sD.mem = s.mem ∧ sD.ro = s.ro := by
+  obtain ⟨sC, hC, h72, h73, hmemC, hroC, hlocC⟩ :=
+    ear_compare_step s raw wind eps deg convex h65 h66 h67 hdeg hconv hro
+  have h68C : sC.locals 68 = some (.int IntTy.i32 blocked) := by
+    simpa [hlocC 68 (by decide) (by decide) (by decide) (by decide)] using h68
+  obtain ⟨sD, hD, hv, hlocD, hmemD, hroD⟩ :=
+    (ear_decision_tail sC deg convex blocked clip h72 h73 h68C hblocked hclip).1 hclip1
+  refine ⟨sD, ?_, hv, ?_, ?_, ?_⟩
+  · unfold earMemLoopFunc
+    exact RunsCall.append_normal hC hD
+  · intro r h38 h70 h71 h72' h73' h74 h75 h76 h77
+    exact (hlocD r h38 h74 h75 h76 h77).trans (hlocC r h70 h71 h72' h73')
+  · exact hmemD.trans hmemC
+  · exact hroD.trans hroC
 
 end Obj.C0

@@ -65,9 +65,13 @@ flow: the label-1 block now executes the geometric decision instructions
 (`ear_mem_decision_step`): it calls `dabs`, computes `wind*raw`, the degenerate
 and convex comparison bits, forms `clipBits`, writes the clip bit to register
 38, and branches to the clip body (label 3). The decision inputs are now data-driven from registers 65-68 threaded through
-`Run2dCtx`, `run2d_refines` and the fold (the values passed are the degenerate
-case `raw = wind = eps = 0`, `blocked = 0`), for which the decision provably clips,
-preserving the fold's progress invariant. A genuine no-clip body (label 4:
+`Run2dCtx`, `run2d_refines` and the fold. `ear_mem_loop` now takes arbitrary
+decision inputs (`raw`/`wind`/`eps`/`blocked` plus comparison bits) and uses the
+proved `ear_mem_decision_step_general` at every step; `ear_clip_eq_clipDecision`
+connects the executed clip bit to the pure decision. The values passed at
+`run2d_refines` are still the degenerate case `raw = wind = eps = 0`,
+`blocked = 0`, for which the decision provably clips, preserving the fold's
+progress invariant. A genuine no-clip body (label 4:
 advance `cur`, increment guard, no emit) is now in `earMemLoopFunc` with
 `ear_mem_no_clip_step` proving its refinement, and `noClip_then_clip_bounded`
 supplies the termination budget. At the abstract level,

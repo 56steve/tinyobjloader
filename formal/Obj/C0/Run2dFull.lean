@@ -293,8 +293,9 @@ theorem run2d_refines (s : State) (n : Nat) (c : Run2dCtx s n) :
         rw [← hj1, hkn (j - 1) (by omega)]
     obtain ⟨sEframe, hEarFrame, hOfE, hKfE, hloc63E, hloc32E, hloc38E, NF, PF, hNfE, hPfE⟩ :=
       ear_mem_loop (n - 3) n frame ob oo kb ko nb no pb po O K N P
-        1 prev 0 d cc n (by omega)
+        1 prev 0 d cc n 0 0 0 0 1 0 1 (by omega)
         hfr0 hfr1 hfr2 hfr3 hfr12 hfr13 hfr14 hfr15 hfr20 hfr21 hfr22 hfr60 hfr61 hfr62 hfr63 hfr65 hfr66 hfr67 hfr68
+        (Or.inl rfl) (by decide) (by decide) (by decide) rfl
         hOfFrame hKfFrame hNfFrame hPfFrame hloadFrame
         hcellAFrame hcellBFrame hb0e hb1e hb2e hbk (by omega) hkIter hkEqFn (by omega)
         hnidx hpidx (by omega) (hdn) (hprevn) hposA hposB (by omega) (by omega)
