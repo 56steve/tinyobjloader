@@ -1,4 +1,6 @@
+import Obj.C0.Orient2d
 import Obj.C0.EarGuard
+import Obj.C0.N3Prepare
 import Obj.C0.Dabs
 
 set_option linter.unusedSimpArgs false
@@ -97,5 +99,40 @@ theorem decideFromClip_step_clip (e : Ear) (raw wind eps blocked : Nat)
     (Ear.step (fun _ => decideFromClip raw wind eps blocked) e).rem < e.rem := by
   exact Ear.step_clip (fun _ => decideFromClip raw wind eps blocked) e hgt
     (decideFromClip_of_clip raw wind eps blocked hclip)
+
+
+
+/-! Pure model of the geometric inputs of an ear decision: the three p2d
+points of `prev`, `cur`, `next` are loaded as f64 bit patterns, `orient2d`
+computes the raw value, and `clipDecision` turns it into a clip bit. This is
+the specification the executable decision block targets. -/
+
+def earRaw (P : Block) (po : Nat) (prev cur next : Nat) : Nat :=
+  let px := pf64d P po (prev * 8)
+  let py := pf64d P po (prev * 8 + 4)
+  let cx := pf64d P po (cur * 8)
+  let cy := pf64d P po (cur * 8 + 4)
+  let nx := pf64d P po (next * 8)
+  let ny := pf64d P po (next * 8 + 4)
+  orient2d px py cx cy nx ny
+
+def earDecisionPure (P : Block) (po : Nat) (prev cur next : Nat)
+    (wind eps blocked : Nat) : Nat × Nat :=
+  clipDecision (earRaw P po prev cur next) wind eps blocked
+
+theorem earDecisionPure_eq (P : Block) (po : Nat) (prev cur next wind eps blocked : Nat) :
+    earDecisionPure P po prev cur next wind eps blocked =
+      clipDecision (earRaw P po prev cur next) wind eps blocked := rfl
+
+theorem earDecisionPure_clip (P : Block) (po : Nat) (prev cur next wind eps blocked : Nat)
+    (h : fle (dabsM (earRaw P po prev cur next)) eps) :
+    (earDecisionPure P po prev cur next wind eps blocked).1 = 1 := by
+  simp [earDecisionPure, clipDecision, h]
+
+theorem earDecisionPure_noClip (P : Block) (po : Nat) (prev cur next wind eps blocked : Nat)
+    (hdeg : ¬ fle (dabsM (earRaw P po prev cur next)) eps)
+    (hconv : ¬ fgt' (fmulBits wind (earRaw P po prev cur next)) eps) :
+    (earDecisionPure P po prev cur next wind eps blocked).1 = 0 := by
+  simp [earDecisionPure, clipDecision, hdeg, hconv]
 
 end Obj.C0
