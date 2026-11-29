@@ -202,4 +202,24 @@ theorem ear_step_always_clip_grd (e : Ear) (hgt : 3 < e.rem) :
   have hn : ¬ e.rem ≤ 3 := Nat.not_le.mpr hgt
   simp [Ear.step, hn, Ear.clip]
 
+
+
+/-! The executed ear loop always clips, so the number of emitted triangles
+before the final survivor is exactly `n - 3`, and the abstract `Ear.clipCount`
+under an always-true decision records that count. -/
+
+theorem ear_clipCount_n_minus_three (n : Nat) (hn3 : 3 ≤ n) :
+    Ear.clipCount (fun _ => true)
+      ⟨#[], #[], #[], n, 0, 0, 0, 0⟩ (n - 3) = n - 3 := by
+  exact Ear.clipCount_eq (fun _ => true)
+    ⟨#[], #[], #[], n, 0, 0, 0, 0⟩ (n - 3) (by intro _; rfl)
+
+theorem ear_iterate_rem_n_minus_three (n : Nat) (hn3 : 3 ≤ n) :
+    (Ear.iterate (fun _ => true) (n - 3) ⟨#[], #[], #[], n, 0, 0, 0, 0⟩).rem = 3 := by
+  have h := clip_iterate_rem (fun _ => true)
+    (⟨#[], #[], #[], n, 0, 0, 0, 0⟩ : Ear) (n - 3) (by intro _; rfl)
+    (by omega : n - 3 ≤ n - 3)
+  have h2 : n - (n - 3) = 3 := by omega
+  rw [h, h2]
+
 end Obj.C0
