@@ -1245,4 +1245,64 @@ theorem poly_top_4U (s : State) (n : Nat)
     exact BlockRunsCall.jump hD1 (BlockRunsCall.jump hD2 hbody)
   exact ⟨sF, hrun, OB, KB, RB, hOf, hKf, hRf, by rw [hRoCall]; simpa [u2, u1, hroD, hro1] using hro⟩
 
+/-- Top-level dispatch for the small-polygon branches of the unified program. -/
+theorem poly_top_unified_small (s : State) (n : Nat)
+    (ob oo kb ko wb wo rb rof : Nat) (O K R W : Block) (k eps : Nat)
+    (q0 q1 q2 q3 q4 q5 q6 q7 : Nat)
+    (p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 : Nat)
+    (h30 : s.locals 30 = some (.int IntTy.u32 n))
+    (h6 : s.locals 6 = some (.ptr rb rof))
+    (h7 : s.locals 7 = some (.ptr rb rof))
+    (heps6 : s.locals 6 = some (.f64 eps))
+    (h0 : s.locals 0 = some (.ptr ob oo))
+    (h1 : s.locals 1 = some (.ptr kb ko))
+    (h2 : s.locals 2 = some (.ptr wb wo))
+    (h10 : s.locals 10 = some (.f64 q0)) (h11 : s.locals 11 = some (.f64 q1))
+    (h12 : s.locals 12 = some (.f64 q2)) (h13 : s.locals 13 = some (.f64 q3))
+    (h14 : s.locals 14 = some (.f64 q4)) (h15 : s.locals 15 = some (.f64 q5))
+    (h16 : s.locals 16 = some (.f64 q6)) (h17 : s.locals 17 = some (.f64 q7))
+    (h40 : s.locals 40 = some (.f64 p0)) (h41 : s.locals 41 = some (.f64 p1))
+    (h42 : s.locals 42 = some (.f64 p2)) (h43 : s.locals 43 = some (.f64 p3))
+    (h44 : s.locals 44 = some (.f64 p4)) (h45 : s.locals 45 = some (.f64 p5))
+    (h46 : s.locals 46 = some (.f64 p6)) (h47 : s.locals 47 = some (.f64 p7))
+    (h48 : s.locals 48 = some (.f64 p8)) (h49 : s.locals 49 = some (.f64 p9))
+    (h50 : s.locals 50 = some (.f64 p10)) (h51 : s.locals 51 = some (.f64 p11))
+    (hO : s.mem ob = some O) (hK : s.mem kb = some K)
+    (hR : s.mem rb = some R) (hW : s.mem wb = some W)
+    (hload : Memory.load s.mem (.int IntTy.u32) (.ptr kb ko) = .ok (.int IntTy.u32 k))
+    (hWlen : wo + 48 ≤ W.length)
+    (hb0 : oo + emitI k * 4 + 4 ≤ O.length)
+    (hb1 : oo + emitI1 k * 4 + 4 ≤ O.length)
+    (hb2 : oo + emitI2 k * 4 + 4 ≤ O.length)
+    (hb0' : oo + emitI (emitKN k) * 4 + 4 ≤ O.length)
+    (hb1' : oo + emitI1 (emitKN k) * 4 + 4 ≤ O.length)
+    (hb2' : oo + emitI2 (emitKN k) * 4 + 4 ≤ O.length)
+    (hbk : ko + 4 ≤ K.length) (hk1lt : emitKN k < 2 ^ 32)
+    (hRoff : rof + 12 + 4 ≤ R.length)
+    (hd0 : convexDecision (orient2d q0 q1 q2 q3 q4 q5) (orient2d q0 q1 q4 q5 q6 q7) eps = 0 ∨
+           convexDecision (orient2d q0 q1 q2 q3 q4 q5) (orient2d q0 q1 q4 q5 q6 q7) eps = 1)
+    (hd1 : convexDecision (orient2d q2 q3 q4 q5 q6 q7) (orient2d q2 q3 q6 q7 q0 q1) eps = 0 ∨
+           convexDecision (orient2d q2 q3 q4 q5 q6 q7) (orient2d q2 q3 q6 q7 q0 q1) eps = 1)
+    (ht : diagTie p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 = 0 ∨
+          diagTie p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 = 1)
+    (hneOK : ob ≠ kb) (hneOR : ob ≠ rb) (hneKR : kb ≠ rb)
+    (hn : n = 3 ∨ n = 4) (hro : s.ro = false) :
+    ∃ b sF, BlockRunsCall unifiedProg s polyTopUFunc 0 (.ret none) sF ∧
+      ((n = 3 → b = 3) ∧ (n = 4 → b = 4)) ∧
+      (∃ OB KB RB, sF.mem ob = some OB ∧ sF.mem kb = some KB ∧ sF.mem rb = some RB) ∧
+      sF.ro = s.ro := by
+  rcases hn with hn3 | hn4
+  · obtain ⟨sF, hrun, hOf, hKf, hRf, hroF⟩ :=
+      poly_top_3U s n ob oo kb ko wb wo rb rof O K R W k h30 h6 h0 h1 h2
+        hO hK hR hW hload hWlen hb0 hb1 hb2 hbk hRoff hneOK hneOR hneKR hn3 hro
+    exact ⟨3, sF, hrun, ⟨fun _ => rfl, fun h => by omega⟩, ⟨_, _, _, hOf, hKf, hRf⟩, hroF⟩
+  · obtain ⟨sF, hrun, OB, KB, RB, hOf, hKf, hRf, hroF⟩ :=
+      poly_top_4U s n ob oo kb ko rb rof O K R k eps
+        q0 q1 q2 q3 q4 q5 q6 q7 p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11
+        h30 heps6 h7 h0 h1 h10 h11 h12 h13 h14 h15 h16 h17
+        h40 h41 h42 h43 h44 h45 h46 h47 h48 h49 h50 h51
+        hO hK hR hload hb0 hb1 hb2 hb0' hb1' hb2' hbk hk1lt hRoff
+        hd0 hd1 ht hneOK hneOR hneKR hn4 hro
+    exact ⟨4, sF, hrun, ⟨fun h => by omega, fun _ => rfl⟩, ⟨OB, KB, RB, hOf, hKf, hRf⟩, hroF⟩
+
 end Obj.C0
