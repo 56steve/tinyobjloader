@@ -150,10 +150,15 @@ for all four unified fids and for the two shifted internal n3 fids
 shifted `flatFmax` fid, and `blockRunsCall_prog_to_unified` transfers base-program
 body proofs into `unifiedProg`; `orient2d_full_call_summaryU`, `flatFmax_call_summaryU` and
 `scale6_call_summaryU` are re-proved there (with `stepCall_weaken_prog_to_unified`
-and `blockRunsCall_prog_to_unified` transfer helpers). Wiring polyTop blocks 3/5
-to those fids still needs
-the n3/n4 call-summary proofs re-established in `unifiedProg` (their current
-proofs are tied to the unshifted subprogram layouts).
+and `blockRunsCall_prog_to_unified` transfer helpers). The full call-summary
+chain is now re-proved in `unifiedProg`: `n3_compute_prefix_refinesU`,
+`n3_setup_refinesU`, `n3_full_refinesU`, `n3_full_callU` (exact emitted `ob`/`kb`
+blocks and status write), `n4_full_callU`, plus the unified dispatch lemmas.
+`polyTopUFunc` blocks 3/5 invoke `fid_n4Callable` / `fid_n3CallableU`;
+`poly_top_3U`, `poly_top_4U` and `poly_top_unified_small` prove those branches
+with output/status witnesses. The remaining step is replacing `poly_top_refines`'
+stub branches with these theorems by extending `PolyMemCtx` with the required
+register hypotheses and switching that theorem to `unifiedProg`/`polyTopUFunc`.
 
 ### GAP 6 — projection components are not composed
 Severity: integration gap.
