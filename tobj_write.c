@@ -82,10 +82,16 @@ static void w_corner(wsink *w, const tobj_index *ix) {
   }
 }
 
+/* Name of material i. `mats` is the scene's material array and `stride` the
+ * size of one element; `name` is the first member of both material types. */
+static const char *w_mat_name(const void *mats, size_t stride, size_t i) {
+  return *(const char *const *)((const char *)mats + i * stride);
+}
+
 static void w_shape(wsink *w, const tobj_index *indices,
                     const unsigned *num_face_vertices, const int *material_ids,
                     const unsigned *smoothing_group_ids, size_t num_faces,
-                    const char *name, const char *const *mat_names,
+                    const char *name, const void *mats, size_t mat_stride,
                     size_t num_mats, const char *const *tag_lines,
                     size_t num_tag_lines) {
   if (num_faces == 0) return;
@@ -95,11 +101,13 @@ static void w_shape(wsink *w, const tobj_index *indices,
   size_t at = 0;
   for (size_t f = 0; f < num_faces; f++) {
     int mid = material_ids ? material_ids[f] : -1;
+    const char *mat_name = mid >= 0 && (size_t)mid < num_mats
+                               ? w_mat_name(mats, mat_stride, (size_t)mid)
+                               : NULL;
     w_str(w, "usemtl");
-    if (mid >= 0 && (size_t)mid < num_mats && mat_names[mid] &&
-        mat_names[mid][0]) {
+    if (mat_name && mat_name[0]) {
       w_bytes(w, " ", 1);
-      w_str(w, mat_names[mid]);
+      w_str(w, mat_name);
     }
     w_bytes(w, "\ns ", 3);
     w_int(w, smoothing_group_ids ? (long long)smoothing_group_ids[f] : 0);
@@ -134,14 +142,12 @@ static void w_shape(wsink *w, const tobj_index *indices,
          IS_DOUBLE);                                                          \
   w_rows(&w, "vn", sc->attrib.normals.ptr, sc->attrib.normals.count, 3,       \
          IS_DOUBLE);                                                          \
-  const char *names[256];                                                    \
-  size_t nm = sc->num_materials < 256 ? sc->num_materials : 256;             \
-  for (size_t i = 0; i < nm; i++) names[i] = sc->materials[i].name;           \
   for (size_t s = 0; s < sc->num_shapes; s++) {                              \
     const tobj_mesh##SUF *m = &sc->shapes[s].mesh;                             \
     w_shape(&w, m->indices, m->num_face_vertices, m->material_ids,           \
-            m->smoothing_group_ids, m->num_faces, sc->shapes[s].name, names, \
-            nm, m->tag_lines, m->num_tag_lines);                             \
+            m->smoothing_group_ids, m->num_faces, sc->shapes[s].name,        \
+            sc->materials, sizeof(*sc->materials), sc->num_materials,        \
+            m->tag_lines, m->num_tag_lines);                                 \
   }                                                                          \
   if (buf && cap) buf[w.len < cap ? w.len : cap - 1] = '\0';                  \
   return w.len;

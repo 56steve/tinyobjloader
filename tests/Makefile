@@ -1,6 +1,7 @@
 .PHONY: clean check check_default check_features check_nofastfloat all \
         obj-fuzz llvm-fuzz \
-        check_c check_c_default check_c_features check_tess check_c_freestanding
+        check_c check_c_default check_c_features check_tess check_c_freestanding \
+        check_write
 
 CXX ?= clang++
 CXXFLAGS ?= -g -O1
@@ -101,6 +102,12 @@ check_tess: tess_tester
 check_c_freestanding: tester_c_freestanding
 	./tester_c_freestanding
 
+# .obj writer (tobj_write).
+check_write: ../tobj_write.c ../tobj_write.h write_test.c $(C_SRCS) $(C_DEPS)
+	$(CC) $(CFLAGS) $(EXTRA_CFLAGS) -I.. -o write_test write_test.c \
+		../tobj_write.c $(C_SRCS) -lm
+	./write_test
+
 # MaterialX-in-MTL (tobj_mtlx): loader integration on the spec fixtures.
 check_mtlx: ../tobj_mtlx.c ../tobj_mtlx.h mtlx_loader_test.c mtlx_loader_test_cxx.cc mtlx_roundtrip.c
 	$(CC) -std=c11 -g -fsanitize=address,undefined -o mtlx_loader_test mtlx_loader_test.c ../tiny_obj_c.c ../tobj_tess.c ../tobj_mtlx.c -lm
@@ -143,6 +150,7 @@ check_skel: ../tobj_skel.c ../tobj_skel.h skel_test.c skel_test_cxx.cc skel_roun
 
 clean:
 	rm -rf tester tester_features tester_nofastfloat \
-	       tester_c tester_c_features tess_tester tester_c_freestanding
+	       tester_c tester_c_features tess_tester tester_c_freestanding \
+	       write_test
 	$(MAKE) -C obj-fuzz clean
 	$(MAKE) -C llvm-fuzz clean
